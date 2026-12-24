@@ -1,10 +1,66 @@
+import { useEffect, useState } from 'react';
 import type { PatioProfile } from '../../auth/ProfileContext';
 import { ProducerListings } from '../../components/ProducerListings';
 import { SellerOrders } from '../../components/SellerOrders';
+import { neon } from '../../lib/neon';
 
 const MONTHLY_CAP = 500;
 
 export function PatioDashboard({ profile }: { profile: PatioProfile }) {
+  const [sold, setSold] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!profile.farmSlug) {
+      setSold(0);
+      return;
+    }
+    let cancelled = false;
+    const load = async () => {
+      const { data: items, error: itemError } = await neon
+        .from('order_items')
+        .select('order_id, line_total')
+        .eq('farm_slug', profile.farmSlug);
+      if (itemError) {
+        if (!cancelled) setError(itemError.message);
+        return;
+      }
+      const rows = (items ?? []) as { order_id: string; line_total: number }[];
+      const ids = [...new Set(rows.map(row => row.order_id))];
+      if (ids.length === 0) {
+        if (!cancelled) setSold(0);
+        return;
+      }
+      const monthStart = new Date();
+      monthStart.setUTCDate(1);
+      monthStart.setUTCHours(0, 0, 0, 0);
+      const { data: orders, error: orderError } = await neon
+        .from('orders')
+        .select('id, status, created_at')
+        .in('id', ids)
+        .neq('status', 'cancelado')
+        .gte('created_at', monthStart.toISOString());
+      if (orderError) {
+        if (!cancelled) setError(orderError.message);
+        return;
+      }
+      const active = new Set(((orders ?? []) as { id: string }[]).map(order => order.id));
+      const total = rows
+        .filter(row => active.has(row.order_id))
+        .reduce((sum, row) => sum + Number(row.line_total), 0);
+      if (!cancelled) {
+        setSold(total);
+        setError(null);
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, [profile.farmSlug]);
+
+  const used = sold ?? 0;
+  const remaining = Math.max(0, MONTHLY_CAP - used);
+  const pct = Math.min(100, Math.round((used / MONTHLY_CAP) * 100));
+
   return (
     <>
       <section className="container page-hero">
@@ -26,8 +82,23 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
       <section className="container" style={{ marginBottom: 32 }}>
         <div className="card card-pad">
           <div className="eyebrow">Tope mensual</div>
+          {error && <p style={{ color: 'var(--tierra)', margin: '8px 0 0' }}>{error}</p>}
           <p style={{ margin: '8px 0 0', fontSize: 14, color: 'var(--ink-soft)' }}>
-            El tier Patio tiene un tope de ${MONTHLY_CAP} al mes. La reserva se rechaza si el pedido lo pasa.
+            {sold == null
+              ? 'Calculando lo reservado este mes…'
+              : `Llevas $${used.toFixed(2)} de $${MONTHLY_CAP} este mes. Te quedan $${remaining.toFixed(2)}.`}
+          </p>
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={MONTHLY_CAP}
+            aria-valuenow={Math.round(used)}
+            style={{ marginTop: 12, height: 8, borderRadius: 100, background: 'var(--crema)', overflow: 'hidden' }}
+          >
+            <div style={{ width: `${pct}%`, height: '100%', background: remaining === 0 ? 'var(--tierra)' : 'var(--cosecha)' }} />
+          </div>
+          <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--muted)' }}>
+            La reserva se rechaza si el pedido pasa de ${MONTHLY_CAP} en el mes. Los pedidos cancelados no cuentan.
           </p>
         </div>
       </section>
