@@ -57,9 +57,9 @@ type ProfileState = {
   userId: string | null;
   loading: boolean;
   signUp: (email: string, password: string, name: string) => Promise<void>;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<Profile | null>;
   saveProfile: (draft: ProfileDraft) => Promise<Profile>;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<Profile | null>;
   clear: () => Promise<void>;
 };
 
@@ -176,11 +176,13 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const loadProfile = useCallback(async (id: string | null) => {
     if (!id || !neonConfigured) {
       setProfile(null);
-      return;
+      return null;
     }
     const { data, error } = await neon.from('profiles').select('*').eq('user_id', id).maybeSingle();
     if (error) throw new Error(error.message);
-    setProfile(data ? mapProfile(data as ProfileRow) : null);
+    const next = data ? mapProfile(data as ProfileRow) : null;
+    setProfile(next);
+    return next;
   }, []);
 
   const refresh = useCallback(async () => {
@@ -188,14 +190,15 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setUserId(null);
       setProfile(null);
       setLoading(false);
-      return;
+      return null;
     }
     const { data } = await neon.auth.getSession();
     const id = data?.user?.id ?? null;
     setUserId(id);
     setEmail(data?.user?.email ?? '');
-    await loadProfile(id);
+    const next = await loadProfile(id);
     setLoading(false);
+    return next;
   }, [loadProfile]);
 
   useEffect(() => {
@@ -211,7 +214,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (nextEmail: string, password: string) => {
     const { error } = await neon.auth.signIn.email({ email: nextEmail, password });
     if (error) throw new Error(authErrorMessage(error));
-    await refresh();
+    return refresh();
   }, [refresh]);
 
   const saveProfile = useCallback(async (draft: ProfileDraft) => {
