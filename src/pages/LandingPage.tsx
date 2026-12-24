@@ -26,8 +26,8 @@ const features = [
   },
   {
     icon: Icons.pin(22, '#225A40'),
-    title: 'Fincas cercanas',
-    description: 'Explora agricultores por proximidad, conoce su historia, cuerdas y lo que tienen en cosecha hoy.',
+    title: 'Puntos de recogido',
+    description: 'Escoge una iglesia, plaza o centro comunitario y mira el horario de recogido.',
     to: '/mapa',
   },
   {
@@ -37,13 +37,13 @@ const features = [
     to: '/cajita',
   },
   {
-    icon: Icons.wifi(22, '#225A40'),
+    icon: Icons.plus(22, '#225A40'),
     title: 'Publica tu cosecha',
     description: 'Si vendes, anotas producto, precio y cantidad desde tu cuenta. Esta versión necesita internet.',
     to: '/agricultores',
   },
   {
-    icon: Icons.camera(22, '#225A40'),
+    icon: Icons.leaf(22, '#225A40'),
     title: 'Grado de frescura',
     description: 'Al publicar, el agricultor marca si está recién cortado, para esta semana o para consumo inmediato.',
     to: '/mercado',
