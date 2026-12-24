@@ -273,7 +273,7 @@ export function CajitaPage() {
                 </div>
               </div>
             ) : (
-              <form onSubmit={e => void onSubmit(e)} className="card card-pad" style={{ padding: 24, display: 'grid', gap: 16 }}>
+              <form onSubmit={e => void onSubmit(e)} className="card card-pad" style={{ padding: 16, display: 'grid', gap: 16 }}>
                 <div className="field">
                   <label className="field-label" htmlFor="cajita-name">Tu nombre</label>
                   <input
