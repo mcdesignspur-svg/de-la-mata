@@ -52,5 +52,11 @@ export function authErrorMessage(error: unknown): string {
   if (!neonConfigured || /failed to fetch|networkerror|load failed/i.test(message)) {
     return 'No pudimos conectar con la base de datos. Revisa la configuración e inténtalo de nuevo.';
   }
+  if (/invalid email or password/i.test(message)) {
+    return 'El correo o la contraseña no coinciden.';
+  }
+  if (/user already exists|already exists/i.test(message)) {
+    return 'Ya existe una cuenta con ese correo.';
+  }
   return message || 'No se pudo completar la solicitud.';
 }
