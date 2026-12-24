@@ -37,9 +37,9 @@ const tiers: {
     label: 'Cosecha de Patio',
     tagline: 'Para vecinos con árboles y excedentes en casa.',
     bullets: [
-      'Solo necesitas ID local + validación comunitaria (un Bonafide cercano da fe)',
+      'Un Bonafide cercano te recomienda al crear la cuenta',
       'Tope mensual de venta para mantener simplicidad legal',
-      'Mismo % de comisión, sin trámites contributivos extra',
+      'El cobro todavía no se hace en la app',
       'Onboarding: recomendación de un Bonafide cercano',
     ],
     bg: '#FAEBC2',
