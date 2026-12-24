@@ -19,6 +19,7 @@ type OrderRow = {
 
 type OrderItemRow = {
   order_id: string;
+  product_id: string;
   name: string;
   qty: number;
 };
@@ -31,7 +32,7 @@ type CajitaRow = {
 };
 
 export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile }) {
-  const { lines, subtotal, itemCount } = useCart();
+  const { lines, subtotal, itemCount, add } = useCart();
   const { getPickupById, getProductById, getFarmBySlug, farms, pickupPoints, reload } = useCatalog();
   const { saveProfile } = useProfile();
   const pickup = getPickupById(profile.pickupId);
@@ -42,6 +43,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const [pickupId, setPickupId] = useState(profile.pickupId);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [reorderNote, setReorderNote] = useState<string | null>(null);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [cajita, setCajita] = useState<CajitaRow | null>(null);
@@ -75,7 +77,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     }
     const { data: itemRows, error: itemError } = await neon
       .from('order_items')
-      .select('order_id, name, qty')
+      .select('order_id, product_id, name, qty')
       .in('order_id', nextOrders.map(order => order.id));
     if (itemError) setError(itemError.message);
     else setItems((itemRows ?? []) as OrderItemRow[]);
@@ -110,6 +112,28 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     } finally {
       setSaving(false);
     }
+  };
+
+  const reorder = (orderId: string) => {
+    const orderItems = items.filter(item => item.order_id === orderId);
+    let added = 0;
+    let skipped = 0;
+    for (const item of orderItems) {
+      const product = getProductById(item.product_id);
+      if (!product || product.stock <= 0) {
+        skipped += 1;
+        continue;
+      }
+      add(item.product_id, Number(item.qty));
+      added += 1;
+    }
+    if (added === 0) {
+      setReorderNote('Nada de esa reserva está disponible ahora.');
+      return;
+    }
+    setReorderNote(skipped > 0
+      ? 'Añadimos lo que sigue disponible. Revisa el carrito antes de reservar.'
+      : 'Añadimos esa reserva al carrito. Revisa las cantidades antes de reservar.');
   };
 
   const cancelOrder = async (id: string) => {
@@ -246,6 +270,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
       <section className="container" style={{ marginBottom: 32 }}>
         <h2 className="section-title" style={{ marginBottom: 16 }}>Mis reservas</h2>
         {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
+        {reorderNote && <p style={{ color: 'var(--savia)' }}>{reorderNote}</p>}
         {orders.length === 0 ? (
           <div className="card card-pad" style={{ color: 'var(--muted)' }}>
             Aún no tienes reservas. Visita el mercado para comenzar.
@@ -284,11 +309,18 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                       {orderItems.map(item => `${item.name} × ${item.qty}`).join(' · ')}
                     </div>
                   )}
-                  {order.status === 'reservado' && (
-                    <button type="button" className="btn btn-ghost" style={{ marginTop: 10 }} onClick={() => void cancelOrder(order.id)}>
-                      Cancelar reserva
-                    </button>
-                  )}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                    {orderItems.length > 0 && (
+                      <button type="button" className="btn btn-primary" onClick={() => reorder(order.id)}>
+                        Pedir otra vez
+                      </button>
+                    )}
+                    {order.status === 'reservado' && (
+                      <button type="button" className="btn btn-ghost" onClick={() => void cancelOrder(order.id)}>
+                        Cancelar reserva
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })}
