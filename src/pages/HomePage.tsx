@@ -70,6 +70,7 @@ export function HomePage() {
           {Icons.search(20, '#6b7a6b')}
           <input
             type="search"
+            className="market-search"
             placeholder="Buscar yautía, café, mangó…"
             value={query}
             onChange={e => setQuery(e.target.value)}
@@ -79,7 +80,22 @@ export function HomePage() {
               color: 'var(--ink)',
             }}
           />
-          {Icons.filter(18, '#225A40')}
+          {query && (
+            <button
+              type="button"
+              aria-label="Limpiar búsqueda"
+              onClick={() => setQuery('')}
+              style={{
+                width: 44, height: 44, border: 'none', background: 'transparent',
+                color: 'var(--savia)', cursor: 'pointer', flexShrink: 0,
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+              </svg>
+            </button>
+          )}
         </div>
 
         <div className="noscroll" style={{
@@ -145,6 +161,11 @@ export function HomePage() {
             color: 'var(--muted)',
           }}>
             No hay producto para esa búsqueda — prueba otro cultivo o limpia el filtro.
+            <div style={{ marginTop: 16 }}>
+              <button type="button" className="btn btn-ghost" onClick={() => { setQuery(''); setFilter('all'); }}>
+                Limpiar búsqueda
+              </button>
+            </div>
           </div>
         ) : (
           <div className="product-grid">
