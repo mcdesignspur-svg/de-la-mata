@@ -11,10 +11,15 @@ if (!url) {
 const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
 await client.connect();
 try {
-  for (const file of ['db/schema.sql', 'db/seed.sql']) {
-    const sql = readFileSync(resolve(file), 'utf8');
-    await client.query(sql);
-    console.log(`aplicado ${file}`);
+  await client.query(readFileSync(resolve('db/schema.sql'), 'utf8'));
+  console.log('aplicado db/schema.sql');
+
+  const existing = await client.query('select count(*)::int as n from public.products');
+  if (existing.rows[0].n === 0) {
+    await client.query(readFileSync(resolve('db/seed.sql'), 'utf8'));
+    console.log('aplicado db/seed.sql');
+  } else {
+    console.log('catálogo ya sembrado: no se reinicia el inventario');
   }
 } finally {
   await client.end();
