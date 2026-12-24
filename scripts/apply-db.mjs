@@ -25,9 +25,11 @@ try {
     `neon_auth=${status.neon_auth} auth_schema=${status.auth_schema} auth_user_id=${status.auth_user_id} anonymous=${status.anonymous_role} authenticated=${status.authenticated_role} authenticator=${status.authenticator_role}`,
   );
 
-  // El Data API crea estos roles. Si ya existen sin authenticator, Neon rechaza
+  // El Data API crea estos roles. Si ya existen sin el Data API, Neon rechaza
   // Enable Data API con "anonymous role already exists".
-  if (!status.authenticator_role) {
+  // authenticator o el schema auth indican que el Data API ya está activo.
+  const dataApiReady = status.authenticator_role || status.auth_schema;
+  if (!dataApiReady) {
     if (status.anonymous_role || status.authenticated_role) {
       await client.query(`
         do $$
@@ -66,6 +68,8 @@ try {
     }
     console.log('Data API todavía no está activo: se omite el schema hasta que existan sus roles');
     process.exitCode = 0;
+  } else if (!status.anonymous_role || !status.authenticated_role) {
+    throw new Error('El Data API está activo, pero faltan los roles anonymous o authenticated.');
   } else {
     await client.query('begin');
     try {
