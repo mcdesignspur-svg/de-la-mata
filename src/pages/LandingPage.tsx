@@ -38,14 +38,14 @@ const features = [
   },
   {
     icon: Icons.wifi(22, '#225A40'),
-    title: 'Diseñado para offline',
-    description: 'El agricultor registra cosecha desde el conuco sin señal. Todo se sincroniza al llegar a internet.',
+    title: 'Publica tu cosecha',
+    description: 'Si vendes, anotas producto, precio y cantidad desde tu cuenta. Esta versión necesita internet.',
     to: '/agricultores',
   },
   {
     icon: Icons.camera(22, '#225A40'),
-    title: 'Triaje de frescura',
-    description: 'Fotos reales del producto, no stock genérico. Grado de frescura asignado al subir la cosecha.',
+    title: 'Grado de frescura',
+    description: 'Al publicar, el agricultor marca si está recién cortado, para esta semana o para consumo inmediato.',
     to: '/mercado',
   },
   {

@@ -1,16 +1,24 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useProfile } from '../auth/ProfileContext';
 import { authErrorMessage } from '../lib/neon';
+import { safeReturnTo, withReturnTo } from '../lib/returnTo';
 import { OnboardingShell } from './onboarding/OnboardingShell';
 
 export function LoginPage() {
-  const { signIn } = useProfile();
+  const { signIn, userId, loading, profile } = useProfile();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const next = safeReturnTo(params.get('siguiente'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (loading || !userId) return;
+    navigate(next ?? (profile?.isAdmin ? '/admin' : '/cuenta'), { replace: true });
+  }, [loading, userId, profile?.isAdmin, next, navigate]);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -18,13 +26,18 @@ export function LoginPage() {
     setError(null);
     try {
       const signedIn = await signIn(email.trim(), password);
-      navigate(signedIn?.isAdmin ? '/admin' : '/cuenta', { replace: true });
+      navigate(next ?? (signedIn?.isAdmin ? '/admin' : '/cuenta'), { replace: true });
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {
       setBusy(false);
     }
   };
+
+  const buyerReturn = next === '/checkout' || Boolean(next?.startsWith('/cajita'));
+  const createTo = buyerReturn
+    ? withReturnTo('/onboarding/consumidor', next)
+    : withReturnTo('/onboarding', next);
 
   return (
     <OnboardingShell
@@ -67,7 +80,7 @@ export function LoginPage() {
           <Link to="/recuperar">Olvidé mi contraseña</Link>
         </p>
         <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
-          ¿No tienes cuenta? <Link to="/onboarding">Crear una</Link>
+          ¿No tienes cuenta? <Link to={createTo}>Crear una</Link>
         </p>
       </form>
     </OnboardingShell>

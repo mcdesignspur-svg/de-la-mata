@@ -8,6 +8,7 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
+import { loginHref } from '../lib/returnTo';
 
 export function CheckoutPage() {
   const { lines, setQty, remove, subtotal, clear } = useCart();
@@ -227,7 +228,7 @@ export function CheckoutPage() {
               {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
 
               {!userId ? (
-                <Link to="/entrar" className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '18px 20px', fontSize: 16 }}>
+                <Link to={loginHref('/checkout')} className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '18px 20px', fontSize: 16 }}>
                   Entra para reservar
                 </Link>
               ) : profile?.type !== 'consumidor' ? (

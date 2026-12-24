@@ -5,6 +5,7 @@ import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { formatCajitaSaturday } from '../lib/cajita';
+import { loginHref } from '../lib/returnTo';
 import { Link, useSearchParams } from 'react-router-dom';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
@@ -165,8 +166,7 @@ export function CajitaPage() {
           ))}
         </div>
         <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 16 }}>
-          La composición varía según cosecha — todas las semanas avisamos qué viene
-          con tres días de anticipación.
+          La lista de arriba es un ejemplo. El contenido cambia con la cosecha, y todavía no avisamos qué trae cada semana.
         </p>
       </section>
 
@@ -338,7 +338,7 @@ export function CajitaPage() {
 
                 {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
                 {!userId ? (
-                  <Link to="/entrar" className="btn btn-primary" style={{ width: '100%' }}>Entra para reservar</Link>
+                  <Link to={loginHref(pickupFromMap ? `/cajita?punto=${pickupFromMap}` : '/cajita')} className="btn btn-primary" style={{ width: '100%' }}>Entra para reservar</Link>
                 ) : (
                   <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
                     {reservation ? 'Guardar cambios' : 'Reservar mi cajita'} {Icons.arrow(16, '#F7F1E3')}

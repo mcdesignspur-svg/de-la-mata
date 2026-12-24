@@ -8,7 +8,7 @@ import { PasswordSection } from './PasswordSection';
 export function AccountPage() {
   const { profile, loading, userId } = useProfile();
   if (loading) return <section className="container page-hero"><h1>Cargando tu cuenta…</h1></section>;
-  if (!userId) return <Navigate to="/entrar" replace/>;
+  if (!userId) return <Navigate to="/entrar?siguiente=%2Fcuenta" replace/>;
   if (!profile) return <Navigate to="/onboarding" replace/>;
   if (profile.status === 'rejected') {
     return (

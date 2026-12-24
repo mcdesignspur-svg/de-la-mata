@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { withReturnTo } from '../../lib/returnTo';
 import { OnboardingShell } from './OnboardingShell';
 import { Icons, LeafMark } from '../../components/primitives';
 
@@ -39,6 +40,8 @@ const choices = [
 ];
 
 export function OnboardingChooser() {
+  const [params] = useSearchParams();
+  const next = params.get('siguiente');
   return (
     <OnboardingShell
       eyebrow="Onboarding · 2 minutos"
@@ -49,7 +52,7 @@ export function OnboardingChooser() {
         {choices.map(c => (
           <Link
             key={c.to}
-            to={c.to}
+            to={c.to === '/onboarding/consumidor' ? withReturnTo(c.to, next) : c.to}
             className="onboarding-pick-card"
             style={{
               background: c.bg,
@@ -99,8 +102,7 @@ export function OnboardingChooser() {
       </div>
 
       <p style={{ fontSize: 13, color: 'var(--muted)', textAlign: 'center', marginTop: 24 }}>
-        ¿No estás seguro? Empieza como Consumidor — siempre puedes añadir un perfil de
-        agricultor después.
+        ¿No estás seguro? Empieza como Consumidor. Cada cuenta queda con un solo perfil.
       </p>
     </OnboardingShell>
   );
