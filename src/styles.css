@@ -824,6 +824,10 @@ button { font-family: inherit; }
   flex-shrink: 0;
   padding-top: 4px;
 }
+.market-sort {
+  margin: 0 0 16px;
+  max-width: 280px;
+}
 .product-card .farm a { color: var(--ink-soft); }
 .product-card .farm a:hover { color: var(--savia); text-decoration: underline; }
 .product-card .price-row {

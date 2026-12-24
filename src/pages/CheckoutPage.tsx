@@ -46,7 +46,7 @@ export function CheckoutPage() {
     });
     setBusy(false);
     if (rpcError) {
-      setError(rpcError.message);
+      setError(rpcError.message.replace(/\s+\.$/, '.'));
       return;
     }
     setConfirmedSummary(lineItems.map(({ line, product }) => `${product.name} × ${line.qty}`).join(' · '));
