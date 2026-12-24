@@ -32,12 +32,30 @@ try {
       await client.query(`
         do $$
         declare
+          pol record;
           r text;
         begin
           foreach r in array array['anonymous', 'authenticated']
           loop
             if exists (select 1 from pg_roles where rolname = r) then
-              execute format('drop owned by %I', r);
+              execute format('revoke all on schema public from %I', r);
+              execute format('revoke all on all tables in schema public from %I', r);
+              execute format('revoke all on all sequences in schema public from %I', r);
+              execute format('revoke all on all functions in schema public from %I', r);
+            end if;
+          end loop;
+
+          for pol in
+            select policyname, tablename
+            from pg_policies
+            where schemaname = 'public'
+          loop
+            execute format('drop policy if exists %I on public.%I', pol.policyname, pol.tablename);
+          end loop;
+
+          foreach r in array array['anonymous', 'authenticated']
+          loop
+            if exists (select 1 from pg_roles where rolname = r) then
               execute format('drop role %I', r);
             end if;
           end loop;
