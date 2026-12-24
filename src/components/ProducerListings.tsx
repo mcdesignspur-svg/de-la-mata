@@ -43,6 +43,14 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
 
   const saveRow = async (row: Listing, patch: Partial<Listing>) => {
     setError(null);
+    if (patch.base_price != null && (!Number.isFinite(patch.base_price) || patch.base_price <= 0)) {
+      setError('El precio tiene que ser mayor que cero.');
+      return;
+    }
+    if (patch.stock != null && (!Number.isFinite(patch.stock) || patch.stock < 0)) {
+      setError('La cantidad no puede ser negativa.');
+      return;
+    }
     const { error: updateError } = await neon.from('products').update(patch).eq('id', row.id);
     if (updateError) {
       setError(updateError.message);
@@ -56,6 +64,12 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
     event.preventDefault();
     if (!farmSlug) return;
     setError(null);
+    const nextPrice = Number(price);
+    const nextStock = Number(stock);
+    if (!name.trim() || !Number.isFinite(nextPrice) || nextPrice <= 0 || !Number.isFinite(nextStock) || nextStock < 0) {
+      setError('Revisa el nombre, el precio y la cantidad.');
+      return;
+    }
     const id = `${kind}-${farmSlug}-${Date.now()}`;
     const multiplier = grade === 'C' ? 0.7 : 1;
     const { error: insertError } = await neon.from('products').insert({
@@ -63,9 +77,9 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
       farm_slug: farmSlug,
       kind,
       name: name.trim(),
-      base_price: Number(price),
+      base_price: nextPrice,
       unit,
-      stock: Number(stock),
+      stock: nextStock,
       freshness_grade: grade,
       freshness_note: grade === 'A' ? 'recién cortado' : grade === 'B' ? 'esta semana' : 'consumo inmediato',
       harvested_hours_ago: grade === 'A' ? 4 : grade === 'B' ? 24 : 72,

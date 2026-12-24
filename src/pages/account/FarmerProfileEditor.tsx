@@ -1,0 +1,157 @@
+import { useState, type FormEvent } from 'react';
+import { useProfile, type BonafideProfile, type PatioProfile } from '../../auth/ProfileContext';
+
+type FarmerProfile = BonafideProfile | PatioProfile;
+
+export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
+  const { saveProfile } = useProfile();
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(profile.name);
+  const [phone, setPhone] = useState(profile.phone);
+  const [town, setTown] = useState(profile.town);
+  const [farmName, setFarmName] = useState(profile.type === 'bonafide' ? profile.farmName : '');
+  const [cuerdas, setCuerdas] = useState(profile.type === 'bonafide' ? String(profile.cuerdas) : '');
+  const [produces, setProduces] = useState(profile.type === 'patio' ? profile.produces : '');
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const startEdit = () => {
+    setName(profile.name);
+    setPhone(profile.phone);
+    setTown(profile.town);
+    if (profile.type === 'bonafide') {
+      setFarmName(profile.farmName);
+      setCuerdas(String(profile.cuerdas));
+    } else {
+      setProduces(profile.produces);
+    }
+    setEditing(true);
+    setSaved(false);
+    setError(null);
+  };
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    setSaved(false);
+    const nextName = name.trim();
+    const nextPhone = phone.trim();
+    const nextTown = town.trim();
+    if (!nextName || !nextPhone || !nextTown) {
+      setError('Revisa el nombre, el teléfono y el pueblo.');
+      return;
+    }
+    if (profile.type === 'bonafide') {
+      const nextCuerdas = Number(cuerdas);
+      if (!farmName.trim() || !Number.isFinite(nextCuerdas) || nextCuerdas <= 0) {
+        setError('Revisa el nombre de la finca y las cuerdas.');
+        return;
+      }
+    } else if (!produces.trim()) {
+      setError('Escribe qué produces en el patio.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (profile.type === 'bonafide') {
+        await saveProfile({
+          type: 'bonafide',
+          name: nextName,
+          email: profile.email,
+          phone: nextPhone,
+          farmName: farmName.trim(),
+          town: nextTown,
+          cuerdas: Number(cuerdas),
+          bonafideId: profile.bonafideId,
+        });
+      } else {
+        await saveProfile({
+          type: 'patio',
+          name: nextName,
+          email: profile.email,
+          phone: nextPhone,
+          town: nextTown,
+          produces: produces.trim(),
+          monthlyEstimate: profile.monthlyEstimate,
+          vouchedByName: profile.vouchedByName,
+          vouchedByBonafide: profile.vouchedByBonafide,
+        });
+      }
+      setEditing(false);
+      setSaved(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudieron guardar los cambios.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="container" style={{ marginBottom: 32 }}>
+      <h2 className="section-title" style={{ marginBottom: 16 }}>Mis datos</h2>
+      <div className="card card-pad" style={{ padding: 16 }}>
+        {saved && <p style={{ margin: '0 0 12px', color: 'var(--savia)' }}>Guardamos tus datos.</p>}
+        {!editing ? (
+          <>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>{profile.name}</div>
+            <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>
+              {profile.phone} · {profile.town}
+            </div>
+            {profile.type === 'bonafide' ? (
+              <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>
+                {profile.farmName} · {profile.cuerdas} cuerdas
+              </div>
+            ) : (
+              <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{profile.produces}</div>
+            )}
+            <p style={{ fontSize: 13, color: 'var(--muted)', margin: '12px 0 0' }}>
+              La ficha pública conserva el nombre con el que se aprobó la cuenta.
+            </p>
+            <button type="button" className="btn btn-ghost" style={{ marginTop: 14 }} onClick={startEdit}>
+              Cambiar datos
+            </button>
+          </>
+        ) : (
+          <form onSubmit={event => void onSubmit(event)} style={{ display: 'grid', gap: 12 }}>
+            <div className="field">
+              <label className="field-label" htmlFor="agricultor-name">Nombre</label>
+              <input id="agricultor-name" className="field-input" value={name} onChange={e => setName(e.target.value)} autoComplete="name" required />
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="agricultor-phone">Teléfono</label>
+              <input id="agricultor-phone" className="field-input" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" required />
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="agricultor-town">Pueblo</label>
+              <input id="agricultor-town" className="field-input" value={town} onChange={e => setTown(e.target.value)} required />
+            </div>
+            {profile.type === 'bonafide' ? (
+              <>
+                <div className="field">
+                  <label className="field-label" htmlFor="agricultor-farm">Nombre de la finca</label>
+                  <input id="agricultor-farm" className="field-input" value={farmName} onChange={e => setFarmName(e.target.value)} required />
+                </div>
+                <div className="field">
+                  <label className="field-label" htmlFor="agricultor-cuerdas">Cuerdas</label>
+                  <input id="agricultor-cuerdas" className="field-input" type="number" inputMode="decimal" min="0.5" step="0.5" value={cuerdas} onChange={e => setCuerdas(e.target.value)} required />
+                </div>
+              </>
+            ) : (
+              <div className="field">
+                <label className="field-label" htmlFor="agricultor-produces">Qué produces</label>
+                <input id="agricultor-produces" className="field-input" value={produces} onChange={e => setProduces(e.target.value)} required />
+              </div>
+            )}
+            {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>Cancelar</button>
+            </div>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}

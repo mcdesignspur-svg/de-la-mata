@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { PatioProfile } from '../../auth/ProfileContext';
 import { ProducerListings } from '../../components/ProducerListings';
 import { SellerOrders } from '../../components/SellerOrders';
+import { FarmerProfileEditor } from './FarmerProfileEditor';
 import { neon } from '../../lib/neon';
 
 const MONTHLY_CAP = 500;
@@ -103,6 +104,7 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
         </div>
       </section>
 
+      <FarmerProfileEditor profile={profile} />
       <ProducerListings farmSlug={profile.farmSlug} pending={profile.status !== 'active'} />
       <SellerOrders farmSlug={profile.farmSlug} />
     </>

@@ -144,9 +144,12 @@ export function AgricultoresPage() {
 
       <section className="container" style={{ marginBottom: 64 }}>
         <div className="eyebrow">Vista previa · panel del agricultor</div>
-        <h2 className="section-title" style={{ marginTop: 6, marginBottom: 24 }}>
+        <h2 className="section-title" style={{ marginTop: 6, marginBottom: 8 }}>
           Cómo se ve un día normal
         </h2>
+        <p style={{ margin: '0 0 24px', color: 'var(--muted)', fontSize: 14 }}>
+          Estos números son un ejemplo. Tu panel muestra las reservas y la cosecha de tu cuenta.
+        </p>
 
         <div style={{
           display: 'grid', gap: 12,
@@ -176,7 +179,7 @@ export function AgricultoresPage() {
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0,
             }}>
-              {Icons.camera(24, '#fff')}
+              {Icons.plus(24, '#fff')}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 15, fontWeight: 600 }}>Publicar cosecha</div>
@@ -188,7 +191,7 @@ export function AgricultoresPage() {
 
           <div>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
-              <div className="eyebrow">Cuaderno · 20 abr</div>
+              <div className="eyebrow">Ejemplo del panel</div>
               <span style={{
                 fontSize: 11, color: 'var(--muted)', fontWeight: 600,
               }}>
