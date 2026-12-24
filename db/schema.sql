@@ -5,16 +5,8 @@
 
 create extension if not exists pgcrypto;
 
-do $$
-begin
-  if not exists (select 1 from pg_roles where rolname = 'anonymous') then
-    create role anonymous nologin;
-  end if;
-  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
-    create role authenticated nologin;
-  end if;
-end
-$$;
+-- Los roles anonymous y authenticated los crea el Data API.
+-- Si el schema los crea antes, activar el Data API falla con "anonymous role already exists".
 
 create or replace function public.current_user_id()
 returns text

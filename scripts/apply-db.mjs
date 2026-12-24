@@ -17,29 +17,55 @@ try {
       exists(select 1 from pg_namespace where nspname = 'auth') as auth_schema,
       to_regprocedure('auth.user_id()') is not null as auth_user_id,
       exists(select 1 from pg_roles where rolname = 'anonymous') as anonymous_role,
-      exists(select 1 from pg_roles where rolname = 'authenticated') as authenticated_role
+      exists(select 1 from pg_roles where rolname = 'authenticated') as authenticated_role,
+      exists(select 1 from pg_roles where rolname = 'authenticator') as authenticator_role
   `);
   const status = ready.rows[0];
   console.log(
-    `neon_auth=${status.neon_auth} auth_schema=${status.auth_schema} auth_user_id=${status.auth_user_id} anonymous=${status.anonymous_role} authenticated=${status.authenticated_role}`,
+    `neon_auth=${status.neon_auth} auth_schema=${status.auth_schema} auth_user_id=${status.auth_user_id} anonymous=${status.anonymous_role} authenticated=${status.authenticated_role} authenticator=${status.authenticator_role}`,
   );
 
-  await client.query('begin');
-  try {
-    await client.query(readFileSync(resolve('db/schema.sql'), 'utf8'));
-    await client.query('commit');
-  } catch (error) {
-    await client.query('rollback');
-    throw error;
-  }
-  console.log('aplicado db/schema.sql');
-
-  const existing = await client.query('select count(*)::int as n from public.products');
-  if (existing.rows[0].n === 0) {
-    await client.query(readFileSync(resolve('db/seed.sql'), 'utf8'));
-    console.log('aplicado db/seed.sql');
+  // El Data API crea estos roles. Si ya existen sin authenticator, Neon rechaza
+  // Enable Data API con "anonymous role already exists".
+  if (!status.authenticator_role) {
+    if (status.anonymous_role || status.authenticated_role) {
+      await client.query(`
+        do $$
+        declare
+          r text;
+        begin
+          foreach r in array array['anonymous', 'authenticated']
+          loop
+            if exists (select 1 from pg_roles where rolname = r) then
+              execute format('drop owned by %I', r);
+              execute format('drop role %I', r);
+            end if;
+          end loop;
+        end
+        $$;
+      `);
+      console.log('roles anonymous y authenticated retirados: el Data API tiene que crearlos');
+    }
+    console.log('Data API todavía no está activo: se omite el schema hasta que existan sus roles');
+    process.exitCode = 0;
   } else {
-    console.log('catálogo ya sembrado: no se reinicia el inventario');
+    await client.query('begin');
+    try {
+      await client.query(readFileSync(resolve('db/schema.sql'), 'utf8'));
+      await client.query('commit');
+    } catch (error) {
+      await client.query('rollback');
+      throw error;
+    }
+    console.log('aplicado db/schema.sql');
+
+    const existing = await client.query('select count(*)::int as n from public.products');
+    if (existing.rows[0].n === 0) {
+      await client.query(readFileSync(resolve('db/seed.sql'), 'utf8'));
+      console.log('aplicado db/seed.sql');
+    } else {
+      console.log('catálogo ya sembrado: no se reinicia el inventario');
+    }
   }
 } finally {
   await client.end();
