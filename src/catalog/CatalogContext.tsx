@@ -6,7 +6,7 @@ import type { Farm } from '../data/farms';
 import type { PickupPoint } from '../data/pickup-points';
 import type { Product } from '../data/products';
 import { mapFarm, mapPickup, mapProduct } from '../lib/catalogMap';
-import { neon, neonConfigured } from '../lib/neon';
+import { authErrorMessage, neon, neonConfigured } from '../lib/neon';
 
 export type CatalogProduct = Product & { stock: number; active: boolean };
 
@@ -46,7 +46,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     ]);
     const firstError = farmRes.error || productRes.error || pickupRes.error;
     if (firstError) {
-      setError(firstError.message);
+      setError(authErrorMessage(firstError));
       setLoading(false);
       return;
     }

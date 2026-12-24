@@ -79,7 +79,7 @@ Copia `.env.example` a `.env` y pon `VITE_NEON_AUTH_URL` y `VITE_NEON_DATA_API_U
 npm run db:apply   # aplica db/schema.sql y db/seed.sql
 ```
 
-Antes de `db:apply`, en el branch de Neon: activa Managed Better Auth, activa el Data API con Neon Auth, y permite `http://localhost:5173` y `https://de-la-mata.vercel.app` como dominios de confianza. El schema lee el usuario con `public.current_user_id()`, que usa `auth.user_id()` cuando el Data API ya lo instaló. Para crear el primer admin, después de que esa persona cree su cuenta, corre esto como dueño de la base en el editor SQL de Neon:
+Antes de `db:apply`, en el branch de Neon que usa ese despliegue: activa Managed Better Auth, activa el Data API con Neon Auth, y agrega los dominios de confianza con protocolo y sin barra final. `localhost` ya viene permitido. Hay que agregar `https://de-la-mata.vercel.app` y, para probar un preview, la URL exacta de ese preview. No uses `https://*.vercel.app`. El schema lee el usuario con `public.current_user_id()`, que usa `auth.user_id()` cuando el Data API ya lo instaló. Para crear el primer admin, después de que esa persona cree su cuenta, corre esto como dueño de la base en el editor SQL de Neon:
 
 ```sql
 update public.profiles set is_admin = true where email = 'tu@correo.pr';
