@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Icons } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
+import { labelPickupType, pickupOpenToday, pickupTodayLabel } from '../lib/pickup';
 
 export function MapaPage() {
   const { pickupPoints } = useCatalog();
@@ -112,9 +113,9 @@ export function MapaPage() {
             </div>
 
             <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-              {active.open
-                ? <span className="badge badge-organic">● Abierto</span>
-                : <span className="badge badge-soft" style={{ background: 'rgba(184,98,58,0.15)', color: 'var(--tierra)' }}>○ Cerrado hoy</span>
+              {pickupOpenToday(active.schedule)
+                ? <span className="badge badge-organic">● Abierto hoy</span>
+                : <span className="badge badge-soft" style={{ background: 'rgba(184,98,58,0.15)', color: 'var(--tierra)' }}>○ {pickupTodayLabel(active.schedule)}</span>
               }
               <span className="badge badge-soft">
                 {Icons.clock(11, '#225A40')} {active.schedule}
@@ -126,8 +127,8 @@ export function MapaPage() {
             }}>
               {[
                 [active.town, 'pueblo'],
-                [active.open ? 'Abierto' : 'Cerrado', 'hoy'],
-                [active.type, 'tipo'],
+                [pickupOpenToday(active.schedule) ? 'Sí' : 'No', 'abre hoy'],
+                [labelPickupType(active.type), 'tipo'],
               ].map(([v, u], i) => (
                 <div key={i} className="card card-pad" style={{ textAlign: 'center', padding: 12 }}>
                   <div className="serif" style={{ fontSize: 18, fontWeight: 500, color: 'var(--savia)' }}>{v}</div>
@@ -170,7 +171,7 @@ export function MapaPage() {
                   {p.town} · {p.schedule}
                 </div>
               </div>
-              {p.open && <span className="badge badge-organic" style={{ flexShrink: 0 }}>Abierto</span>}
+              {pickupOpenToday(p.schedule) && <span className="badge badge-organic" style={{ flexShrink: 0 }}>Hoy</span>}
             </button>
           ))}
         </div>
