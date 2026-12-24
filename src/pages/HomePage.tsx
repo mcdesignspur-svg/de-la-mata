@@ -7,7 +7,7 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import type { ProduceKind } from '../components/primitives';
-import { formatTodayPR } from '../lib/returnTo';
+import { formatTodayPR, greetingForNow } from '../lib/returnTo';
 
 export function HomePage() {
   const [filter, setFilter] = useState<ProduceKind | 'all'>('all');
@@ -15,7 +15,8 @@ export function HomePage() {
   const { profile } = useProfile();
   const { products, farms } = useCatalog();
   const firstName = profile?.name.split(' ')[0];
-  const greeting = firstName ? `Buenos días, ${firstName}.` : 'Buenos días.';
+  const hello = greetingForNow();
+  const greeting = firstName ? `${hello}, ${firstName}.` : `${hello}.`;
 
   const filtered = useMemo(() => {
     let list = products;

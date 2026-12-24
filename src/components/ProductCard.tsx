@@ -8,7 +8,7 @@ import { useCart } from '../cart/CartContext';
 export function ProductCard({ product }: { product: Product }) {
   const { getFarmBySlug, getProductById } = useCatalog();
   const farm = getFarmBySlug(product.farmSlug);
-  const { add, lines } = useCart();
+  const { add, setQty, lines } = useCart();
   const stock = getProductById(product.id)?.stock;
   const inCart = lines.find(line => line.productId === product.id)?.qty ?? 0;
   const soldOut = stock != null && stock <= 0;
@@ -17,6 +17,7 @@ export function ProductCard({ product }: { product: Product }) {
   const price = effectivePrice(product);
   const discounted = isDiscounted(product);
   const discountPct = Math.round((1 - product.freshness.priceMultiplier) * 100);
+  const remaining = stock == null ? null : Math.max(0, stock - inCart);
 
   return (
     <article className="product-card">
@@ -40,12 +41,15 @@ export function ProductCard({ product }: { product: Product }) {
             {farm
               ? <Link to={`/finca/${farm.slug}`}>{farm.name}</Link>
               : <span>{product.farmSlug}</span>}
-            {farm && <span>{farm.distanceMi} mi</span>}
           </span>
         </div>
         {stock != null && (
           <div style={{ fontSize: 12, color: soldOut ? 'var(--tierra)' : 'var(--muted)', marginTop: 4 }}>
-            {soldOut ? 'Agotado' : `${stock} ${product.unit} disponibles`}
+            {soldOut
+              ? 'Agotado'
+              : inCart > 0
+                ? `${inCart} en el carrito · quedan ${remaining} ${product.unit}`
+                : `${stock} ${product.unit} disponibles`}
           </div>
         )}
         <div className="price-row">
@@ -54,16 +58,41 @@ export function ProductCard({ product }: { product: Product }) {
             <span className="price">${price.toFixed(2)}</span>
             <span className="unit">{unitLabel}</span>
           </div>
-          <button
-            className="add"
-            aria-label={soldOut ? `${product.name} agotado` : `Añadir ${product.name} al carrito`}
-            disabled={soldOut || atLimit}
-            onClick={() => add(product.id, 1)}
-            style={{ opacity: soldOut || atLimit ? 0.45 : 1 }}
-          >
-            {Icons.plus(16, '#fff')}
-          </button>
+          {inCart === 0 && (
+            <button
+              className="add"
+              aria-label={soldOut ? `${product.name} agotado` : `Añadir ${product.name} al carrito`}
+              disabled={soldOut || atLimit}
+              onClick={() => add(product.id, 1)}
+              style={{ opacity: soldOut || atLimit ? 0.45 : 1 }}
+            >
+              {Icons.plus(16, '#fff')}
+            </button>
+          )}
         </div>
+        {inCart > 0 && (
+          <div className="product-qty">
+            <button
+              type="button"
+              className="qty-btn"
+              aria-label={`Quitar una unidad de ${product.name}`}
+              onClick={() => setQty(product.id, inCart - 1)}
+            >
+              {Icons.minus(16, '#225A40')}
+            </button>
+            <span className="qty-value" aria-live="polite">{inCart}</span>
+            <button
+              type="button"
+              className="qty-btn"
+              aria-label={`Añadir una unidad de ${product.name}`}
+              disabled={atLimit}
+              onClick={() => add(product.id, 1)}
+              style={{ opacity: atLimit ? 0.45 : 1 }}
+            >
+              {Icons.plus(16, '#225A40')}
+            </button>
+          </div>
+        )}
       </div>
     </article>
   );

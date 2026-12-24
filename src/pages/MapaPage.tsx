@@ -5,7 +5,7 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 
 export function MapaPage() {
-  const { pickupPoints, farms } = useCatalog();
+  const { pickupPoints } = useCatalog();
   const [selectedPickup, setSelectedPickup] = useState('');
   const detailRef = useRef<HTMLDivElement>(null);
   const active = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
@@ -88,35 +88,6 @@ export function MapaPage() {
                 );
               })}
 
-              {farms.map((f, i) => {
-                const spots = [
-                  [0.12, 0.26],
-                  [0.78, 0.28],
-                  [0.52, 0.72],
-                  [0.86, 0.68],
-                  [0.30, 0.74],
-                  [0.68, 0.42],
-                ];
-                const [x, y] = spots[i % spots.length];
-                return (
-                  <div key={f.slug} style={{
-                    position: 'absolute',
-                    left: `${x * 100}%`,
-                    top:  `${y * 100}%`,
-                    transform: 'translate(-50%, -100%)',
-                    width: 26, height: 26, borderRadius: 100,
-                    background: '#4C9D2F', border: '3px solid #fff',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
-                    display: 'inline-flex',
-                    alignItems: 'center', justifyContent: 'center',
-                    pointerEvents: 'none',
-                  }}>
-                    <svg width="11" height="11" viewBox="0 0 24 24">
-                      <path d="M3 20V10l9-6 9 6v10M9 20v-6h6v6" stroke="#fff" strokeWidth="2" fill="none" strokeLinejoin="round"/>
-                    </svg>
-                  </div>
-                );
-              })}
             </div>
             <div style={{
               padding: 14,
@@ -127,10 +98,6 @@ export function MapaPage() {
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 12, height: 12, borderRadius: 100, background: '#B8623A', display: 'inline-block' }}/>
                 Punto de recogido
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 12, height: 12, borderRadius: 100, background: '#4C9D2F', display: 'inline-block' }}/>
-                Finca activa
               </span>
             </div>
           </div>
@@ -158,8 +125,8 @@ export function MapaPage() {
               display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 20,
             }}>
               {[
-                [active.distanceMi.toString(), 'mi'],
-                [active.farmCount.toString(), 'fincas'],
+                [active.town, 'pueblo'],
+                [active.open ? 'Abierto' : 'Cerrado', 'hoy'],
                 [active.type, 'tipo'],
               ].map(([v, u], i) => (
                 <div key={i} className="card card-pad" style={{ textAlign: 'center', padding: 12 }}>
@@ -200,7 +167,7 @@ export function MapaPage() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 15, fontWeight: 600 }}>{p.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                  {p.town} · {p.distanceMi} mi · {p.schedule}
+                  {p.town} · {p.schedule}
                 </div>
               </div>
               {p.open && <span className="badge badge-organic" style={{ flexShrink: 0 }}>Abierto</span>}
