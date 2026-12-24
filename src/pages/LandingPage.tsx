@@ -51,7 +51,7 @@ const features = [
   {
     icon: Icons.check(22, '#225A40'),
     title: 'ATH Móvil + QR',
-    description: 'Pago directo al agricultor cuando se escanea el QR en el punto de recogido. Sin retención de 30 días.',
+    description: 'Reservas el pedido y el recogido. El cobro con ATH Móvil se conecta después.',
     to: '/checkout',
   },
 ];
@@ -155,7 +155,7 @@ export function LandingPage() {
           <div className="landing-hero-grid">
             <div className="landing-hero-copy">
               <div className="container landing-hero-inner">
-                <div className="mono landing-hero-badge">Concept build · v0.1 · Puerto Rico</div>
+                <div className="mono landing-hero-badge">Marketplace · Puerto Rico</div>
                 <h1 className="serif landing-hero-title">
                   Del surco<br />a la mesa.
                 </h1>
@@ -218,7 +218,7 @@ export function LandingPage() {
         <section className="container landing-features">
           <div className="eyebrow">Qué hay en la app</div>
           <h2 className="section-title" style={{ marginTop: 8, marginBottom: 28 }}>
-            Features del prototipo navegable.
+            Del mercado a la reserva.
           </h2>
 
           <div className="landing-features-grid">
@@ -297,14 +297,13 @@ export function LandingPage() {
 
         <section className="container landing-cta">
           <div className="landing-cta-card card card-pad">
-            <div className="eyebrow">Prototipo · MC Designs</div>
+            <div className="eyebrow">MVP · MC Designs</div>
             <h2 className="section-title" style={{ marginTop: 8, marginBottom: 10 }}>
-              Esto es un concept build — frontend vivo con data mock.
+              Cuentas, catálogo y reservas ya viven en la app.
             </h2>
             <p className="landing-purpose-copy" style={{ marginBottom: 0 }}>
-              Sin backend ni pagos reales por diseño. La app demuestra flujos completos:
-              mercado, fincas, Cajita Local, checkout con ATH Móvil conceptual,
-              onboarding por rol y un pitch deck visual en <Link to="/deck" style={{ color: 'var(--savia)', textDecoration: 'underline' }}>/deck</Link>.
+              Puedes crear cuenta, ver la cosecha publicada y reservar un pedido o una Cajita Local.
+              El cobro todavía no se hace en la app. El pitch del concepto sigue en <Link to="/deck" style={{ color: 'var(--savia)', textDecoration: 'underline' }}>/deck</Link>.
             </p>
             <div className="landing-cta-actions">
               <Link to="/mercado" className="btn btn-primary">

@@ -90,19 +90,22 @@ export function SiteHeader() {
                       type="button"
                       role="menuitem"
                       onClick={() => {
-                        clear();
+                        void clear();
                         setProfileMenuOpen(false);
                       }}
                       className="profile-menu-signout"
                     >
-                      Cerrar sesión
+                      Salir
                     </button>
                   </div>
                 </div>
               )}
             </div>
           ) : (
-            <Link to="/onboarding" className="join-btn">Únete</Link>
+            <>
+              <Link to="/entrar" className="join-btn">Entrar</Link>
+              <Link to="/onboarding" className="join-btn">Únete</Link>
+            </>
           )}
 
           <Link to="/checkout" className="cart-btn" aria-label="Carrito">

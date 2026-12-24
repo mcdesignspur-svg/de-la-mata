@@ -4,13 +4,14 @@ Instrucciones para agentes que trabajen en el código de **De La Mata**. Lee est
 
 ## Qué es
 
-De La Mata es un **concept / spec build propio de MC Designs** (no de cliente): un marketplace agrícola directo de Puerto Rico ("del surco a la mesa, sin intermediarios"). Hoy es un **prototipo frontend navegable (v0.1)** — su valor es como pieza de portfolio y showcase, no como producto en producción. Trátalo como tal: prioriza claridad del concepto y calidad visual sobre robustez de backend.
+De La Mata es un **marketplace agrícola directo de Puerto Rico** propio de MC Designs ("del surco a la mesa, sin intermediarios"). El corte actual es un **MVP**: cuentas, catálogo y reservas. El cobro, ATH Móvil, sync offline y la validación automática Bonafide siguen fuera.
 
 Vive en `Proyectos/MC Designs/portfolio-projects/de-la-mata/` dentro del 2nd Brain de Miguel (gitignored — no es repo git propio). Routing y guardrails del vault: ver el `CLAUDE.md` raíz del vault y el de `Proyectos/MC Designs/`.
 
 ## Stack
 
 - **React 18 + Vite 5 + TypeScript 5** + **React Router 6**.
+- **Neon** para Postgres, Managed Better Auth y Data API (`@neon/neon-js`).
 - **Cero dependencias de UI/CSS externas** — no Tailwind, no librería de componentes, no íconos de paquete. Todo es CSS plano + SVG inline. **Mantenlo así** salvo que Miguel pida lo contrario; parte del punto del build es que es ligero y self-contained.
 - Fuentes vía Google Fonts en `index.html`: Fraunces (serif), Inter (sans), JetBrains Mono (mono).
 
@@ -24,7 +25,11 @@ npm run preview    # sirve dist/
 npm run typecheck  # tsc --noEmit
 ```
 
-No hay tests, linter, ni env vars. **El gate de calidad antes de dar algo por hecho es `npm run typecheck` (o `npm run build`) limpio.** No hay CI.
+```bash
+npm run db:apply   # requiere DATABASE_URL; aplica schema y seed
+```
+
+Variables públicas: `VITE_NEON_AUTH_URL`, `VITE_NEON_DATA_API_URL`. `DATABASE_URL` no se expone al browser. **El gate de calidad antes de dar algo por hecho es `npm run typecheck` (o `npm run build`) limpio.** No hay CI.
 
 ## Arquitectura
 
@@ -34,7 +39,7 @@ No hay tests, linter, ni env vars. **El gate de calidad antes de dar algo por he
 - **Estado global:** dos contextos, ambos en `App.tsx` —
   - `auth/ProfileContext.tsx` — perfil del usuario, uno de tres tipos (`bonafide | patio | consumidor`), persistido en `localStorage` bajo `dlm:profile:v1`.
   - `cart/CartContext.tsx` — carrito.
-- **Datos:** `src/data/` — `farms.ts`, `products.ts`, `pickup-points.ts`. Son **fixtures mock**, tipados. No hay fetch ni backend.
+- **Datos:** el catálogo vivo sale de Neon vía `src/catalog/CatalogContext.tsx`. `src/data/` conserva tipos, helpers y la semilla.
 - **`src/pages/`** = páginas reales del sitio. **`src/screens/`** = versiones de pantalla renderizadas dentro de marcos iOS (`canvas/IOSFrame.tsx`) para el pitch deck `/deck`. No los confundas: editar una `page` cambia el sitio; editar un `screen` cambia el deck.
 - **`src/components/primitives.tsx`** — `LeafMark`, `Icons`, `ProduceGlyph` y tipos compartidos (`ProduceKind`). La mayoría del SVG/iconografía sale de aquí.
 - **`legacy/`** — prototipos JSX originales + el brief maestro en `legacy/uploads/`. Material de referencia; **no se importa desde `src/`**. No lo edites para cambiar el app.
@@ -54,7 +59,8 @@ Cualquier feature debe respetar la distinción (definida en `ProfileContext.tsx`
 
 ## Guardrails
 
-- **Es prototipo/showcase, no prod.** No añadas backend, auth real, pagos reales, ni servicios externos sin que Miguel lo pida explícito. ATH Móvil, sync offline y validación Bonafide son **conceptuales** (UI only) por diseño.
+- **Es un MVP.** No añadas pagos reales ni ATH Móvil hasta que Miguel lo pida. El checkout reserva; no cobra.
+- **No expongas `DATABASE_URL` ni claves de servidor** en el frontend.
 - **No metas dependencias nuevas** a la ligera (ver Stack). Si una feature parece necesitar una librería, propónlo primero.
 - **Mantén la data mock coherente y tipada.** Si añades una finca/producto, respeta los tipos existentes (`Farm`, etc.).
 - **El `/deck` es el activo de venta más fuerte.** Si tocas screens o el canvas, verifica que el deck siga renderizando.

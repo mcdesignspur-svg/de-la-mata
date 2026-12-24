@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LeafMark, Icons, ProduceGlyph } from '../components/primitives';
 import { ProductCard } from '../components/ProductCard';
-import { products, categories } from '../data/products';
-import { farms } from '../data/farms';
+import { categories } from '../data/products';
+import { useCatalog } from '../catalog/CatalogContext';
+import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import type { ProduceKind } from '../components/primitives';
 
@@ -11,6 +12,7 @@ export function HomePage() {
   const [filter, setFilter] = useState<ProduceKind | 'all'>('all');
   const [query, setQuery] = useState('');
   const { profile } = useProfile();
+  const { products, farms } = useCatalog();
   const firstName = profile?.name.split(' ')[0];
   const greeting = firstName ? `Buenos días, ${firstName}.` : 'Buenos días.';
 
@@ -25,13 +27,14 @@ export function HomePage() {
       );
     }
     return list;
-  }, [filter, query]);
+  }, [filter, query, products]);
 
   return (
+    <CatalogStatus>
     <>
       <section className="container page-hero">
         <div className="eyebrow">Cosecha · 20 abril</div>
-        <h1>{greeting}<br/>Hoy hay 14 fincas cerca.</h1>
+        <h1>{greeting}<br/>Hoy hay {farms.length} finca{farms.length === 1 ? '' : 's'} en el mercado.</h1>
         <p className="lede">
           Producto puertorriqueño cortado esta semana, directo del agricultor.
           Sin cadenas de supermercado, sin viajes de 4,000 millas, sin intermediarios.
@@ -184,6 +187,7 @@ export function HomePage() {
 
       <MissionSection/>
     </>
+    </CatalogStatus>
   );
 }
 

@@ -2,7 +2,8 @@ import {
   createContext, useContext, useEffect, useMemo, useState, useCallback,
   type ReactNode,
 } from 'react';
-import { getProductById, effectivePrice } from '../data/products';
+import { effectivePrice } from '../data/products';
+import { useCatalog } from '../catalog/CatalogContext';
 
 const STORAGE_KEY = 'dlm:cart:v1';
 
@@ -37,6 +38,7 @@ function readInitial(): CartLine[] {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { getProductById } = useCatalog();
   const [lines, setLines] = useState<CartLine[]>(readInitial);
 
   useEffect(() => {
@@ -79,7 +81,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (p) total += effectivePrice(p) * l.qty;
     }
     return { itemCount: count, subtotal: total };
-  }, [lines]);
+  }, [lines, getProductById]);
 
   const value: CartState = { lines, add, remove, setQty, clear, itemCount, subtotal };
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>;

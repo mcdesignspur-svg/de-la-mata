@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import { effectivePrice, isDiscounted, type Product } from '../data/products';
-import { getFarmBySlug } from '../data/farms';
+import { useCatalog } from '../catalog/CatalogContext';
 import { ProduceGlyph, Icons } from './primitives';
 import { FreshnessBadge } from './FreshnessBadge';
 import { useCart } from '../cart/CartContext';
 
 export function ProductCard({ product }: { product: Product }) {
+  const { getFarmBySlug } = useCatalog();
   const farm = getFarmBySlug(product.farmSlug);
   const { add } = useCart();
   const unitLabel = product.unit === 'lb' ? '/lb' : product.unit === 'u' ? '/u' : `/${product.unit}`;

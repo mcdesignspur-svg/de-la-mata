@@ -5,7 +5,9 @@ import { PatioDashboard } from './PatioDashboard';
 import { ConsumidorDashboard } from './ConsumidorDashboard';
 
 export function AccountPage() {
-  const { profile } = useProfile();
+  const { profile, loading, userId } = useProfile();
+  if (loading) return <section className="container page-hero"><h1>Cargando tu cuenta…</h1></section>;
+  if (!userId) return <Navigate to="/entrar" replace/>;
   if (!profile) return <Navigate to="/onboarding" replace/>;
 
   switch (profile.type) {

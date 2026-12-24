@@ -1,17 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { OnboardingShell } from './OnboardingShell';
 import { ConfirmationCard } from './BonafideOnboarding';
 import { Icons, ProduceGlyph, type ProduceKind } from '../../components/primitives';
 import { categories } from '../../data/products';
-import { pickupPoints } from '../../data/pickup-points';
-import { useProfile, type ConsumidorProfile } from '../../auth/ProfileContext';
+import { useCatalog } from '../../catalog/CatalogContext';
+import { useProfile } from '../../auth/ProfileContext';
 
 const TOTAL_STEPS = 4;
 
 type Draft = {
   name: string;
   email: string;
+  password: string;
   town: string;
   householdSize: string;
   pickupId: string;
@@ -19,19 +20,25 @@ type Draft = {
   interests: ProduceKind[];
 };
 
-const empty: Draft = {
-  name: '', email: '', town: '',
-  householdSize: '2',
-  pickupId: pickupPoints[0]?.id ?? '',
-  cajitaInterested: true,
-  interests: [],
-};
-
 export function ConsumidorOnboarding() {
+  const { pickupPoints } = useCatalog();
   const [step, setStep] = useState(1);
-  const [draft, setDraft] = useState<Draft>(empty);
-  const { setProfile } = useProfile();
+  const [draft, setDraft] = useState<Draft>({
+    name: '', email: '', password: '', town: '',
+    householdSize: '2',
+    pickupId: '',
+    cajitaInterested: true,
+    interests: [],
+  });
+  const { signUp, saveProfile } = useProfile();
   const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!draft.pickupId && pickupPoints[0]) {
+      setDraft(d => ({ ...d, pickupId: pickupPoints[0].id }));
+    }
+  }, [draft.pickupId, pickupPoints]);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
   const toggleInterest = (k: ProduceKind) =>
@@ -43,7 +50,7 @@ export function ConsumidorOnboarding() {
     }));
 
   const stepValid = (() => {
-    if (step === 1) return draft.name.trim() && draft.email.includes('@');
+    if (step === 1) return draft.name.trim() && draft.email.includes('@') && draft.password.length >= 8;
     if (step === 2) return draft.town.trim() && Number(draft.householdSize) > 0;
     if (step === 3) return Boolean(draft.pickupId);
     return true;
@@ -58,19 +65,23 @@ export function ConsumidorOnboarding() {
     if (step > 1) { setStep(s => s - 1); window.scrollTo({ top: 0 }); }
   };
 
-  const finish = () => {
-    const profile: ConsumidorProfile = {
-      type: 'consumidor',
-      name: draft.name.trim(),
-      email: draft.email.trim(),
-      town: draft.town.trim(),
-      householdSize: Number(draft.householdSize),
-      pickupId: draft.pickupId,
-      cajitaInterested: draft.cajitaInterested,
-      createdAt: new Date().toISOString(),
-    };
-    setProfile(profile);
-    navigate('/cuenta', { replace: true });
+  const finish = async () => {
+    setError(null);
+    try {
+      await signUp(draft.email.trim(), draft.password, draft.name.trim());
+      await saveProfile({
+        type: 'consumidor',
+        name: draft.name.trim(),
+        email: draft.email.trim(),
+        town: draft.town.trim(),
+        householdSize: Number(draft.householdSize),
+        pickupId: draft.pickupId || pickupPoints[0]?.id || '',
+        cajitaInterested: draft.cajitaInterested,
+      });
+      navigate(draft.cajitaInterested ? '/cajita' : '/mercado', { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo crear la cuenta.');
+    }
   };
 
   const pickupName = pickupPoints.find(p => p.id === draft.pickupId)?.name ?? '—';
@@ -110,7 +121,7 @@ export function ConsumidorOnboarding() {
             </button>
           </>
         ) : (
-          <button type="button" className="btn btn-primary" onClick={finish} style={{ width: '100%' }}>
+          <button type="button" className="btn btn-primary" onClick={() => void finish()} style={{ width: '100%' }}>
             {draft.cajitaInterested ? 'Reservar mi primera cajita' : 'Ir al mercado'}
           </button>
         )
@@ -129,6 +140,12 @@ export function ConsumidorOnboarding() {
             <input id="c-email" className="field-input" type="email" autoComplete="email" inputMode="email"
               value={draft.email} onChange={e => update({ email: e.target.value })}
               placeholder="tu@correo.pr"/>
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="c-password">Contraseña</label>
+            <input id="c-password" className="field-input" type="password" autoComplete="new-password"
+              value={draft.password} onChange={e => update({ password: e.target.value })}
+              placeholder="Mínimo 8 caracteres"/>
           </div>
 
           <div>
@@ -218,6 +235,7 @@ export function ConsumidorOnboarding() {
         </div>
       )}
 
+      {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
       {step === 4 && (
         <ConfirmationCard
           tier="Consumidor"
@@ -233,12 +251,12 @@ export function ConsumidorOnboarding() {
             draft.cajitaInterested
               ? [
                   'Te llevamos a escoger el tamaño de tu primera cajita',
-                  'Confirmas con ATH Móvil — primer cobro se hace al despachar',
+                  'Reservas la cajita ahora — el cobro se define después',
                   'Recoges sábado en el punto que escogiste',
                 ]
               : [
                   'Te llevamos al mercado con tus intereses ya filtrados',
-                  'Añades productos al carrito y pagas con ATH Móvil',
+                  'Añades productos al carrito y reservas el recogido',
                   'Recoges en tu punto comunitario los fines de semana',
                 ]
           }

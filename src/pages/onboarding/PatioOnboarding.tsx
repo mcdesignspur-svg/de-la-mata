@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { OnboardingShell } from './OnboardingShell';
 import { ConfirmationCard } from './BonafideOnboarding';
 import { Icons } from '../../components/primitives';
-import { useProfile, type PatioProfile } from '../../auth/ProfileContext';
+import { useProfile } from '../../auth/ProfileContext';
 
 const TOTAL_STEPS = 4;
 
 type Draft = {
   name: string;
   email: string;
+  password: string;
   phone: string;
   town: string;
   produces: string;
@@ -19,7 +20,7 @@ type Draft = {
 };
 
 const empty: Draft = {
-  name: '', email: '', phone: '', town: '',
+  name: '', email: '', password: '', phone: '', town: '',
   produces: '', monthlyEstimate: '',
   vouchedByName: '', vouchedByBonafide: '',
 };
@@ -34,13 +35,14 @@ const monthlyOptions = [
 export function PatioOnboarding() {
   const [step, setStep] = useState(1);
   const [draft, setDraft] = useState<Draft>(empty);
-  const { setProfile } = useProfile();
+  const { signUp, saveProfile } = useProfile();
   const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
 
   const stepValid = (() => {
-    if (step === 1) return draft.name.trim() && draft.email.includes('@') && draft.phone.trim();
+    if (step === 1) return draft.name.trim() && draft.email.includes('@') && draft.password.length >= 8 && draft.phone.trim();
     if (step === 2) return draft.town.trim() && draft.produces.trim() && draft.monthlyEstimate;
     if (step === 3) return draft.vouchedByName.trim() && /^PR-?\d{3,}$/i.test(draft.vouchedByBonafide.trim());
     return true;
@@ -55,21 +57,25 @@ export function PatioOnboarding() {
     if (step > 1) { setStep(s => s - 1); window.scrollTo({ top: 0 }); }
   };
 
-  const finish = () => {
-    const profile: PatioProfile = {
-      type: 'patio',
-      name: draft.name.trim(),
-      email: draft.email.trim(),
-      phone: draft.phone.trim(),
-      town: draft.town.trim(),
-      produces: draft.produces.trim(),
-      monthlyEstimate: draft.monthlyEstimate,
-      vouchedByName: draft.vouchedByName.trim(),
-      vouchedByBonafide: draft.vouchedByBonafide.trim().toUpperCase(),
-      createdAt: new Date().toISOString(),
-    };
-    setProfile(profile);
-    navigate('/cuenta', { replace: true });
+  const finish = async () => {
+    setError(null);
+    try {
+      await signUp(draft.email.trim(), draft.password, draft.name.trim());
+      await saveProfile({
+        type: 'patio',
+        name: draft.name.trim(),
+        email: draft.email.trim(),
+        phone: draft.phone.trim(),
+        town: draft.town.trim(),
+        produces: draft.produces.trim(),
+        monthlyEstimate: draft.monthlyEstimate,
+        vouchedByName: draft.vouchedByName.trim(),
+        vouchedByBonafide: draft.vouchedByBonafide.trim().toUpperCase(),
+      });
+      navigate('/cuenta', { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo crear la cuenta.');
+    }
   };
 
   return (
@@ -107,7 +113,7 @@ export function PatioOnboarding() {
             </button>
           </>
         ) : (
-          <button type="button" className="btn btn-primary" onClick={finish} style={{ width: '100%' }}>
+          <button type="button" className="btn btn-primary" onClick={() => void finish()} style={{ width: '100%' }}>
             Ir a mi panel
           </button>
         )
@@ -126,6 +132,12 @@ export function PatioOnboarding() {
             <input id="p-email" className="field-input" type="email" autoComplete="email" inputMode="email"
               value={draft.email} onChange={e => update({ email: e.target.value })}
               placeholder="luisa@correo.pr"/>
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="p-password">Contraseña</label>
+            <input id="p-password" className="field-input" type="password" autoComplete="new-password"
+              value={draft.password} onChange={e => update({ password: e.target.value })}
+              placeholder="Mínimo 8 caracteres"/>
           </div>
           <div className="field">
             <label className="field-label" htmlFor="p-phone">Teléfono</label>
@@ -192,6 +204,7 @@ export function PatioOnboarding() {
         </div>
       )}
 
+      {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
       {step === 4 && (
         <ConfirmationCard
           tier="Cosecha de Patio"

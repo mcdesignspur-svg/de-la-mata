@@ -1,101 +1,248 @@
 import {
-  createContext, useCallback, useContext, useEffect, useState,
+  createContext, useCallback, useContext, useEffect, useMemo, useState,
   type ReactNode,
 } from 'react';
-
-const STORAGE_KEY = 'dlm:profile:v1';
+import { authErrorMessage, neon, neonConfigured } from '../lib/neon';
 
 export type ProfileType = 'bonafide' | 'patio' | 'consumidor';
+export type ProfileStatus = 'pending' | 'active' | 'rejected';
 
-export type BonafideProfile = {
-  type: 'bonafide';
+type ProfileBase = {
+  userId: string;
+  status: ProfileStatus;
+  isAdmin: boolean;
   name: string;
   email: string;
+  createdAt: string;
+};
+
+export type BonafideProfile = ProfileBase & {
+  type: 'bonafide';
   phone: string;
   farmName: string;
   town: string;
   cuerdas: number;
   bonafideId: string;
-  createdAt: string;
+  farmSlug: string | null;
 };
 
-export type PatioProfile = {
+export type PatioProfile = ProfileBase & {
   type: 'patio';
-  name: string;
-  email: string;
   phone: string;
   town: string;
   produces: string;
   monthlyEstimate: string;
   vouchedByName: string;
   vouchedByBonafide: string;
-  createdAt: string;
+  farmSlug: string | null;
 };
 
-export type ConsumidorProfile = {
+export type ConsumidorProfile = ProfileBase & {
   type: 'consumidor';
-  name: string;
-  email: string;
   town: string;
   householdSize: number;
   pickupId: string;
   cajitaInterested: boolean;
-  createdAt: string;
 };
 
 export type Profile = BonafideProfile | PatioProfile | ConsumidorProfile;
 
+type ProfileDraft =
+  | Omit<BonafideProfile, 'userId' | 'status' | 'isAdmin' | 'createdAt' | 'farmSlug'>
+  | Omit<PatioProfile, 'userId' | 'status' | 'isAdmin' | 'createdAt' | 'farmSlug'>
+  | Omit<ConsumidorProfile, 'userId' | 'status' | 'isAdmin' | 'createdAt'>;
+
 type ProfileState = {
   profile: Profile | null;
-  setProfile: (p: Profile) => void;
-  clear: () => void;
+  userId: string | null;
+  loading: boolean;
+  signUp: (email: string, password: string, name: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
+  saveProfile: (draft: ProfileDraft) => Promise<Profile>;
+  refresh: () => Promise<void>;
+  clear: () => Promise<void>;
 };
 
 const ProfileCtx = createContext<ProfileState | null>(null);
 
-function readInitial(): Profile | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    // shape-check: must be an object with one of the three known types
-    if (
-      parsed && typeof parsed === 'object' &&
-      (parsed.type === 'bonafide' || parsed.type === 'patio' || parsed.type === 'consumidor') &&
-      typeof parsed.name === 'string'
-    ) {
-      return parsed as Profile;
-    }
-    return null;
-  } catch {
-    return null;
+type ProfileRow = {
+  user_id: string;
+  role: ProfileType;
+  status: ProfileStatus;
+  is_admin: boolean;
+  name: string;
+  email: string;
+  phone: string | null;
+  town: string | null;
+  farm_name: string | null;
+  cuerdas: number | string | null;
+  bonafide_id: string | null;
+  produces: string | null;
+  monthly_estimate: string | null;
+  vouched_by_name: string | null;
+  vouched_by_bonafide: string | null;
+  household_size: number | null;
+  pickup_id: string | null;
+  cajita_interested: boolean;
+  farm_slug: string | null;
+  created_at: string;
+};
+
+function mapProfile(row: ProfileRow): Profile {
+  const base = {
+    userId: row.user_id,
+    status: row.status,
+    isAdmin: row.is_admin,
+    name: row.name,
+    email: row.email,
+    createdAt: row.created_at,
+  };
+  if (row.role === 'bonafide') {
+    return {
+      ...base,
+      type: 'bonafide',
+      phone: row.phone ?? '',
+      farmName: row.farm_name ?? '',
+      town: row.town ?? '',
+      cuerdas: Number(row.cuerdas ?? 0),
+      bonafideId: row.bonafide_id ?? '',
+      farmSlug: row.farm_slug,
+    };
   }
+  if (row.role === 'patio') {
+    return {
+      ...base,
+      type: 'patio',
+      phone: row.phone ?? '',
+      town: row.town ?? '',
+      produces: row.produces ?? '',
+      monthlyEstimate: row.monthly_estimate ?? '',
+      vouchedByName: row.vouched_by_name ?? '',
+      vouchedByBonafide: row.vouched_by_bonafide ?? '',
+      farmSlug: row.farm_slug,
+    };
+  }
+  return {
+    ...base,
+    type: 'consumidor',
+    town: row.town ?? '',
+    householdSize: row.household_size ?? 1,
+    pickupId: row.pickup_id ?? '',
+    cajitaInterested: row.cajita_interested,
+  };
+}
+
+function draftToRow(draft: ProfileDraft, userId: string, email: string) {
+  const common = {
+    user_id: userId,
+    role: draft.type,
+    name: draft.name,
+    email,
+    town: draft.town,
+  };
+  if (draft.type === 'bonafide') {
+    return {
+      ...common,
+      phone: draft.phone,
+      farm_name: draft.farmName,
+      cuerdas: draft.cuerdas,
+      bonafide_id: draft.bonafideId,
+    };
+  }
+  if (draft.type === 'patio') {
+    return {
+      ...common,
+      phone: draft.phone,
+      produces: draft.produces,
+      monthly_estimate: draft.monthlyEstimate,
+      vouched_by_name: draft.vouchedByName,
+      vouched_by_bonafide: draft.vouchedByBonafide,
+    };
+  }
+  return {
+    ...common,
+    household_size: draft.householdSize,
+    pickup_id: draft.pickupId,
+    cajita_interested: draft.cajitaInterested,
+  };
 }
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
-  const [profile, setProfileState] = useState<Profile | null>(readInitial);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [email, setEmail] = useState<string>('');
+  const [loading, setLoading] = useState(true);
+
+  const loadProfile = useCallback(async (id: string | null) => {
+    if (!id || !neonConfigured) {
+      setProfile(null);
+      return;
+    }
+    const { data, error } = await neon.from('profiles').select('*').eq('user_id', id).maybeSingle();
+    if (error) throw new Error(error.message);
+    setProfile(data ? mapProfile(data as ProfileRow) : null);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    if (!neonConfigured) {
+      setUserId(null);
+      setProfile(null);
+      setLoading(false);
+      return;
+    }
+    const { data } = await neon.auth.getSession();
+    const id = data?.user?.id ?? null;
+    setUserId(id);
+    setEmail(data?.user?.email ?? '');
+    await loadProfile(id);
+    setLoading(false);
+  }, [loadProfile]);
 
   useEffect(() => {
-    try {
-      if (profile) {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-      } else {
-        window.localStorage.removeItem(STORAGE_KEY);
-      }
-    } catch {
-      // storage unavailable
-    }
-  }, [profile]);
+    void refresh().catch(() => setLoading(false));
+  }, [refresh]);
 
-  const setProfile = useCallback((p: Profile) => setProfileState(p), []);
-  const clear = useCallback(() => setProfileState(null), []);
+  const signUp = useCallback(async (nextEmail: string, password: string, name: string) => {
+    const { error } = await neon.auth.signUp.email({ email: nextEmail, password, name });
+    if (error) throw new Error(authErrorMessage(error));
+    await refresh();
+  }, [refresh]);
 
-  return (
-    <ProfileCtx.Provider value={{ profile, setProfile, clear }}>
-      {children}
-    </ProfileCtx.Provider>
-  );
+  const signIn = useCallback(async (nextEmail: string, password: string) => {
+    const { error } = await neon.auth.signIn.email({ email: nextEmail, password });
+    if (error) throw new Error(authErrorMessage(error));
+    await refresh();
+  }, [refresh]);
+
+  const saveProfile = useCallback(async (draft: ProfileDraft) => {
+    const { data } = await neon.auth.getSession();
+    const id = data?.user?.id;
+    const sessionEmail = data?.user?.email;
+    if (!id || !sessionEmail) throw new Error('Necesitas crear la cuenta primero.');
+    const row = draftToRow(draft, id, sessionEmail);
+    const { data: saved, error } = await neon.from('profiles').upsert(row).select('*').single();
+    if (error) throw new Error(error.message);
+    const mapped = mapProfile(saved as ProfileRow);
+    setProfile(mapped);
+    setUserId(id);
+    setEmail(sessionEmail);
+    return mapped;
+  }, []);
+
+  const clear = useCallback(async () => {
+    await neon.auth.signOut();
+    setProfile(null);
+    setUserId(null);
+    setEmail('');
+  }, []);
+
+  const value = useMemo<ProfileState>(() => ({
+    profile, userId, loading, signUp, signIn, saveProfile, refresh, clear,
+  }), [profile, userId, loading, signUp, signIn, saveProfile, refresh, clear]);
+
+  void email;
+
+  return <ProfileCtx.Provider value={value}>{children}</ProfileCtx.Provider>;
 }
 
 export function useProfile(): ProfileState {
