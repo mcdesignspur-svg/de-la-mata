@@ -4,6 +4,7 @@ import { OnboardingShell } from './OnboardingShell';
 import { ConfirmationCard } from './BonafideOnboarding';
 import { Icons } from '../../components/primitives';
 import { useProfile } from '../../auth/ProfileContext';
+import { authErrorMessage } from '../../lib/neon';
 
 const TOTAL_STEPS = 4;
 
@@ -74,7 +75,7 @@ export function PatioOnboarding() {
       });
       navigate('/cuenta', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo crear la cuenta.');
+      setError(authErrorMessage(err));
     }
   };
 

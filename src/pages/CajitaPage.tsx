@@ -57,7 +57,7 @@ export function CajitaPage() {
   const selected = sizes.find(s => s.id === size)!;
 
   return (
-    <CatalogStatus>
+    <CatalogStatus eyebrow="Cajita Local">
     <>
       <section className="page-hero-dark">
         <div className="deco">

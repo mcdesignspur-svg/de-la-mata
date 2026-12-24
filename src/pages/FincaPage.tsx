@@ -10,7 +10,7 @@ export function FincaPage() {
   const farm = slug ? getFarmBySlug(slug) : undefined;
 
   if (loading) {
-    return <CatalogStatus><span /></CatalogStatus>;
+    return <CatalogStatus eyebrow="Finca"><span /></CatalogStatus>;
   }
 
   if (!farm) {

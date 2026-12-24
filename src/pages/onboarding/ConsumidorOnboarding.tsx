@@ -6,6 +6,7 @@ import { Icons, ProduceGlyph, type ProduceKind } from '../../components/primitiv
 import { categories } from '../../data/products';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { useProfile } from '../../auth/ProfileContext';
+import { authErrorMessage } from '../../lib/neon';
 
 const TOTAL_STEPS = 4;
 
@@ -80,7 +81,7 @@ export function ConsumidorOnboarding() {
       });
       navigate(draft.cajitaInterested ? '/cajita' : '/mercado', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo crear la cuenta.');
+      setError(authErrorMessage(err));
     }
   };
 

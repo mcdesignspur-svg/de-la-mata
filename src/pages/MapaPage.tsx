@@ -10,7 +10,7 @@ export function MapaPage() {
   const active = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
 
   return (
-    <CatalogStatus>
+    <CatalogStatus eyebrow="Recogido">
     {active ? <>
       <section className="container page-hero">
         <div className="eyebrow">Logística · {pickupPoints.length} puntos</div>

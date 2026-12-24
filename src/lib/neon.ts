@@ -18,8 +18,11 @@ export const neon = createClient({
 });
 
 export function authErrorMessage(error: unknown): string {
-  if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
-    return error.message;
+  const message = error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+    ? error.message
+    : '';
+  if (!neonConfigured || /failed to fetch|networkerror|load failed/i.test(message)) {
+    return 'No pudimos conectar con la base de datos. Revisa la configuración e inténtalo de nuevo.';
   }
-  return 'No se pudo completar la solicitud.';
+  return message || 'No se pudo completar la solicitud.';
 }

@@ -47,7 +47,7 @@ export function CheckoutPage() {
   };
 
   return (
-    <CatalogStatus>
+    <CatalogStatus eyebrow="Reservar">
       {confirmedId ? (
         <section className="container page-hero" style={{ maxWidth: 640 }}>
           <div className="eyebrow" style={{ color: 'var(--cosecha-deep)' }}>Reserva guardada</div>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useProfile } from '../auth/ProfileContext';
+import { authErrorMessage } from '../lib/neon';
 import { OnboardingShell } from './onboarding/OnboardingShell';
 
 export function LoginPage() {
@@ -19,7 +20,7 @@ export function LoginPage() {
       await signIn(email.trim(), password);
       navigate(profile?.isAdmin ? '/admin' : '/cuenta', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo entrar.');
+      setError(authErrorMessage(err));
     } finally {
       setBusy(false);
     }
