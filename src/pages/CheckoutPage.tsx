@@ -165,7 +165,7 @@ export function CheckoutPage() {
                   >
                     {pickupPoints.map(p => (
                       <option key={p.id} value={p.id}>
-                        {p.name} · {p.town}
+                        {p.name}
                       </option>
                     ))}
                   </select>
@@ -175,7 +175,7 @@ export function CheckoutPage() {
                     marginTop: 14, padding: 12, borderRadius: 12, background: 'var(--crema)',
                     fontSize: 13, color: 'var(--ink-soft)',
                   }}>
-                    {pickupPoint.street} · {pickupPoint.schedule} · Recogido gratis
+                    {pickupPoint.town} · {pickupPoint.street} · {pickupPoint.schedule} · Recogido gratis
                   </div>
                 )}
               </div>

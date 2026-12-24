@@ -312,12 +312,14 @@ export function CajitaPage() {
                   >
                     {pickupPoints.map(p => (
                       <option key={p.id} value={p.id}>
-                        {p.name} · {p.town}
+                        {p.name}
                       </option>
                     ))}
                   </select>
                   {pickupPoints.find(p => p.id === selectedPickup) && (
                     <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>
+                      {pickupPoints.find(p => p.id === selectedPickup)?.town}
+                      {' · '}
                       {pickupPoints.find(p => p.id === selectedPickup)?.street}
                       {' · '}
                       {pickupPoints.find(p => p.id === selectedPickup)?.schedule}

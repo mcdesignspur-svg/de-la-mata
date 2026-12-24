@@ -206,12 +206,14 @@ export function ConsumidorOnboarding() {
               value={draft.pickupId} onChange={e => update({ pickupId: e.target.value })}>
               {pickupPoints.map(p => (
                 <option key={p.id} value={p.id}>
-                  {p.name} · {p.town}
+                  {p.name}
                 </option>
               ))}
             </select>
             {pickupPoints.find(p => p.id === draft.pickupId) && (
               <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>
+                {pickupPoints.find(p => p.id === draft.pickupId)?.town}
+                {' · '}
                 {pickupPoints.find(p => p.id === draft.pickupId)?.street}
                 {' · '}
                 {pickupPoints.find(p => p.id === draft.pickupId)?.schedule}
