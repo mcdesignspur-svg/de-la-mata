@@ -5,7 +5,7 @@ import { authErrorMessage } from '../lib/neon';
 import { OnboardingShell } from './onboarding/OnboardingShell';
 
 export function LoginPage() {
-  const { signIn, profile } = useProfile();
+  const { signIn } = useProfile();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,8 +17,8 @@ export function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      await signIn(email.trim(), password);
-      navigate(profile?.isAdmin ? '/admin' : '/cuenta', { replace: true });
+      const signedIn = await signIn(email.trim(), password);
+      navigate(signedIn?.isAdmin ? '/admin' : '/cuenta', { replace: true });
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {

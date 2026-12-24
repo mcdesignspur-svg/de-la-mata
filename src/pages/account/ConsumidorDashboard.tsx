@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Icons } from '../../components/primitives';
 import type { ConsumidorProfile } from '../../auth/ProfileContext';
 import { useCart } from '../../cart/CartContext';
+import { useProfile } from '../../auth/ProfileContext';
 import { effectivePrice } from '../../data/products';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { neon } from '../../lib/neon';
@@ -31,8 +32,16 @@ type CajitaRow = {
 
 export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile }) {
   const { lines, subtotal, itemCount } = useCart();
-  const { getPickupById, getProductById, getFarmBySlug, farms, reload } = useCatalog();
+  const { getPickupById, getProductById, getFarmBySlug, farms, pickupPoints, reload } = useCatalog();
+  const { saveProfile } = useProfile();
   const pickup = getPickupById(profile.pickupId);
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(profile.name);
+  const [town, setTown] = useState(profile.town);
+  const [household, setHousehold] = useState(String(profile.householdSize));
+  const [pickupId, setPickupId] = useState(profile.pickupId);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [cajita, setCajita] = useState<CajitaRow | null>(null);
@@ -74,6 +83,35 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
 
   useEffect(() => { void load(); }, [profile.userId]);
 
+  const saveDetails = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    setSaved(false);
+    const householdSize = Number(household);
+    if (!name.trim() || !town.trim() || !pickupId || !Number.isInteger(householdSize) || householdSize < 1 || householdSize > 20) {
+      setError('Revisa el nombre, el pueblo, las personas del hogar y el punto de recogido.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await saveProfile({
+        type: 'consumidor',
+        name: name.trim(),
+        email: profile.email,
+        town: town.trim(),
+        householdSize,
+        pickupId,
+        cajitaInterested: profile.cajitaInterested,
+      });
+      setEditing(false);
+      setSaved(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudieron guardar los cambios.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const cancelOrder = async (id: string) => {
     setError(null);
     const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: id, p_status: 'cancelado' });
@@ -98,6 +136,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         <p className="lede" style={{ margin: 0 }}>
           {profile.town} · {profile.householdSize} persona{profile.householdSize === 1 ? '' : 's'} en el hogar
         </p>
+        {saved && <p style={{ margin: '12px 0 0', color: 'var(--savia)' }}>Guardamos tus datos.</p>}
       </section>
 
       {(profile.cajitaInterested || cajita) && (
@@ -151,13 +190,55 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
       )}
 
       <section className="container" style={{ marginBottom: 32 }}>
-        <h2 className="section-title" style={{ marginBottom: 16 }}>Mi punto de recogido</h2>
+        <h2 className="section-title" style={{ marginBottom: 16 }}>Mis datos</h2>
         <div className="card card-pad" style={{ padding: 16 }}>
-          <div style={{ fontSize: 15, fontWeight: 600 }}>{pickup?.name ?? 'Sin punto elegido'}</div>
-          {pickup && (
-            <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-              {pickup.street} · {pickup.town} · {pickup.schedule}
-            </div>
+          {!editing ? (
+            <>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>{pickup?.name ?? 'Sin punto elegido'}</div>
+              {pickup && (
+                <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
+                  {pickup.street} · {pickup.town} · {pickup.schedule}
+                </div>
+              )}
+              <button type="button" className="btn btn-ghost" style={{ marginTop: 14 }} onClick={() => {
+                setName(profile.name);
+                setTown(profile.town);
+                setHousehold(String(profile.householdSize));
+                setPickupId(profile.pickupId || pickupPoints[0]?.id || '');
+                setEditing(true);
+                setSaved(false);
+              }}>
+                Cambiar datos y recogido
+              </button>
+            </>
+          ) : (
+            <form onSubmit={event => void saveDetails(event)} style={{ display: 'grid', gap: 12 }}>
+              <div className="field">
+                <label className="field-label" htmlFor="cuenta-name">Nombre</label>
+                <input id="cuenta-name" className="field-input" value={name} onChange={e => setName(e.target.value)} autoComplete="name" required />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="cuenta-town">Pueblo</label>
+                <input id="cuenta-town" className="field-input" value={town} onChange={e => setTown(e.target.value)} required />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="cuenta-household">Personas en el hogar</label>
+                <input id="cuenta-household" className="field-input" type="number" inputMode="numeric" min="1" max="20" step="1" value={household} onChange={e => setHousehold(e.target.value)} required />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="cuenta-pickup">Punto de recogido</label>
+                <select id="cuenta-pickup" className="field-select" value={pickupId} onChange={e => setPickupId(e.target.value)} required>
+                  {pickupPoints.map(point => (
+                    <option key={point.id} value={point.id}>{point.name} · {point.town}</option>
+                  ))}
+                </select>
+              </div>
+              {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
+                <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>Cancelar</button>
+              </div>
+            </form>
           )}
         </div>
       </section>
