@@ -288,6 +288,11 @@ button { font-family: inherit; }
   transition: border-color 120ms;
 }
 .profile-pill:hover { border-color: var(--savia); }
+.profile-pill[aria-hidden="true"] {
+  width: 44px;
+  padding: 0;
+  pointer-events: none;
+}
 @media (min-width: 700px) { .profile-pill { height: 42px; padding-right: 12px; } }
 .profile-pill-name {
   font-size: 14px;
