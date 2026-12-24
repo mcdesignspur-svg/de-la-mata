@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icons, LeafMark } from '../components/primitives';
 import { SiteFooter } from '../layout/SiteFooter';
@@ -53,10 +53,25 @@ const roles = [
   },
 ];
 
-const MANIFESTO =
-  'Puerto Rico importa casi todo lo que come. Eso encarece la mesa, concentra el riesgo en el Puerto de San Juan y deja al campo sin un canal justo. De La Mata une el surco con quien come al lado.';
+const hotspots = [
+  { id: 'surco', label: 'Surco', value: 'Cosecha de hoy', left: '18%', top: '68%' },
+  { id: 'batey', label: 'Batey', value: 'Recogido cerca', left: '46%', top: '58%' },
+  { id: 'mesa', label: 'Mesa', value: 'Fresco de la mata', left: '74%', top: '52%' },
+];
 
-const HIGHLIGHT = new Set(['surco', 'mesa,', 'lado.']);
+const VISION = ['Del', 'surco', 'a', 'la', 'mesa,', 'sin', 'intermediarios.'];
+
+function clamp(n: number, min = 0, max = 1) {
+  return Math.min(max, Math.max(min, n));
+}
+
+function seg(p: number, a: number, b: number) {
+  return clamp((p - a) / (b - a));
+}
+
+function ease(t: number) {
+  return t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2;
+}
 
 function usePrefersReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -74,189 +89,241 @@ function usePrefersReducedMotion() {
 
 export function LandingPage() {
   const reducedMotion = usePrefersReducedMotion();
-  const [phase, setPhase] = useState<'idle' | 'playing' | 'open'>('idle');
-  const manifestoRef = useRef<HTMLParagraphElement>(null);
-  const words = useMemo(() => MANIFESTO.split(' '), []);
+  const storyRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [hotspot, setHotspot] = useState<string | null>(null);
 
   useEffect(() => {
+    const story = storyRef.current;
+    const stage = stageRef.current;
+    if (!story || !stage) return;
+
     if (reducedMotion) {
-      setPhase('open');
+      stage.style.setProperty('--sp', '0');
+      stage.dataset.beat = 'hero';
       return;
     }
 
-    let cancelled = false;
-    const start = () => {
-      if (!cancelled) setPhase('playing');
+    let frame = 0;
+    let running = true;
+    let sp = 0;
+    let mx = 0;
+    let my = 0;
+    let sx = 0;
+    let sy = 0;
+    let last = performance.now();
+
+    const onPointer = (event: PointerEvent) => {
+      mx = event.clientX / window.innerWidth - 0.5;
+      my = event.clientY / window.innerHeight - 0.5;
     };
 
-    const fontsReady = document.fonts?.ready ?? Promise.resolve();
-    fontsReady.then(start);
-    const fallback = window.setTimeout(start, 900);
+    const tick = (now: number) => {
+      if (!running) return;
+      const dt = Math.min(64, now - last);
+      last = now;
+
+      const rect = story.getBoundingClientRect();
+      const raw = clamp(-rect.top / Math.max(1, story.offsetHeight - window.innerHeight));
+      sp += (raw - sp) * (1 - 0.86 ** (dt / 16.7));
+      if (Math.abs(raw - sp) < 0.0002) sp = raw;
+
+      sx += (mx - sx) * 0.06;
+      sy += (my - sy) * 0.06;
+
+      const fly = ease(seg(sp, 0.05, 0.7));
+      const heroOut = seg(sp, 0.02, 0.12);
+      const visionIn = seg(sp, 0.14, 0.24);
+      const visionOut = seg(sp, 0.36, 0.44);
+      const landIn = seg(sp, 0.45, 0.55);
+      const landOut = seg(sp, 0.63, 0.68);
+      const stationIn = seg(sp, 0.72, 0.84);
+
+      stage.style.setProperty('--sp', sp.toFixed(4));
+      stage.style.setProperty('--fly', fly.toFixed(4));
+      stage.style.setProperty('--sx', sx.toFixed(4));
+      stage.style.setProperty('--sy', sy.toFixed(4));
+      stage.style.setProperty('--hero', (1 - heroOut).toFixed(4));
+      stage.style.setProperty('--hero-y', `${(-heroOut * 72).toFixed(2)}px`);
+      stage.style.setProperty('--hero-blur', `${(heroOut * 12).toFixed(2)}px`);
+      stage.style.setProperty('--vision', (visionIn * (1 - visionOut)).toFixed(4));
+      stage.style.setProperty('--vision-in', visionIn.toFixed(4));
+      stage.style.setProperty('--vision-out', visionOut.toFixed(4));
+      stage.style.setProperty('--land', (landIn * (1 - landOut)).toFixed(4));
+      stage.style.setProperty('--land-in', landIn.toFixed(4));
+      stage.style.setProperty('--station', stationIn.toFixed(4));
+      stage.style.setProperty('--fog', ease(seg(sp, 0.38, 0.5)).toFixed(4));
+
+      if (sp < 0.14) stage.dataset.beat = 'hero';
+      else if (sp < 0.42) stage.dataset.beat = 'vision';
+      else if (sp < 0.7) stage.dataset.beat = 'land';
+      else stage.dataset.beat = 'station';
+
+      frame = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    frame = requestAnimationFrame(tick);
 
     return () => {
-      cancelled = true;
-      window.clearTimeout(fallback);
+      running = false;
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pointermove', onPointer);
     };
   }, [reducedMotion]);
 
-  useEffect(() => {
-    if (phase !== 'playing') return;
-    const done = window.setTimeout(() => setPhase('open'), 2200);
-    return () => window.clearTimeout(done);
-  }, [phase]);
-
-  useEffect(() => {
-    const el = manifestoRef.current;
-    if (!el) return;
-
-    const pieces = [...el.querySelectorAll<HTMLElement>('.landing-manifesto-word')];
-    if (reducedMotion) {
-      pieces.forEach(piece => {
-        piece.style.opacity = '1';
-      });
-      return;
-    }
-
-    pieces.forEach(piece => {
-      piece.style.opacity = '0.28';
-    });
-
-    let ticking = false;
-    const update = () => {
-      ticking = false;
-      const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const progress = Math.min(1, Math.max(0, (0.92 * vh - rect.top) / (0.38 * vh + rect.height * 0.55)));
-      const n = pieces.length;
-      pieces.forEach((piece, i) => {
-        const start = i / n - 0.12;
-        const end = i / n + 0.08;
-        const t = Math.min(1, Math.max(0, (progress - start) / (end - start)));
-        piece.style.opacity = (0.28 + 0.72 * t).toFixed(3);
-      });
-    };
-
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(update);
-      }
-    };
-
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', update);
-    };
-  }, [reducedMotion, words]);
-
-  const replay = () => {
-    if (reducedMotion) return;
-    setPhase('idle');
-    window.requestAnimationFrame(() => setPhase('playing'));
-  };
-
   return (
-    <div className={`landing-page is-${phase}`}>
+    <div className={`landing-page${reducedMotion ? ' is-reduced' : ''}`}>
       <div className="landing-grain" aria-hidden="true" />
 
-      <section className="landing-hero">
-        <header className="landing-header">
-          <Link to="/" className="brand" aria-label="Inicio">
-            <LeafMark size={22} color="#225A40" />
-            <span className="serif brand-word">De La Mata</span>
-          </Link>
-          <nav className="landing-nav" aria-label="Secciones">
-            <Link to="/mercado">Mercado</Link>
-            <Link to="/cajita">Cajita</Link>
-            <Link to="/mapa">Fincas</Link>
-            <Link to="/deck">Deck</Link>
-          </nav>
-          <Link to="/mercado" className="btn btn-primary landing-enter-btn">
-            Entrar
-          </Link>
-        </header>
-
-        <nav className="landing-nav-mobile" aria-label="Secciones">
+      <header className="landing-header">
+        <Link to="/" className="brand" aria-label="Inicio">
+          <LeafMark size={22} color="#225A40" />
+          <span className="serif brand-word">De La Mata</span>
+        </Link>
+        <nav className="landing-nav" aria-label="Secciones">
           <Link to="/mercado">Mercado</Link>
           <Link to="/cajita">Cajita</Link>
           <Link to="/mapa">Fincas</Link>
           <Link to="/deck">Deck</Link>
         </nav>
+        <Link to="/mercado" className="btn btn-primary landing-enter-btn">
+          Entrar
+        </Link>
+      </header>
+      <nav className="landing-nav-mobile" aria-label="Secciones">
+        <Link to="/mercado">Mercado</Link>
+        <Link to="/cajita">Cajita</Link>
+        <Link to="/mapa">Fincas</Link>
+        <Link to="/deck">Deck</Link>
+      </nav>
 
-        <div className="landing-hero-stage">
-          <p className="mono landing-hero-kicker">De La Mata · Puerto Rico</p>
-
-          <h1 className="landing-word serif" aria-label="De La Mata">
-            <span className="landing-word-half">MA</span>
-            <span className="landing-pill">
-              <picture>
-                <source type="image/webp" srcSet={HERO_SRCSET} sizes="(min-width: 721px) 42vw, 100vw" />
-                <img
-                  src="/images/hero/hero-1280.webp"
-                  srcSet={HERO_SRCSET}
-                  sizes="(min-width: 721px) 42vw, 100vw"
-                  alt="Agricultores cosechando en el surco y una familia compartiendo la mesa."
-                  width={1280}
-                  height={1024}
-                  decoding="async"
-                />
-              </picture>
-              <span className="landing-pill-line" aria-hidden="true" />
-            </span>
-            <span className="landing-word-half">TA</span>
-          </h1>
-
-          <p className="landing-hero-line serif">Del surco a la mesa.</p>
-        </div>
-
-        <div className="landing-hero-foot">
-          <p className="landing-hero-blurb">
-            Marketplace agrícola directo. El conuco vende fresco, el barrio recoge cerca, y el dinero se queda en la isla.
-          </p>
-          <span className="landing-hero-rule" aria-hidden="true" />
-          <div className="landing-hero-actions">
-            <Link to="/mercado" className="btn btn-primary landing-hero-cta">
-              Entrar al mercado {Icons.arrow(16, '#F7F1E3')}
-            </Link>
-            <button type="button" className="landing-replay" onClick={replay}>
-              Ver de nuevo
-            </button>
+      <section ref={storyRef} className="landing-story" aria-label="Del surco a la mesa">
+        <div ref={stageRef} className="landing-stage" data-beat="hero">
+          <div className="landing-cam">
+            <picture>
+              <source type="image/webp" srcSet={HERO_SRCSET} sizes="100vw" />
+              <img
+                src="/images/hero/hero-1280.webp"
+                srcSet={HERO_SRCSET}
+                sizes="100vw"
+                alt="Agricultores cosechando en el surco y una familia compartiendo la mesa."
+                width={1280}
+                height={1024}
+                decoding="async"
+              />
+            </picture>
           </div>
-        </div>
-      </section>
+          <div className="landing-mist" aria-hidden="true" />
+          <div className="landing-fog" aria-hidden="true" />
 
-      <section className="landing-manifesto">
-        <div className="container">
-          <div className="mono landing-manifesto-kicker">La tesis</div>
-          <p ref={manifestoRef} className="landing-manifesto-copy serif">
-            {words.map((word, i) => (
-              <span
-                key={`${word}-${i}`}
-                className={`landing-manifesto-word${HIGHLIGHT.has(word) ? ' is-key' : ''}`}
-              >
-                {word}{' '}
-              </span>
-            ))}
-          </p>
+          <div className="landing-veil" aria-hidden="true" />
 
-          <div className="landing-stats">
-            {stats.map(stat => (
-              <div key={stat.label} className="landing-stat">
-                <div className="serif landing-stat-value">{stat.value}</div>
-                <div className="landing-stat-label">{stat.label}</div>
+          <div className="landing-layer landing-layer-hero">
+            <div className="landing-hero-panel">
+              <p className="mono landing-chip">Puerto Rico · marketplace directo</p>
+              <h1 className="serif landing-hero-title">
+                <span>Del surco</span>
+                <span>a la mesa.</span>
+              </h1>
+              <p className="landing-hero-lede">
+                El conuco vende fresco, el barrio recoge cerca, y el dinero se queda en la isla.
+              </p>
+              <div className="landing-hero-actions">
+                <Link to="/mercado" className="btn btn-primary">
+                  Entrar al mercado {Icons.arrow(16, '#F7F1E3')}
+                </Link>
+                <Link to="/onboarding" className="btn btn-ghost landing-hero-ghost">
+                  Crear cuenta
+                </Link>
               </div>
+            </div>
+          </div>
+
+          <div className="landing-hud">
+            <span className="landing-hud-cross" aria-hidden="true" />
+            <div>
+              <div className="mono landing-chip">Campo vivo</div>
+              <pre className="mono landing-hud-meta">{`LAT  18.22° N\nLON  66.59° W\nISLA  PUERTO RICO`}</pre>
+            </div>
+          </div>
+
+          <p className="mono landing-caption">
+            Sin intermediarios.
+            <br />
+            Con el idioma del campo.
+          </p>
+          <p className="mono landing-scroll-hint">Baja para entrar</p>
+          <div className="landing-progress" aria-hidden="true">
+            <span />
+          </div>
+
+          <div className="landing-layer landing-layer-vision">
+            <div className="landing-vision-panel">
+              <div className="mono landing-chip">La tesis</div>
+              <h2 className="serif landing-vision-title">
+                {VISION.map((word, i) => (
+                  <span key={word} style={{ ['--i' as string]: i }}>
+                    {word}
+                  </span>
+                ))}
+              </h2>
+              <p>Soberanía alimentaria, no solo comercio.</p>
+            </div>
+          </div>
+
+          <div className="landing-layer landing-layer-land">
+            <p className="landing-land-copy serif">
+              Puerto Rico importa casi todo lo que come. De La Mata une el surco con quien come al lado.
+            </p>
+            {hotspots.map(spot => (
+              <button
+                key={spot.id}
+                type="button"
+                className={`landing-hotspot${hotspot === spot.id ? ' is-on' : ''}`}
+                style={{ left: spot.left, top: spot.top }}
+                aria-pressed={hotspot === spot.id}
+                onClick={() => setHotspot(current => (current === spot.id ? null : spot.id))}
+              >
+                <span className="landing-hotspot-dot" aria-hidden="true" />
+                <span className="mono landing-hotspot-label">{spot.label}</span>
+                <em>{spot.value}</em>
+              </button>
             ))}
+          </div>
+
+          <div className="landing-layer landing-layer-station">
+            <div className="landing-station-copy">
+              <div className="mono landing-chip">Estación de campo</div>
+              <h2 className="serif">Lo que se mueve cuando el campo vende directo.</h2>
+            </div>
+            <div className="landing-station-card">
+              <div className="mono">Isla · mesa local</div>
+              <div className="serif landing-station-num">85%</div>
+              <p>de los alimentos llegan importados. Cada compra local acorta ese viaje.</p>
+            </div>
+            <ul className="landing-station-list">
+              <li><span>01</span> Mercado de fincas cercanas <b>→</b></li>
+              <li><span>02</span> Cajita Local cada semana <b>→</b></li>
+              <li><span>03</span> Recogido en comunidad <b>→</b></li>
+              <li><span>04</span> ATH Móvil conceptual <b>→</b></li>
+            </ul>
           </div>
         </div>
       </section>
 
-      <section className="landing-roles">
+      <section className="landing-solutions">
         <div className="container">
-          <div className="mono landing-section-kicker">Tres caminos</div>
-          <h2 className="serif landing-section-title">Un perfil para cada quien en el campo.</h2>
+          <div className="landing-solutions-head">
+            <div>
+              <div className="mono landing-section-kicker">Tres caminos</div>
+              <h2 className="serif landing-section-title">Un perfil para cada quien en el campo.</h2>
+            </div>
+            <p>
+              Bonafide para la finca profesional. Patio para el solar del vecino.
+              Consumidor para quien quiere comer local y recoger en comunidad.
+            </p>
+          </div>
 
           <div className="landing-roles-grid">
             {roles.map(role => (
@@ -281,6 +348,15 @@ export function LandingPage() {
                   </span>
                 </div>
               </Link>
+            ))}
+          </div>
+
+          <div className="landing-stats">
+            {stats.map(stat => (
+              <div key={stat.label} className="landing-stat">
+                <div className="serif landing-stat-value">{stat.value}</div>
+                <div className="landing-stat-label">{stat.label}</div>
+              </div>
             ))}
           </div>
         </div>
