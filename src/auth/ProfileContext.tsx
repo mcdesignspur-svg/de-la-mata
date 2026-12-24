@@ -1,5 +1,5 @@
 import {
-  createContext, useCallback, useContext, useEffect, useMemo, useState,
+  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type ReactNode,
 } from 'react';
 import { authErrorMessage, neon, neonConfigured } from '../lib/neon';
@@ -181,6 +181,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [email, setEmail] = useState<string>('');
   const [loading, setLoading] = useState(true);
+  const userIdRef = useRef<string | null>(null);
 
   const loadProfile = useCallback(async (id: string | null) => {
     if (!id || !neonConfigured) {
@@ -201,9 +202,15 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       return null;
     }
-    const { data } = await neon.auth.getSession();
-    const sessionEmail = data?.user?.email ?? '';
+    let { data } = await neon.auth.getSession();
+    let sessionEmail = data?.user?.email ?? '';
+    if (!sessionEmail && userIdRef.current) {
+      await new Promise(resolve => setTimeout(resolve, 250));
+      ({ data } = await neon.auth.getSession());
+      sessionEmail = data?.user?.email ?? '';
+    }
     const id = sessionEmail ? (data?.user?.id ?? null) : null;
+    userIdRef.current = id;
     setUserId(id);
     setEmail(sessionEmail);
     const next = await loadProfile(id);
@@ -257,6 +264,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(async () => {
     await neon.auth.signOut();
+    userIdRef.current = null;
     setProfile(null);
     setUserId(null);
     setEmail('');

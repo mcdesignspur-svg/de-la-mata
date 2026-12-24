@@ -13,7 +13,7 @@ const nav = [
 
 export function SiteHeader() {
   const { itemCount } = useCart();
-  const { profile, clear } = useProfile();
+  const { profile, loading, clear } = useProfile();
   const [open, setOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -52,7 +52,7 @@ export function SiteHeader() {
               {n.label}
             </NavLink>
           ))}
-          {!profile && (
+          {!loading && !profile && (
             <>
               <Link to="/entrar" className="site-nav-link site-nav-auth" onClick={() => setOpen(false)}>
                 Entrar
@@ -65,7 +65,9 @@ export function SiteHeader() {
         </nav>
 
         <div className="site-header-actions">
-          {profile ? (
+          {loading ? (
+            <span className="profile-pill" aria-hidden="true" />
+          ) : profile ? (
             <div ref={profileMenuRef} style={{ position: 'relative' }}>
               <button
                 type="button"
