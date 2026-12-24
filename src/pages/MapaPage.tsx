@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icons } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
@@ -7,8 +7,16 @@ import { CatalogStatus } from '../components/CatalogStatus';
 export function MapaPage() {
   const { pickupPoints, farms } = useCatalog();
   const [selectedPickup, setSelectedPickup] = useState('');
+  const detailRef = useRef<HTMLDivElement>(null);
   const active = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
   const pinPositions = useMemo(() => spreadPins(pickupPoints), [pickupPoints]);
+
+  const choosePickup = (id: string) => {
+    setSelectedPickup(id);
+    requestAnimationFrame(() => {
+      detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
 
   return (
     <CatalogStatus eyebrow="Recogido">
@@ -52,7 +60,7 @@ export function MapaPage() {
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => setSelectedPickup(p.id)}
+                    onClick={() => choosePickup(p.id)}
                     aria-label={p.name}
                     style={{
                       position: 'absolute',
@@ -127,7 +135,7 @@ export function MapaPage() {
             </div>
           </div>
 
-          <div>
+          <div ref={detailRef} style={{ scrollMarginTop: 'calc(var(--header-h) + 12px)' }}>
             <div style={{ marginBottom: 16 }}>
               <div className="eyebrow">Detalle del punto</div>
               <h2 className="section-title">{active.name}</h2>
@@ -175,7 +183,7 @@ export function MapaPage() {
             <button
               key={p.id}
               type="button"
-              onClick={() => setSelectedPickup(p.id)}
+              onClick={() => choosePickup(p.id)}
               className="card"
               style={{
                 textAlign: 'left', cursor: 'pointer', padding: 16,
