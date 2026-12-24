@@ -8,6 +8,7 @@ import { effectivePrice } from '../../data/products';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { neon } from '../../lib/neon';
 import { labelOrderStatus, orderSteps } from '../../lib/orderStatus';
+import { formatCajitaSaturday, labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
 
 type OrderRow = {
   id: string;
@@ -169,7 +170,9 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
             <div className="eyebrow">Cajita Local</div>
             {cajita ? (
               <p style={{ margin: '8px 0 12px' }}>
-                Cajita {cajita.size} · {cajita.status} · {getPickupById(cajita.pickup_id)?.name ?? cajita.pickup_id}. Sin cobro todavía.
+                Cajita {labelCajitaSize(cajita.size)} · {labelCajitaStatus(cajita.status)} · {getPickupById(cajita.pickup_id)?.name ?? cajita.pickup_id}.
+                {cajita.status === 'pausada' ? ' Está pausada.' : ` Próxima entrega: ${formatCajitaSaturday()}.`}
+                {' '}Sin cobro todavía.
               </p>
             ) : (
               <p style={{ margin: '8px 0 12px' }}>Tienes interés en la cajita semanal. La reserva se guarda sin cobro.</p>

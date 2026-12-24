@@ -4,6 +4,7 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
+import { formatCajitaSaturday } from '../lib/cajita';
 import { Link } from 'react-router-dom';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
@@ -225,7 +226,7 @@ export function CajitaPage() {
                 ? reservation.status === 'pausada'
                   ? 'La cajita está pausada. Puedes reanudarla cuando quieras. Todavía no se cobra.'
                   : 'La reserva quedó guardada en tu cuenta. Todavía no se envía un correo ni se cobra.'
-                : 'La primera entrega queda para el próximo sábado. Puedes pausar o cancelar desde aquí. Todavía no se cobra.'}
+                : `La primera entrega queda para el ${formatCajitaSaturday()}. Puedes pausar o cancelar desde aquí. Todavía no se cobra.`}
             </p>
 
             {reservation && !editing ? (
@@ -244,6 +245,11 @@ export function CajitaPage() {
                 <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
                   Recogido en {pickupPoints.find(p => p.id === selectedPickup)?.name}
                 </div>
+                {reservation.status !== 'pausada' && (
+                  <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
+                    Próxima entrega: {formatCajitaSaturday()}
+                  </div>
+                )}
                 {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 20 }}>
                   <button type="button" onClick={() => setEditing(true)} className="btn btn-ghost">
