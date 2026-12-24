@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LeafMark, Icons, ProduceGlyph } from '../components/primitives';
 import { ProductCard } from '../components/ProductCard';
-import { categories } from '../data/products';
+import { categories, effectivePrice } from '../data/products';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
@@ -12,6 +12,7 @@ import { formatTodayPR, greetingForNow } from '../lib/returnTo';
 export function HomePage() {
   const [filter, setFilter] = useState<ProduceKind | 'all'>('all');
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<'disponible' | 'precio-asc' | 'precio-desc' | 'nombre'>('disponible');
   const { profile } = useProfile();
   const { products, farms } = useCatalog();
   const firstName = profile?.name.split(' ')[0];
@@ -30,8 +31,16 @@ export function HomePage() {
           || (farm?.farmer.toLowerCase().includes(q) ?? false);
       });
     }
-    return list;
-  }, [filter, query, products, farms]);
+    const sorted = [...list];
+    sorted.sort((a, b) => {
+      if (sort === 'precio-asc') return effectivePrice(a) - effectivePrice(b) || a.name.localeCompare(b.name, 'es');
+      if (sort === 'precio-desc') return effectivePrice(b) - effectivePrice(a) || a.name.localeCompare(b.name, 'es');
+      if (sort === 'nombre') return a.name.localeCompare(b.name, 'es');
+      const available = Number((b.stock ?? 0) > 0) - Number((a.stock ?? 0) > 0);
+      return available || a.name.localeCompare(b.name, 'es');
+    });
+    return sorted;
+  }, [filter, query, sort, products, farms]);
 
   return (
     <CatalogStatus>
@@ -154,6 +163,21 @@ export function HomePage() {
           <span className="mono market-count" style={{ fontSize: 12, color: 'var(--muted)' }}>
             {filtered.length} producto{filtered.length === 1 ? '' : 's'}
           </span>
+        </div>
+
+        <div className="field market-sort">
+          <label className="field-label" htmlFor="market-sort">Ordenar</label>
+          <select
+            id="market-sort"
+            className="field-select"
+            value={sort}
+            onChange={event => setSort(event.target.value as typeof sort)}
+          >
+            <option value="disponible">Disponibles primero</option>
+            <option value="precio-asc">Precio: menor a mayor</option>
+            <option value="precio-desc">Precio: mayor a menor</option>
+            <option value="nombre">Nombre</option>
+          </select>
         </div>
 
         {filtered.length === 0 ? (
