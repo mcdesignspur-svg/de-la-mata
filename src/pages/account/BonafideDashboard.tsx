@@ -2,6 +2,7 @@ import { Icons } from '../../components/primitives';
 import type { BonafideProfile } from '../../auth/ProfileContext';
 import { ProducerListings } from '../../components/ProducerListings';
 import { SellerOrders } from '../../components/SellerOrders';
+import { FarmerProfileEditor } from './FarmerProfileEditor';
 
 export function BonafideDashboard({ profile }: { profile: BonafideProfile }) {
   return (
@@ -19,6 +20,7 @@ export function BonafideDashboard({ profile }: { profile: BonafideProfile }) {
           <span className="badge badge-soft">{profile.status === 'active' ? 'Cuenta activa' : 'Pendiente de revisión'}</span>
         </div>
       </section>
+      <FarmerProfileEditor profile={profile} />
       <ProducerListings farmSlug={profile.farmSlug} pending={profile.status !== 'active'} />
       <SellerOrders farmSlug={profile.farmSlug} />
     </>

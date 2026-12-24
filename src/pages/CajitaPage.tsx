@@ -89,6 +89,10 @@ export function CajitaPage() {
       setError('Entra a tu cuenta para reservar la cajita.');
       return;
     }
+    if (profile?.type !== 'consumidor') {
+      setError('Solo una cuenta de consumidor puede reservar la cajita.');
+      return;
+    }
     const payload = {
       user_id: userId,
       size,
@@ -349,6 +353,8 @@ export function CajitaPage() {
                 {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
                 {!userId ? (
                   <Link to={loginHref(pickupFromMap ? `/cajita?punto=${pickupFromMap}` : '/cajita')} className="btn btn-primary" style={{ width: '100%' }}>Entra para reservar</Link>
+                ) : profile?.type !== 'consumidor' ? (
+                  <p style={{ margin: 0 }}>Solo una cuenta de consumidor puede reservar la cajita.</p>
                 ) : (
                   <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
                     {reservation ? 'Guardar cambios' : 'Reservar mi cajita'} {Icons.arrow(16, '#F7F1E3')}
