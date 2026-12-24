@@ -116,6 +116,7 @@ export function CajitaPage() {
 
   const setReservationStatus = async (status: 'reservada' | 'pausada' | 'cancelada') => {
     if (!reservation || reservation.id === 'nueva') return;
+    if (status === 'cancelada' && !window.confirm('¿Cancelar la cajita? Puedes reservarla otra vez después.')) return;
     setError(null);
     const { error: updateError } = await neon
       .from('cajita_reservations')
@@ -236,7 +237,7 @@ export function CajitaPage() {
                   : 'La reserva quedó guardada en tu cuenta. Todavía no se envía un correo ni se cobra.'
                 : profile && profile.type !== 'consumidor'
                   ? 'La cajita se reserva con una cuenta de consumidor. Todavía no se cobra.'
-                  : `La primera entrega queda para el ${formatCajitaSaturday()}. Puedes pausar o cancelar desde aquí. Todavía no se cobra.`}
+                  : `La primera entrega queda para el ${formatCajitaSaturday()}. Después de reservar puedes pausar o cancelar desde aquí. Todavía no se cobra.`}
             </p>
 
             {reservation && !editing ? (

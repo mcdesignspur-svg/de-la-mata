@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { neon } from '../lib/neon';
 import { useCatalog } from '../catalog/CatalogContext';
-import { labelOrderStatus } from '../lib/orderStatus';
+import { formatOrderDate, labelOrderStatus } from '../lib/orderStatus';
 
 type OrderRow = {
   id: string;
@@ -23,19 +23,23 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [loadingOrders, setLoadingOrders] = useState(true);
 
   const load = async () => {
     if (!farmSlug) {
       setOrders([]);
       setItems([]);
+      setLoadingOrders(false);
       return;
     }
+    setLoadingOrders(true);
     const { data: itemRows, error: itemError } = await neon
       .from('order_items')
       .select('order_id, name, qty, line_total')
       .eq('farm_slug', farmSlug);
     if (itemError) {
-      setError(itemError.message);
+      setError('No se pudieron cargar los pedidos.');
+      setLoadingOrders(false);
       return;
     }
     const nextItems = (itemRows ?? []) as OrderItemRow[];
@@ -43,6 +47,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
     if (ids.length === 0) {
       setOrders([]);
       setItems([]);
+      setLoadingOrders(false);
       return;
     }
     const { data, error: orderError } = await neon
@@ -50,19 +55,21 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
       .select('id, status, total, created_at, pickup_id')
       .in('id', ids)
       .order('created_at', { ascending: false });
-    if (orderError) setError(orderError.message);
+    if (orderError) setError('No se pudieron cargar los pedidos.');
     else {
       setItems(nextItems);
       setOrders((data ?? []) as OrderRow[]);
       setError(null);
     }
+    setLoadingOrders(false);
   };
 
   useEffect(() => { void load(); }, [farmSlug]);
 
   const advance = async (id: string, status: 'empacado' | 'recogido') => {
+    if (status === 'recogido' && !window.confirm('¿Marcar este pedido como recogido?')) return;
     const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: id, p_status: status });
-    if (rpcError) setError(rpcError.message);
+    if (rpcError) setError('No se pudo actualizar el pedido.');
     else await load();
   };
 
@@ -70,7 +77,9 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
     <section className="container" style={{ marginBottom: 32 }}>
       <h2 className="section-title" style={{ marginBottom: 16 }}>Pedidos</h2>
       {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
-      {orders.length === 0 ? (
+      {loadingOrders ? (
+        <div className="card card-pad" style={{ color: 'var(--muted)' }}>Cargando pedidos…</div>
+      ) : orders.length === 0 ? (
         <div className="card card-pad" style={{ color: 'var(--muted)' }}>Aún no hay pedidos.</div>
       ) : (
         <div style={{ display: 'grid', gap: 20 }}>
@@ -88,7 +97,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
             return (
               <div key={order.id} className="card card-pad">
                 <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
-                  {order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleDateString('es-PR', { day: 'numeric', month: 'short' })}
+                  {order.id.slice(0, 8)} · {formatOrderDate(order.created_at)}
                 </div>
                 <div style={{ marginTop: 6 }}>${farmTotal.toFixed(2)} · {labelOrderStatus(order.status)}</div>
                 <div style={{ fontSize: 13, marginTop: 8 }}>

@@ -7,7 +7,7 @@ import { useProfile } from '../../auth/ProfileContext';
 import { effectivePrice } from '../../data/products';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { neon } from '../../lib/neon';
-import { labelOrderStatus, orderSteps } from '../../lib/orderStatus';
+import { formatOrderDate, labelOrderStatus, orderSteps } from '../../lib/orderStatus';
 import { formatCajitaSaturday, labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
 
 type OrderRow = {
@@ -49,8 +49,10 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [cajita, setCajita] = useState<CajitaRow | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadingOrders, setLoadingOrders] = useState(true);
 
   const load = async () => {
+    setLoadingOrders(true);
     const [{ data: orderRows, error: orderError }, { data: cajitaRows }] = await Promise.all([
       neon
         .from('orders')
@@ -66,7 +68,8 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         .limit(1),
     ]);
     if (orderError) {
-      setError(orderError.message);
+      setError('No se pudieron cargar tus reservas.');
+      setLoadingOrders(false);
       return;
     }
     const nextOrders = (orderRows ?? []) as OrderRow[];
@@ -74,14 +77,16 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     setCajita(((cajitaRows ?? []) as CajitaRow[])[0] ?? null);
     if (nextOrders.length === 0) {
       setItems([]);
+      setLoadingOrders(false);
       return;
     }
     const { data: itemRows, error: itemError } = await neon
       .from('order_items')
       .select('order_id, product_id, name, qty')
       .in('order_id', nextOrders.map(order => order.id));
-    if (itemError) setError(itemError.message);
+    if (itemError) setError('No se pudieron cargar los productos de tus reservas.');
     else setItems((itemRows ?? []) as OrderItemRow[]);
+    setLoadingOrders(false);
   };
 
   useEffect(() => { void load(); }, [profile.userId]);
@@ -138,9 +143,10 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   };
 
   const cancelOrder = async (id: string) => {
+    if (!window.confirm('¿Cancelar esta reserva? El producto vuelve a estar disponible.')) return;
     setError(null);
     const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: id, p_status: 'cancelado' });
-    if (rpcError) setError(rpcError.message);
+    if (rpcError) setError('No se pudo cancelar la reserva.');
     else {
       await load();
       await reload();
@@ -283,7 +289,9 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         <h2 className="section-title" style={{ marginBottom: 16 }}>Mis reservas</h2>
         {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
         {reorderNote && <p style={{ color: 'var(--savia)' }}>{reorderNote}</p>}
-        {orders.length === 0 ? (
+        {loadingOrders ? (
+          <div className="card card-pad" style={{ color: 'var(--muted)' }}>Cargando tus reservas…</div>
+        ) : orders.length === 0 ? (
           <div className="card card-pad" style={{ color: 'var(--muted)' }}>
             Aún no tienes reservas. Visita el mercado para comenzar.
           </div>
@@ -295,7 +303,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               return (
                 <div key={order.id} className="card card-pad" style={{ padding: 14 }}>
                   <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
-                    {order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleDateString('es-PR', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    {order.id.slice(0, 8)} · {formatOrderDate(order.created_at, true)}
                   </div>
                   <div style={{ marginTop: 4 }}>${Number(order.total).toFixed(2)} · {labelOrderStatus(order.status)}</div>
                   <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
