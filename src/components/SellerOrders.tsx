@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { neon } from '../lib/neon';
+import { useCatalog } from '../catalog/CatalogContext';
 
 type OrderRow = {
   id: string;
@@ -10,6 +11,7 @@ type OrderRow = {
 };
 
 export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
+  const { getPickupById } = useCatalog();
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,7 +62,9 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
             <div key={order.id} className="card card-pad">
               <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{order.id.slice(0, 8)}</div>
               <div style={{ marginTop: 6 }}>${Number(order.total).toFixed(2)} · {order.status}</div>
-              <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>Pago pendiente · recogido {order.pickup_id}</div>
+              <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
+                Pago pendiente · {getPickupById(order.pickup_id)?.name ?? order.pickup_id}
+              </div>
               {order.status === 'reservado' && (
                 <button type="button" className="btn btn-ghost" style={{ marginTop: 10 }} onClick={() => void advance(order.id, 'empacado')}>
                   Marcar empacado

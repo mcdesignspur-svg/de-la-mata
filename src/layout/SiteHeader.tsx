@@ -81,6 +81,11 @@ export function SiteHeader() {
                     <Link to="/cuenta" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
                       {profile.type === 'consumidor' ? 'Mi cuenta' : 'Mi panel'}
                     </Link>
+                    {profile.isAdmin && (
+                      <Link to="/admin" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
+                        Administración
+                      </Link>
+                    )}
                     {profile.type === 'consumidor' && (
                       <Link to="/cajita" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
                         Mi Cajita Local

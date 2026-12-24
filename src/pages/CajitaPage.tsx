@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LeafMark, Icons, ProduceGlyph, type ProduceKind } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
@@ -11,6 +11,19 @@ const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: st
   { id: 'familia',   label: 'Familia',   weight: '12 lb', price: 48, serves: '4 personas · semana' },
   { id: 'comunidad', label: 'Comunidad', weight: '20 lb', price: 78, serves: '6+ personas · semana' },
 ];
+
+function sizeForHousehold(householdSize: number): 'pareja' | 'familia' | 'comunidad' {
+  if (householdSize <= 2) return 'pareja';
+  if (householdSize <= 4) return 'familia';
+  return 'comunidad';
+}
+
+type CajitaReservation = {
+  id: string;
+  size: 'pareja' | 'familia' | 'comunidad';
+  pickup_id: string;
+  status: 'reservada' | 'pausada' | 'cancelada';
+};
 
 const sample: { kind: ProduceKind; n: string; q: string }[] = [
   { kind: 'aguacate', n: 'Aguacate', q: '3 u' },
@@ -28,10 +41,41 @@ export function CajitaPage() {
   const [pickup, setPickup] = useState('');
   const [email, setEmail] = useState(profile?.email ?? '');
   const [name, setName] = useState(profile?.name ?? '');
-  const [submitted, setSubmitted] = useState(false);
+  const [reservation, setReservation] = useState<CajitaReservation | null>(null);
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const selectedPickup = pickup || pickupPoints[0]?.id || '';
+  const profilePickup = profile?.type === 'consumidor' ? profile.pickupId : '';
+  const selectedPickup = pickup || profilePickup || pickupPoints[0]?.id || '';
+
+  useEffect(() => {
+    if (!profile) return;
+    setName(current => current || profile.name);
+    setEmail(current => current || profile.email);
+    if (profile.type === 'consumidor') setSize(sizeForHousehold(profile.householdSize));
+  }, [profile]);
+
+  useEffect(() => {
+    if (!userId) {
+      setReservation(null);
+      return;
+    }
+    void neon
+      .from('cajita_reservations')
+      .select('id, size, pickup_id, status')
+      .eq('user_id', userId)
+      .neq('status', 'cancelada')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .then(({ data }) => {
+        const row = ((data ?? []) as CajitaReservation[])[0] ?? null;
+        setReservation(row);
+        if (row) {
+          setSize(row.size);
+          setPickup(row.pickup_id);
+        }
+      });
+  }, [userId]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,18 +84,43 @@ export function CajitaPage() {
       setError('Entra a tu cuenta para reservar la cajita.');
       return;
     }
-    const { error: insertError } = await neon.from('cajita_reservations').insert({
+    const payload = {
       user_id: userId,
       size,
       pickup_id: selectedPickup,
       name: name.trim(),
       email: email.trim(),
-    });
-    if (insertError) {
-      setError(insertError.message);
+      status: 'reservada' as const,
+    };
+    const query = reservation && reservation.id !== 'nueva'
+      ? neon.from('cajita_reservations').update(payload).eq('id', reservation.id).select('id, size, pickup_id, status').single()
+      : neon.from('cajita_reservations').insert(payload).select('id, size, pickup_id, status').single();
+    const { data, error: saveError } = await query;
+    if (saveError || !data) {
+      setError(saveError?.message ?? 'No se pudo guardar la cajita.');
       return;
     }
-    setSubmitted(true);
+    setReservation(data as CajitaReservation);
+    setEditing(false);
+  };
+
+  const setReservationStatus = async (status: 'reservada' | 'pausada' | 'cancelada') => {
+    if (!reservation || reservation.id === 'nueva') return;
+    setError(null);
+    const { error: updateError } = await neon
+      .from('cajita_reservations')
+      .update({ status })
+      .eq('id', reservation.id);
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+    if (status === 'cancelada') {
+      setReservation(null);
+      setEditing(false);
+      return;
+    }
+    setReservation({ ...reservation, status });
   };
 
   const selected = sizes.find(s => s.id === size)!;
@@ -149,36 +218,48 @@ export function CajitaPage() {
         }}>
           <div>
             <h2 className="section-title" style={{ marginBottom: 8 }}>
-              {submitted ? '¡Bienvenida a la cajita!' : 'Reserva tu cajita'}
+              {reservation && !editing ? 'Tu cajita' : 'Reserva tu cajita'}
             </h2>
             <p style={{ color: 'var(--ink-soft)', fontSize: 15, lineHeight: 1.6, marginBottom: 24, marginTop: 0 }}>
-              {submitted
-                ? 'Te enviamos un correo con el detalle. La primera entrega es el próximo sábado.'
-                : 'Escogemos tu primera entrega para el próximo sábado. Puedes pausar o cancelar antes del miércoles previo.'}
+              {reservation && !editing
+                ? 'La reserva quedó guardada en tu cuenta. Todavía no se envía un correo ni se cobra.'
+                : 'La primera entrega queda para el próximo sábado. Puedes pausar o cancelar desde aquí. Todavía no se cobra.'}
             </p>
 
-            {submitted ? (
+            {reservation && !editing ? (
               <div className="card card-pad" style={{
                 background: 'rgba(76, 157, 47, 0.08)',
                 border: '1px solid rgba(76, 157, 47, 0.3)',
                 borderRadius: 16,
                 padding: 24,
               }}>
-                <div className="eyebrow" style={{ color: 'var(--cosecha-deep)' }}>Confirmación</div>
+                <div className="eyebrow" style={{ color: 'var(--cosecha-deep)' }}>
+                  {reservation.status === 'pausada' ? 'Pausada' : 'Reservada'}
+                </div>
                 <div style={{ fontSize: 16, fontWeight: 600, marginTop: 8 }}>
                   Cajita {selected.label} · ${selected.price}/sem
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
                   Recogido en {pickupPoints.find(p => p.id === selectedPickup)?.name}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSubmitted(false)}
-                  className="btn btn-ghost"
-                  style={{ marginTop: 20 }}
-                >
-                  Ajustar selección
-                </button>
+                {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 20 }}>
+                  <button type="button" onClick={() => setEditing(true)} className="btn btn-ghost">
+                    Ajustar selección
+                  </button>
+                  {reservation.status === 'pausada' ? (
+                    <button type="button" className="btn btn-primary" onClick={() => void setReservationStatus('reservada')}>
+                      Reanudar
+                    </button>
+                  ) : (
+                    <button type="button" className="btn btn-ghost" onClick={() => void setReservationStatus('pausada')}>
+                      Pausar
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-ghost" onClick={() => void setReservationStatus('cancelada')}>
+                    Cancelar
+                  </button>
+                </div>
               </div>
             ) : (
               <form onSubmit={e => void onSubmit(e)} className="card card-pad" style={{ padding: 24, display: 'grid', gap: 16 }}>
@@ -250,7 +331,7 @@ export function CajitaPage() {
                   <Link to="/entrar" className="btn btn-primary" style={{ width: '100%' }}>Entra para reservar</Link>
                 ) : (
                   <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-                    Reservar mi cajita {Icons.arrow(16, '#F7F1E3')}
+                    {reservation ? 'Guardar cambios' : 'Reservar mi cajita'} {Icons.arrow(16, '#F7F1E3')}
                   </button>
                 )}
                 <p className="mono" style={{ fontSize: 11, color: 'var(--muted)', textAlign: 'center', margin: 0 }}>
