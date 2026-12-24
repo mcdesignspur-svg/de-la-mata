@@ -1,12 +1,17 @@
 import { Link, useParams } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
 import { ProductCard } from '../components/ProductCard';
-import { getFarmBySlug } from '../data/farms';
-import { getProductsByFarm } from '../data/products';
+import { useCatalog } from '../catalog/CatalogContext';
+import { CatalogStatus } from '../components/CatalogStatus';
 
 export function FincaPage() {
   const { slug } = useParams();
+  const { getFarmBySlug, getProductsByFarm, loading } = useCatalog();
   const farm = slug ? getFarmBySlug(slug) : undefined;
+
+  if (loading) {
+    return <CatalogStatus eyebrow="Finca"><span /></CatalogStatus>;
+  }
 
   if (!farm) {
     return (

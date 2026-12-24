@@ -4,9 +4,9 @@
 
 - **Tipo:** Concept / spec build **propio de MC Designs** (no es de cliente ni de familiar/amigo).
 - **Propósito:** Pieza de portfolio + showcase de capacidad. Producto de tesis que puede **resonar fuerte con la audiencia y la sociedad de Puerto Rico**.
-- **Status:** Prototipo navegable (v0.1) — frontend React vivo con data mock. Sin backend.
-- **Stack:** React 18 + Vite + TypeScript + React Router. Sin dependencias de UI externas.
-- **Última actualización:** 2026-06-15
+- **Status:** MVP — cuentas, catálogo y reservas sobre Neon. El cobro todavía no está conectado.
+- **Stack:** React 18 + Vite + TypeScript + React Router + Neon (Postgres, Auth y Data API). Sin dependencias de UI externas.
+- **Última actualización:** 2026-12-24
 
 > Es distinto al resto de `portfolio-projects/` (Agrocentro Solá, Shekinah son trabajos para familiares/amigos). **De La Mata es self-initiated**: un concepto que Miguel construye para enseñar lo que MC Designs puede hacer y porque la idea tiene peso social real. No hay cliente, deadline externo, ni contraprestación.
 
@@ -73,7 +73,17 @@ npm run preview    # sirve el build de producción
 npm run typecheck  # tsc --noEmit
 ```
 
-No hay variables de entorno, base de datos, ni API keys. Todo corre con data local.
+Copia `.env.example` a `.env` y pon `VITE_NEON_AUTH_URL` y `VITE_NEON_DATA_API_URL`. `DATABASE_URL` solo se usa en el servidor o en `npm run db:apply`; no va al frontend.
+
+```bash
+npm run db:apply   # aplica db/schema.sql y db/seed.sql
+```
+
+Antes de `db:apply`, en el branch de Neon que usa ese despliegue: activa Managed Better Auth, activa el Data API con Neon Auth, y agrega los dominios de confianza con protocolo y sin barra final. `localhost` ya viene permitido. Hay que agregar `https://de-la-mata.vercel.app` y, para probar un preview, la URL exacta de ese preview. No uses `https://*.vercel.app`. Activa el Data API antes de `db:apply`: ese servicio crea los roles `anonymous` y `authenticated`. El schema lee el usuario con `public.current_user_id()`, que usa `auth.user_id()` cuando el Data API ya lo instaló. Para crear el primer admin, después de que esa persona cree su cuenta, corre esto como dueño de la base en el editor SQL de Neon:
+
+```sql
+update public.profiles set is_admin = true where email = 'tu@correo.pr';
+```
 
 ---
 
@@ -99,7 +109,7 @@ de-la-mata/
   legacy/                 # prototipos JSX originales + el brief maestro (uploads/)
 ```
 
-**Sin backend.** El estado del usuario se persiste en `localStorage`; los datos de fincas/productos son fixtures en `src/data/`. ATH Móvil, sync offline y validación Bonafide son **conceptuales** (diseñados en UI, no integrados).
+**Backend en Neon.** Auth con correo y contraseña, catálogo en Postgres, reservas de pedido y Cajita sin cobro. El carrito sigue en `localStorage` hasta reservar. ATH Móvil, sync offline y validación automática del registro Bonafide siguen pendientes. Los fixtures en `src/data/` quedan como semilla y tipos.
 
 Para el detalle técnico y las reglas al editar el código, ver [CLAUDE.md](CLAUDE.md).
 
@@ -112,7 +122,8 @@ _Lista viva — De La Mata no tiene deadline; se avanza cuando aporta al portfol
 - [ ] Pulir el `/deck` como pieza presentable (es el activo de venta más fuerte hoy).
 - [ ] Densidad del home: explorar arrancar por **finca** en vez de por producto (decisión abierta v0.2).
 - [ ] Definir el modelo de riesgo CSA si la cosecha falla por huracán (crédito rollover / sustitución entre fincas / subsidio).
-- [ ] Backend real solo si el concepto avanza a algo más que showcase (Supabase + ATH Móvil real).
+- [ ] Conectar cobro (ATH Móvil) cuando se defina el flujo de pago.
+- [ ] Validación Bonafide contra el registro, cuando exista acceso.
 - [ ] Case study: si se enseña a un prospect o se publica, escribir `case-study.md` (problema → solución → resonancia).
 
 ---

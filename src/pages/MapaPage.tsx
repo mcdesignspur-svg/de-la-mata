@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icons } from '../components/primitives';
-import { pickupPoints } from '../data/pickup-points';
-import { farms } from '../data/farms';
+import { useCatalog } from '../catalog/CatalogContext';
+import { CatalogStatus } from '../components/CatalogStatus';
 
 export function MapaPage() {
-  const [selectedPickup, setSelectedPickup] = useState(pickupPoints[0].id);
+  const { pickupPoints, farms } = useCatalog();
+  const [selectedPickup, setSelectedPickup] = useState('');
   const active = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
 
   return (
-    <>
+    <CatalogStatus eyebrow="Recogido">
+    {active ? <>
       <section className="container page-hero">
-        <div className="eyebrow">Logística · 4 puntos activos</div>
+        <div className="eyebrow">Logística · {pickupPoints.length} puntos</div>
         <h1>Recoger en tu pueblo.</h1>
         <p className="lede">
           Iglesias, plazas comunitarias y centros que reciben las cajitas de las
@@ -189,6 +191,7 @@ export function MapaPage() {
           ))}
         </div>
       </section>
-    </>
+    </> : null}
+    </CatalogStatus>
   );
 }

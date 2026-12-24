@@ -1,0 +1,84 @@
+import {
+  createContext, useCallback, useContext, useEffect, useMemo, useState,
+  type ReactNode,
+} from 'react';
+import type { Farm } from '../data/farms';
+import type { PickupPoint } from '../data/pickup-points';
+import type { Product } from '../data/products';
+import { mapFarm, mapPickup, mapProduct } from '../lib/catalogMap';
+import { authErrorMessage, neon, neonConfigured } from '../lib/neon';
+
+export type CatalogProduct = Product & { stock: number; active: boolean };
+
+type CatalogState = {
+  farms: Farm[];
+  products: CatalogProduct[];
+  pickupPoints: PickupPoint[];
+  loading: boolean;
+  error: string | null;
+  reload: () => Promise<void>;
+  getFarmBySlug: (slug: string) => Farm | undefined;
+  getProductById: (id: string) => CatalogProduct | undefined;
+  getProductsByFarm: (farmSlug: string) => CatalogProduct[];
+  getPickupById: (id: string) => PickupPoint | undefined;
+};
+
+const CatalogCtx = createContext<CatalogState | null>(null);
+
+export function CatalogProvider({ children }: { children: ReactNode }) {
+  const [farms, setFarms] = useState<Farm[]>([]);
+  const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [pickupPoints, setPickupPoints] = useState<PickupPoint[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const reload = useCallback(async () => {
+    if (!neonConfigured) {
+      setError('Falta configurar la base de datos.');
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const [farmRes, productRes, pickupRes] = await Promise.all([
+      neon.from('farms').select('*').eq('published', true).order('name'),
+      neon.from('products').select('*').eq('active', true).order('name'),
+      neon.from('pickup_points').select('*').order('name'),
+    ]);
+    const firstError = farmRes.error || productRes.error || pickupRes.error;
+    if (firstError) {
+      setError(authErrorMessage(firstError));
+      setLoading(false);
+      return;
+    }
+    setFarms((farmRes.data ?? []).map(mapFarm));
+    setProducts((productRes.data ?? []).map(mapProduct));
+    setPickupPoints((pickupRes.data ?? []).map(mapPickup));
+    setError(null);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const value = useMemo<CatalogState>(() => ({
+    farms,
+    products,
+    pickupPoints,
+    loading,
+    error,
+    reload,
+    getFarmBySlug: slug => farms.find(f => f.slug === slug),
+    getProductById: id => products.find(p => p.id === id),
+    getProductsByFarm: farmSlug => products.filter(p => p.farmSlug === farmSlug),
+    getPickupById: id => pickupPoints.find(p => p.id === id),
+  }), [farms, products, pickupPoints, loading, error, reload]);
+
+  return <CatalogCtx.Provider value={value}>{children}</CatalogCtx.Provider>;
+}
+
+export function useCatalog(): CatalogState {
+  const ctx = useContext(CatalogCtx);
+  if (!ctx) throw new Error('useCatalog must be used within a CatalogProvider');
+  return ctx;
+}

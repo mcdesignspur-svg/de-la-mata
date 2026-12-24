@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { OnboardingShell } from './OnboardingShell';
 import { Icons } from '../../components/primitives';
-import { useProfile, type BonafideProfile } from '../../auth/ProfileContext';
+import { useProfile } from '../../auth/ProfileContext';
+import { authErrorMessage } from '../../lib/neon';
 
 const TOTAL_STEPS = 4;
 
 type Draft = {
   name: string;
   email: string;
+  password: string;
   phone: string;
   farmName: string;
   town: string;
@@ -17,7 +19,7 @@ type Draft = {
 };
 
 const empty: Draft = {
-  name: '', email: '', phone: '',
+  name: '', email: '', password: '', phone: '',
   farmName: '', town: '', cuerdas: '',
   bonafideId: '',
 };
@@ -25,13 +27,14 @@ const empty: Draft = {
 export function BonafideOnboarding() {
   const [step, setStep] = useState(1);
   const [draft, setDraft] = useState<Draft>(empty);
-  const { setProfile } = useProfile();
+  const { signUp, saveProfile } = useProfile();
   const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
 
   const stepValid = (() => {
-    if (step === 1) return draft.name.trim() && draft.email.includes('@') && draft.phone.trim();
+    if (step === 1) return draft.name.trim() && draft.email.includes('@') && draft.password.length >= 8 && draft.phone.trim();
     if (step === 2) return draft.farmName.trim() && draft.town.trim() && Number(draft.cuerdas) > 0;
     if (step === 3) return /^PR-?\d{3,}$/i.test(draft.bonafideId.trim());
     return true;
@@ -52,20 +55,24 @@ export function BonafideOnboarding() {
     }
   };
 
-  const finish = () => {
-    const profile: BonafideProfile = {
-      type: 'bonafide',
-      name: draft.name.trim(),
-      email: draft.email.trim(),
-      phone: draft.phone.trim(),
-      farmName: draft.farmName.trim(),
-      town: draft.town.trim(),
-      cuerdas: Number(draft.cuerdas),
-      bonafideId: draft.bonafideId.trim().toUpperCase(),
-      createdAt: new Date().toISOString(),
-    };
-    setProfile(profile);
-    navigate('/cuenta', { replace: true });
+  const finish = async () => {
+    setError(null);
+    try {
+      await signUp(draft.email.trim(), draft.password, draft.name.trim());
+      await saveProfile({
+        type: 'bonafide',
+        name: draft.name.trim(),
+        email: draft.email.trim(),
+        phone: draft.phone.trim(),
+        farmName: draft.farmName.trim(),
+        town: draft.town.trim(),
+        cuerdas: Number(draft.cuerdas),
+        bonafideId: draft.bonafideId.trim().toUpperCase(),
+      });
+      navigate('/cuenta', { replace: true });
+    } catch (err) {
+      setError(authErrorMessage(err));
+    }
   };
 
   return (
@@ -105,7 +112,7 @@ export function BonafideOnboarding() {
             </button>
           </>
         ) : (
-          <button type="button" className="btn btn-primary" onClick={finish} style={{ width: '100%' }}>
+          <button type="button" className="btn btn-primary" onClick={() => void finish()} style={{ width: '100%' }}>
             Ir a mi panel
           </button>
         )
@@ -124,6 +131,12 @@ export function BonafideOnboarding() {
             <input id="b-email" className="field-input" type="email" autoComplete="email" inputMode="email"
               value={draft.email} onChange={e => update({ email: e.target.value })}
               placeholder="tito@delamata.pr"/>
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="b-password">Contraseña</label>
+            <input id="b-password" className="field-input" type="password" autoComplete="new-password"
+              value={draft.password} onChange={e => update({ password: e.target.value })}
+              placeholder="Mínimo 8 caracteres"/>
           </div>
           <div className="field">
             <label className="field-label" htmlFor="b-phone">Teléfono</label>
@@ -192,6 +205,7 @@ export function BonafideOnboarding() {
         </div>
       )}
 
+      {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
       {step === 4 && (
         <ConfirmationCard
           tier="Bonafide"

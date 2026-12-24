@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { CartProvider } from './cart/CartContext';
 import { ProfileProvider } from './auth/ProfileContext';
+import { CatalogProvider } from './catalog/CatalogContext';
 import { SiteLayout } from './layout/SiteLayout';
 import { LandingPage } from './pages/LandingPage';
 import { HomePage } from './pages/HomePage';
@@ -16,35 +17,41 @@ import { BonafideOnboarding } from './pages/onboarding/BonafideOnboarding';
 import { PatioOnboarding } from './pages/onboarding/PatioOnboarding';
 import { ConsumidorOnboarding } from './pages/onboarding/ConsumidorOnboarding';
 import { AccountPage } from './pages/account/AccountPage';
+import { LoginPage } from './pages/LoginPage';
+import { AdminPage } from './pages/AdminPage';
 
 export function App() {
   return (
     <BrowserRouter>
-      <ProfileProvider>
-        <CartProvider>
-          <Routes>
-            {/* Standalone routes — no SiteLayout */}
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/deck" element={<DeckPage />} />
-            <Route path="/onboarding" element={<OnboardingChooser />} />
-            <Route path="/onboarding/bonafide" element={<BonafideOnboarding />} />
-            <Route path="/onboarding/patio" element={<PatioOnboarding />} />
-            <Route path="/onboarding/consumidor" element={<ConsumidorOnboarding />} />
+      <CatalogProvider>
+        <ProfileProvider>
+          <CartProvider>
+            <Routes>
+              {/* Standalone routes — no SiteLayout */}
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/deck" element={<DeckPage />} />
+              <Route path="/entrar" element={<LoginPage />} />
+              <Route path="/onboarding" element={<OnboardingChooser />} />
+              <Route path="/onboarding/bonafide" element={<BonafideOnboarding />} />
+              <Route path="/onboarding/patio" element={<PatioOnboarding />} />
+              <Route path="/onboarding/consumidor" element={<ConsumidorOnboarding />} />
 
-            {/* Site routes — wrapped in SiteLayout */}
-            <Route element={<SiteLayout />}>
-              <Route path="mercado" element={<HomePage />} />
-              <Route path="finca/:slug" element={<FincaPage />} />
-              <Route path="cajita" element={<CajitaPage />} />
-              <Route path="mapa" element={<MapaPage />} />
-              <Route path="checkout" element={<CheckoutPage />} />
-              <Route path="agricultores" element={<AgricultoresPage />} />
-              <Route path="cuenta" element={<AccountPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
-          </Routes>
-        </CartProvider>
-      </ProfileProvider>
+              {/* Site routes — wrapped in SiteLayout */}
+              <Route element={<SiteLayout />}>
+                <Route path="mercado" element={<HomePage />} />
+                <Route path="finca/:slug" element={<FincaPage />} />
+                <Route path="cajita" element={<CajitaPage />} />
+                <Route path="mapa" element={<MapaPage />} />
+                <Route path="checkout" element={<CheckoutPage />} />
+                <Route path="agricultores" element={<AgricultoresPage />} />
+                <Route path="cuenta" element={<AccountPage />} />
+                <Route path="admin" element={<AdminPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Routes>
+          </CartProvider>
+        </ProfileProvider>
+      </CatalogProvider>
     </BrowserRouter>
   );
 }

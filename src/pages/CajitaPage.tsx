@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { LeafMark, Icons, ProduceGlyph, type ProduceKind } from '../components/primitives';
-import { pickupPoints } from '../data/pickup-points';
-
-const STORAGE_KEY = 'dlm:cajita-signup:v1';
+import { useCatalog } from '../catalog/CatalogContext';
+import { CatalogStatus } from '../components/CatalogStatus';
+import { useProfile } from '../auth/ProfileContext';
+import { neon } from '../lib/neon';
+import { Link } from 'react-router-dom';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
   { id: 'pareja',    label: 'Pareja',    weight: '6 lb',  price: 28, serves: '2 personas · semana' },
@@ -20,19 +22,34 @@ const sample: { kind: ProduceKind; n: string; q: string }[] = [
 ];
 
 export function CajitaPage() {
+  const { pickupPoints } = useCatalog();
+  const { profile, userId } = useProfile();
   const [size, setSize] = useState<'pareja' | 'familia' | 'comunidad'>('familia');
-  const [pickup, setPickup] = useState(pickupPoints[0].id);
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
+  const [pickup, setPickup] = useState('');
+  const [email, setEmail] = useState(profile?.email ?? '');
+  const [name, setName] = useState(profile?.name ?? '');
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const onSubmit = (e: React.FormEvent) => {
+  const selectedPickup = pickup || pickupPoints[0]?.id || '';
+
+  const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = { size, pickup, email, name, ts: new Date().toISOString() };
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // storage unavailable — proceed anyway, signup is mock
+    setError(null);
+    if (!userId) {
+      setError('Entra a tu cuenta para reservar la cajita.');
+      return;
+    }
+    const { error: insertError } = await neon.from('cajita_reservations').insert({
+      user_id: userId,
+      size,
+      pickup_id: selectedPickup,
+      name: name.trim(),
+      email: email.trim(),
+    });
+    if (insertError) {
+      setError(insertError.message);
+      return;
     }
     setSubmitted(true);
   };
@@ -40,6 +57,7 @@ export function CajitaPage() {
   const selected = sizes.find(s => s.id === size)!;
 
   return (
+    <CatalogStatus eyebrow="Cajita Local">
     <>
       <section className="page-hero-dark">
         <div className="deco">
@@ -50,8 +68,8 @@ export function CajitaPage() {
           <h1>Comparte la cosecha,<br/>compromete la siembra.</h1>
           <p>
             Cada semana recibes una cajita con lo que está en cosecha — frutas, raíces,
-            verduras, café — de tres fincas Bonafide rotando. Pagas por adelantado y
-            apoyas al agricultor antes de que siembre.
+            verduras, café — de tres fincas Bonafide rotando.             Reservas tu cajita y
+            apoyas al agricultor antes de que siembre. El cobro se define después.
           </p>
         </div>
       </section>
@@ -151,7 +169,7 @@ export function CajitaPage() {
                   Cajita {selected.label} · ${selected.price}/sem
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
-                  Recogido en {pickupPoints.find(p => p.id === pickup)?.name}
+                  Recogido en {pickupPoints.find(p => p.id === selectedPickup)?.name}
                 </div>
                 <button
                   type="button"
@@ -163,7 +181,7 @@ export function CajitaPage() {
                 </button>
               </div>
             ) : (
-              <form onSubmit={onSubmit} className="card card-pad" style={{ padding: 24, display: 'grid', gap: 16 }}>
+              <form onSubmit={e => void onSubmit(e)} className="card card-pad" style={{ padding: 24, display: 'grid', gap: 16 }}>
                 <div className="field">
                   <label className="field-label" htmlFor="cajita-name">Tu nombre</label>
                   <input
@@ -197,7 +215,7 @@ export function CajitaPage() {
                   <select
                     id="cajita-pickup"
                     className="field-select"
-                    value={pickup}
+                    value={selectedPickup}
                     onChange={e => setPickup(e.target.value)}
                   >
                     {pickupPoints.map(p => (
@@ -227,11 +245,16 @@ export function CajitaPage() {
                   </div>
                 </div>
 
-                <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-                  Reservar mi cajita {Icons.arrow(16, '#F7F1E3')}
-                </button>
+                {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
+                {!userId ? (
+                  <Link to="/entrar" className="btn btn-primary" style={{ width: '100%' }}>Entra para reservar</Link>
+                ) : (
+                  <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
+                    Reservar mi cajita {Icons.arrow(16, '#F7F1E3')}
+                  </button>
+                )}
                 <p className="mono" style={{ fontSize: 11, color: 'var(--muted)', textAlign: 'center', margin: 0 }}>
-                  No se cobra hasta confirmar pago con ATH Móvil
+                  La reserva queda guardada. Todavía no se cobra.
                 </p>
               </form>
             )}
@@ -239,5 +262,6 @@ export function CajitaPage() {
         </div>
       </section>
     </>
+    </CatalogStatus>
   );
 }

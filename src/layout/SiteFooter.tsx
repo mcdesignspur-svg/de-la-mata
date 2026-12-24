@@ -47,7 +47,7 @@ export function SiteFooter() {
 
       <div className="site-footer-bottom">
         <span className="mono">© {new Date().getFullYear()} De La Mata · Puerto Rico</span>
-        <span className="mono" style={{ opacity: 0.6 }}>v0.1 · pre-launch</span>
+        <span className="mono" style={{ opacity: 0.6 }}>MVP · reserva sin cobro</span>
       </div>
     </footer>
   );
