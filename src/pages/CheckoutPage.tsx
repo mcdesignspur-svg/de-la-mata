@@ -16,6 +16,7 @@ export function CheckoutPage() {
   const [pickup, setPickup] = useState('');
   const [tip, setTip] = useState(0);
   const [confirmedId, setConfirmedId] = useState<string | null>(null);
+  const [confirmedSummary, setConfirmedSummary] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -43,6 +44,7 @@ export function CheckoutPage() {
       setError(rpcError.message);
       return;
     }
+    setConfirmedSummary(lineItems.map(({ line, product }) => `${product.name} × ${line.qty}`).join(' · '));
     clear();
     await reload();
     setConfirmedId(typeof data === 'string' ? data : String(data));
@@ -55,9 +57,13 @@ export function CheckoutPage() {
           <div className="eyebrow" style={{ color: 'var(--cosecha-deep)' }}>Reserva guardada</div>
           <h1>Tu pedido quedó reservado.</h1>
           <p className="lede">
-            Recoges en {pickupPoint?.name} · {pickupPoint?.schedule}.
-            El cobro todavía no se hace en la app. Te avisamos cuando la caja esté lista.
+            Reserva {confirmedId.slice(0, 8)}. Recoges en {pickupPoint?.name}
+            {pickupPoint ? ` · ${pickupPoint.street} · ${pickupPoint.schedule}` : ''}.
+            El cobro todavía no se hace en la app. El estado queda en tu cuenta.
           </p>
+          {confirmedSummary && (
+            <p style={{ marginTop: 12, color: 'var(--ink-soft)' }}>{confirmedSummary}</p>
+          )}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 24 }}>
             <Link to="/mercado" className="btn btn-primary">Volver al mercado</Link>
             <Link to="/cuenta" className="btn btn-ghost">Ver mis pedidos</Link>
