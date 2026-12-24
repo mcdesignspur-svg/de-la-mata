@@ -11,7 +11,27 @@ if (!url) {
 const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
 await client.connect();
 try {
-  await client.query(readFileSync(resolve('db/schema.sql'), 'utf8'));
+  const ready = await client.query(`
+    select
+      exists(select 1 from pg_namespace where nspname = 'neon_auth') as neon_auth,
+      exists(select 1 from pg_namespace where nspname = 'auth') as auth_schema,
+      to_regprocedure('auth.user_id()') is not null as auth_user_id,
+      exists(select 1 from pg_roles where rolname = 'anonymous') as anonymous_role,
+      exists(select 1 from pg_roles where rolname = 'authenticated') as authenticated_role
+  `);
+  const status = ready.rows[0];
+  console.log(
+    `neon_auth=${status.neon_auth} auth_schema=${status.auth_schema} auth_user_id=${status.auth_user_id} anonymous=${status.anonymous_role} authenticated=${status.authenticated_role}`,
+  );
+
+  await client.query('begin');
+  try {
+    await client.query(readFileSync(resolve('db/schema.sql'), 'utf8'));
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback');
+    throw error;
+  }
   console.log('aplicado db/schema.sql');
 
   const existing = await client.query('select count(*)::int as n from public.products');

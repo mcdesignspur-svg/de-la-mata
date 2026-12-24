@@ -1,10 +1,68 @@
 -- De La Mata MVP schema for Neon Postgres + Managed Better Auth + Data API.
 -- Apply after Auth and the Data API are enabled on the branch.
+-- public.current_user_id() uses auth.user_id() when the Data API installed it.
+-- If that schema is missing, it reads the JWT sub claim the Data API sets.
 
 create extension if not exists pgcrypto;
 
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'anonymous') then
+    create role anonymous nologin;
+  end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+    create role authenticated nologin;
+  end if;
+end
+$$;
+
+create or replace function public.current_user_id()
+returns text
+language plpgsql
+stable
+security definer
+set search_path = pg_catalog
+as $$
+declare
+  v_id text;
+  v_claims text;
+begin
+  if to_regprocedure('auth.user_id()') is not null then
+    begin
+      v_id := auth.user_id();
+      if v_id is not null and v_id <> '' then
+        return v_id;
+      end if;
+    exception
+      when others then
+        null;
+    end;
+  end if;
+
+  v_id := nullif(current_setting('request.jwt.claim.sub', true), '');
+  if v_id is not null then
+    return v_id;
+  end if;
+
+  v_claims := nullif(current_setting('request.jwt.claims', true), '');
+  if v_claims is null then
+    return null;
+  end if;
+
+  begin
+    return nullif(v_claims::jsonb ->> 'sub', '');
+  exception
+    when others then
+      return null;
+  end;
+end;
+$$;
+
+revoke all on function public.current_user_id() from public;
+grant execute on function public.current_user_id() to anonymous, authenticated;
+
 create table if not exists public.profiles (
-  user_id text primary key default (auth.user_id()),
+  user_id text primary key default (public.current_user_id()),
   role text not null check (role in ('consumidor', 'bonafide', 'patio')),
   status text not null check (status in ('pending', 'active', 'rejected')),
   is_admin boolean not null default false,
@@ -148,7 +206,32 @@ set search_path = public
 as $$
   select exists (
     select 1 from public.profiles
-    where user_id = auth.user_id() and is_admin = true
+    where user_id = public.current_user_id() and is_admin = true
+  );
+$$;
+
+create or replace function public.can_read_order(p_order_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.orders o
+    where o.id = p_order_id
+      and (
+        o.buyer_user_id = public.current_user_id()
+        or public.is_admin()
+        or exists (
+          select 1
+          from public.order_items oi
+          join public.farms f on f.slug = oi.farm_slug
+          where oi.order_id = o.id
+            and f.owner_user_id = public.current_user_id()
+        )
+      )
   );
 $$;
 
@@ -164,7 +247,7 @@ as $$
     from public.farms f
     join public.profiles p on p.user_id = f.owner_user_id
     where f.slug = p_farm_slug
-      and f.owner_user_id = auth.user_id()
+      and f.owner_user_id = public.current_user_id()
       and p.status = 'active'
       and p.role in ('bonafide', 'patio')
   );
@@ -177,11 +260,17 @@ security definer
 set search_path = public
 as $$
 begin
+  -- The Data API runs requests as authenticated or anonymous. A direct owner
+  -- session, such as the Neon SQL editor, can promote the first admin.
+  if current_setting('role', true) is distinct from 'authenticated'
+     and current_setting('role', true) is distinct from 'anonymous' then
+    return new;
+  end if;
   if public.is_admin() then
     return new;
   end if;
   if tg_op = 'INSERT' then
-    new.user_id := auth.user_id();
+    new.user_id := public.current_user_id();
     new.is_admin := false;
     if new.role = 'consumidor' then
       new.status := 'active';
@@ -217,7 +306,7 @@ security definer
 set search_path = public
 as $$
 declare
-  v_user text := auth.user_id();
+  v_user text := public.current_user_id();
   v_profile public.profiles%rowtype;
   v_order_id uuid;
   v_item jsonb;
@@ -319,7 +408,7 @@ security definer
 set search_path = public
 as $$
 declare
-  v_user text := auth.user_id();
+  v_user text := public.current_user_id();
   v_order public.orders%rowtype;
   v_is_seller boolean;
 begin
@@ -441,23 +530,23 @@ alter table public.cajita_reservations enable row level security;
 drop policy if exists profiles_select on public.profiles;
 create policy profiles_select on public.profiles
 for select to authenticated
-using (user_id = auth.user_id() or public.is_admin());
+using (user_id = public.current_user_id() or public.is_admin());
 
 drop policy if exists profiles_insert on public.profiles;
 create policy profiles_insert on public.profiles
 for insert to authenticated
-with check (user_id = auth.user_id());
+with check (user_id = public.current_user_id());
 
 drop policy if exists profiles_update on public.profiles;
 create policy profiles_update on public.profiles
 for update to authenticated
-using (user_id = auth.user_id() or public.is_admin())
-with check (user_id = auth.user_id() or public.is_admin());
+using (user_id = public.current_user_id() or public.is_admin())
+with check (user_id = public.current_user_id() or public.is_admin());
 
 drop policy if exists farms_public_read on public.farms;
 create policy farms_public_read on public.farms
 for select to anonymous, authenticated
-using (published = true or owner_user_id = auth.user_id() or public.is_admin());
+using (published = true or owner_user_id = public.current_user_id() or public.is_admin());
 
 drop policy if exists pickup_public_read on public.pickup_points;
 create policy pickup_public_read on public.pickup_points
@@ -487,39 +576,18 @@ with check (public.owns_farm(farm_slug));
 drop policy if exists orders_read on public.orders;
 create policy orders_read on public.orders
 for select to authenticated
-using (
-  buyer_user_id = auth.user_id()
-  or public.is_admin()
-  or exists (
-    select 1 from public.order_items oi
-    join public.farms f on f.slug = oi.farm_slug
-    where oi.order_id = orders.id and f.owner_user_id = auth.user_id()
-  )
-);
+using (public.can_read_order(id));
 
 drop policy if exists order_items_read on public.order_items;
 create policy order_items_read on public.order_items
 for select to authenticated
-using (
-  exists (
-    select 1 from public.orders o
-    where o.id = order_items.order_id
-      and (
-        o.buyer_user_id = auth.user_id()
-        or public.is_admin()
-        or exists (
-          select 1 from public.farms f
-          where f.slug = order_items.farm_slug and f.owner_user_id = auth.user_id()
-        )
-      )
-  )
-);
+using (public.can_read_order(order_id));
 
 drop policy if exists cajita_own on public.cajita_reservations;
 create policy cajita_own on public.cajita_reservations
 for all to authenticated
-using (user_id = auth.user_id() or public.is_admin())
-with check (user_id = auth.user_id());
+using (user_id = public.current_user_id() or public.is_admin())
+with check (user_id = public.current_user_id());
 
 grant usage on schema public to anonymous, authenticated;
 grant select on public.farms, public.products, public.pickup_points to anonymous, authenticated;
@@ -532,8 +600,10 @@ grant usage, select on all sequences in schema public to authenticated;
 revoke all on function public.place_order(text, numeric, jsonb) from public;
 revoke all on function public.set_order_status(uuid, text) from public;
 revoke all on function public.review_profile(text, text) from public;
+revoke all on function public.can_read_order(uuid) from public;
 grant execute on function public.place_order(text, numeric, jsonb) to authenticated;
 grant execute on function public.set_order_status(uuid, text) to authenticated;
 grant execute on function public.review_profile(text, text) to authenticated;
 grant execute on function public.is_admin() to authenticated;
+grant execute on function public.can_read_order(uuid) to authenticated;
 grant execute on function public.owns_farm(text) to authenticated, anonymous;

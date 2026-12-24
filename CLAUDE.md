@@ -20,7 +20,7 @@ Vive en `Proyectos/MC Designs/portfolio-projects/de-la-mata/` dentro del 2nd Bra
 ```bash
 npm install
 npm run dev        # Vite dev server → http://localhost:5173
-npm run build      # tsc -b && vite build → dist/
+npm run build      # aplica schema si hay DATABASE_URL, luego tsc -b && vite build → dist/
 npm run preview    # sirve dist/
 npm run typecheck  # tsc --noEmit
 ```
