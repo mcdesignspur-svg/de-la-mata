@@ -222,7 +222,9 @@ export function CajitaPage() {
             </h2>
             <p style={{ color: 'var(--ink-soft)', fontSize: 15, lineHeight: 1.6, marginBottom: 24, marginTop: 0 }}>
               {reservation && !editing
-                ? 'La reserva quedó guardada en tu cuenta. Todavía no se envía un correo ni se cobra.'
+                ? reservation.status === 'pausada'
+                  ? 'La cajita está pausada. Puedes reanudarla cuando quieras. Todavía no se cobra.'
+                  : 'La reserva quedó guardada en tu cuenta. Todavía no se envía un correo ni se cobra.'
                 : 'La primera entrega queda para el próximo sábado. Puedes pausar o cancelar desde aquí. Todavía no se cobra.'}
             </p>
 

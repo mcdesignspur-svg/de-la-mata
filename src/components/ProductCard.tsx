@@ -6,9 +6,13 @@ import { FreshnessBadge } from './FreshnessBadge';
 import { useCart } from '../cart/CartContext';
 
 export function ProductCard({ product }: { product: Product }) {
-  const { getFarmBySlug } = useCatalog();
+  const { getFarmBySlug, getProductById } = useCatalog();
   const farm = getFarmBySlug(product.farmSlug);
-  const { add } = useCart();
+  const { add, lines } = useCart();
+  const stock = getProductById(product.id)?.stock;
+  const inCart = lines.find(line => line.productId === product.id)?.qty ?? 0;
+  const soldOut = stock != null && stock <= 0;
+  const atLimit = stock != null && inCart >= stock;
   const unitLabel = product.unit === 'lb' ? '/lb' : product.unit === 'u' ? '/u' : `/${product.unit}`;
   const price = effectivePrice(product);
   const discounted = isDiscounted(product);
@@ -37,6 +41,11 @@ export function ProductCard({ product }: { product: Product }) {
             : <span>{product.farmSlug}</span>}
           {farm && <> · {farm.distanceMi} mi</>}
         </div>
+        {stock != null && (
+          <div style={{ fontSize: 12, color: soldOut ? 'var(--tierra)' : 'var(--muted)', marginTop: 4 }}>
+            {soldOut ? 'Agotado' : `${stock} ${product.unit} disponibles`}
+          </div>
+        )}
         <div className="price-row">
           <div>
             {discounted && <span className="price-strike">${product.basePrice.toFixed(2)}</span>}
@@ -45,8 +54,10 @@ export function ProductCard({ product }: { product: Product }) {
           </div>
           <button
             className="add"
-            aria-label={`Añadir ${product.name} al carrito`}
+            aria-label={soldOut ? `${product.name} agotado` : `Añadir ${product.name} al carrito`}
+            disabled={soldOut || atLimit}
             onClick={() => add(product.id, 1)}
+            style={{ opacity: soldOut || atLimit ? 0.45 : 1 }}
           >
             {Icons.plus(16, '#fff')}
           </button>

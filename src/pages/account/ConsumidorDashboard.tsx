@@ -173,7 +173,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               return (
                 <div key={order.id} className="card card-pad" style={{ padding: 14 }}>
                   <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
-                    {order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleDateString('es-PR')}
+                    {order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleDateString('es-PR', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </div>
                   <div style={{ marginTop: 4 }}>${Number(order.total).toFixed(2)} · {order.status}</div>
                   <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>

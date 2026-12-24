@@ -41,6 +41,17 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
 
   useEffect(() => { void load(); }, [farmSlug]);
 
+  const saveRow = async (row: Listing, patch: Partial<Listing>) => {
+    setError(null);
+    const { error: updateError } = await neon.from('products').update(patch).eq('id', row.id);
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+    await load();
+    await reload();
+  };
+
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!farmSlug) return;
@@ -129,12 +140,58 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
 
       <div style={{ display: 'grid', gap: 8, marginTop: 16 }}>
         {rows.map(row => (
-          <div key={row.id} className="card" style={{ padding: 14, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-            <div>
-              <div style={{ fontWeight: 600 }}>{row.name}</div>
-              <div style={{ fontSize: 12, color: 'var(--muted)' }}>{row.stock} {row.unit} · ${Number(row.base_price).toFixed(2)}</div>
+          <div key={row.id} className="card" style={{ padding: 14, display: 'grid', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+              <div>
+                <div style={{ fontWeight: 600 }}>{row.name}</div>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                  {row.active ? 'En el mercado' : 'Oculto'} · {row.stock} {row.unit}
+                </div>
+              </div>
+              <FreshnessBadge grade={row.freshness_grade} />
             </div>
-            <FreshnessBadge grade={row.freshness_grade} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto auto', gap: 8, alignItems: 'end' }}>
+              <label className="field" style={{ margin: 0 }}>
+                <span className="field-label">Precio</span>
+                <input
+                  className="field-input"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  defaultValue={Number(row.base_price)}
+                  id={`price-${row.id}`}
+                />
+              </label>
+              <label className="field" style={{ margin: 0 }}>
+                <span className="field-label">Cantidad</span>
+                <input
+                  className="field-input"
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  defaultValue={Number(row.stock)}
+                  id={`stock-${row.id}`}
+                />
+              </label>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  const price = Number((document.getElementById(`price-${row.id}`) as HTMLInputElement).value);
+                  const stock = Number((document.getElementById(`stock-${row.id}`) as HTMLInputElement).value);
+                  void saveRow(row, { base_price: price, stock });
+                }}
+              >
+                Guardar
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => void saveRow(row, { active: !row.active })}
+              >
+                {row.active ? 'Ocultar' : 'Mostrar'}
+              </button>
+            </div>
           </div>
         ))}
       </div>

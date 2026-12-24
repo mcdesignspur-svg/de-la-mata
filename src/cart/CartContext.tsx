@@ -50,25 +50,31 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [lines]);
 
   const add = useCallback((productId: string, qty: number = 1) => {
+    const stock = getProductById(productId)?.stock;
     setLines(prev => {
       const existing = prev.find(l => l.productId === productId);
+      const nextQty = (existing?.qty ?? 0) + qty;
+      const capped = stock == null ? nextQty : Math.min(nextQty, stock);
+      if (capped <= 0) return prev;
       if (existing) {
-        return prev.map(l => l.productId === productId ? { ...l, qty: l.qty + qty } : l);
+        return prev.map(l => l.productId === productId ? { ...l, qty: capped } : l);
       }
-      return [...prev, { productId, qty }];
+      return [...prev, { productId, qty: capped }];
     });
-  }, []);
+  }, [getProductById]);
 
   const remove = useCallback((productId: string) => {
     setLines(prev => prev.filter(l => l.productId !== productId));
   }, []);
 
   const setQty = useCallback((productId: string, qty: number) => {
+    const stock = getProductById(productId)?.stock;
     setLines(prev => {
       if (qty <= 0) return prev.filter(l => l.productId !== productId);
-      return prev.map(l => l.productId === productId ? { ...l, qty } : l);
+      const capped = stock == null ? qty : Math.min(qty, stock);
+      return prev.map(l => l.productId === productId ? { ...l, qty: capped } : l);
     });
-  }, []);
+  }, [getProductById]);
 
   const clear = useCallback(() => setLines([]), []);
 
