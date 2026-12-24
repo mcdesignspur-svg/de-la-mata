@@ -362,9 +362,11 @@ export function CajitaPage() {
                     {reservation ? 'Guardar cambios' : 'Reservar mi cajita'} {Icons.arrow(16, '#F7F1E3')}
                   </button>
                 )}
-                <p className="mono" style={{ fontSize: 11, color: 'var(--muted)', textAlign: 'center', margin: 0 }}>
-                  La reserva queda guardada. Todavía no se cobra.
-                </p>
+                {(!profile || profile.type === 'consumidor') && (
+                  <p className="mono" style={{ fontSize: 11, color: 'var(--muted)', textAlign: 'center', margin: 0 }}>
+                    La reserva queda guardada. Todavía no se cobra.
+                  </p>
+                )}
               </form>
             )}
           </div>

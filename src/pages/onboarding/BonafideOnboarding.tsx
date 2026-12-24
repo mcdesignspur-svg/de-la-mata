@@ -240,7 +240,7 @@ export function ConfirmationCard({
       }}>
         <div className="eyebrow" style={{ color: 'var(--cosecha-deep)' }}>✓ Solicitud lista</div>
         <div className="serif" style={{ fontSize: 22, fontWeight: 500, marginTop: 4 }}>
-          Te activamos como {tier}
+          Solicitud de {tier}
         </div>
         <div style={{ display: 'grid', gap: 8, marginTop: 16 }}>
           {summary.map(([k, v]) => (
