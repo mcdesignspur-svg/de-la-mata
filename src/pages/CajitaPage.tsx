@@ -309,10 +309,9 @@ export function CajitaPage() {
                   </select>
                 </div>
 
-                <div style={{
+                <div className="split-row" style={{
                   background: 'var(--crema)',
                   borderRadius: 12, padding: 14,
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 }}>
                   <div>
                     <div className="eyebrow">Total semanal</div>

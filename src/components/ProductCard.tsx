@@ -36,10 +36,12 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="name">{product.name}</div>
         <div className="farm">
           {Icons.pin(11, '#6b7a6b')}
-          {farm
-            ? <Link to={`/finca/${farm.slug}`}>{farm.name}</Link>
-            : <span>{product.farmSlug}</span>}
-          {farm && <> · {farm.distanceMi} mi</>}
+          <span className="farm-meta">
+            {farm
+              ? <Link to={`/finca/${farm.slug}`}>{farm.name}</Link>
+              : <span>{product.farmSlug}</span>}
+            {farm && <span>{farm.distanceMi} mi</span>}
+          </span>
         </div>
         {stock != null && (
           <div style={{ fontSize: 12, color: soldOut ? 'var(--tierra)' : 'var(--muted)', marginTop: 4 }}>

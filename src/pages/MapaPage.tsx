@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icons } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
@@ -8,6 +8,7 @@ export function MapaPage() {
   const { pickupPoints, farms } = useCatalog();
   const [selectedPickup, setSelectedPickup] = useState('');
   const active = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
+  const pinPositions = useMemo(() => spreadPins(pickupPoints), [pickupPoints]);
 
   return (
     <CatalogStatus eyebrow="Recogido">
@@ -43,8 +44,9 @@ export function MapaPage() {
               </svg>
 
               {pickupPoints.map(p => {
-                const cx = p.mapX * 800;
-                const cy = p.mapY * 600;
+                const pos = pinPositions.get(p.id) ?? { x: p.mapX, y: p.mapY };
+                const cx = pos.x * 800;
+                const cy = pos.y * 600;
                 const isActive = p.id === selectedPickup;
                 return (
                   <button
@@ -57,8 +59,8 @@ export function MapaPage() {
                       left: `${(cx / 800) * 100}%`,
                       top:  `${(cy / 600) * 100}%`,
                       transform: 'translate(-50%, -100%)',
-                      width: isActive ? 44 : 32,
-                      height: isActive ? 44 : 32,
+                      width: isActive ? 48 : 40,
+                      height: isActive ? 48 : 40,
                       borderRadius: 100,
                       background: '#B8623A',
                       border: '3px solid #fff',
@@ -73,14 +75,21 @@ export function MapaPage() {
                       padding: 0,
                     }}
                   >
-                    {Icons.pin(isActive ? 20 : 14, '#fff')}
+                    {Icons.pin(isActive ? 20 : 16, '#fff')}
                   </button>
                 );
               })}
 
               {farms.map((f, i) => {
-                const x = 0.18 + (i * 0.18);
-                const y = 0.36 + ((i % 2) * 0.22);
+                const spots = [
+                  [0.12, 0.26],
+                  [0.78, 0.28],
+                  [0.52, 0.72],
+                  [0.86, 0.68],
+                  [0.30, 0.74],
+                  [0.68, 0.42],
+                ];
+                const [x, y] = spots[i % spots.length];
                 return (
                   <div key={f.slug} style={{
                     position: 'absolute',
@@ -138,7 +147,7 @@ export function MapaPage() {
             </div>
 
             <div style={{
-              display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 20,
+              display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 20,
             }}>
               {[
                 [active.distanceMi.toString(), 'mi'],
@@ -194,4 +203,31 @@ export function MapaPage() {
     </> : null}
     </CatalogStatus>
   );
+}
+
+function spreadPins(points: { id: string; mapX: number; mapY: number }[]) {
+  const placed = points.map(point => ({ id: point.id, x: point.mapX, y: point.mapY }));
+  const minGap = 0.16;
+  for (let pass = 0; pass < 8; pass += 1) {
+    for (let i = 0; i < placed.length; i += 1) {
+      for (let j = i + 1; j < placed.length; j += 1) {
+        const dx = placed[j].x - placed[i].x;
+        const dy = placed[j].y - placed[i].y;
+        const dist = Math.hypot(dx, dy) || 0.001;
+        if (dist >= minGap) continue;
+        const push = (minGap - dist) / 2;
+        const nx = dx / dist;
+        const ny = dy / dist;
+        placed[i].x = clamp(placed[i].x - nx * push, 0.1, 0.9);
+        placed[i].y = clamp(placed[i].y - ny * push, 0.16, 0.86);
+        placed[j].x = clamp(placed[j].x + nx * push, 0.1, 0.9);
+        placed[j].y = clamp(placed[j].y + ny * push, 0.16, 0.86);
+      }
+    }
+  }
+  return new Map(placed.map(point => [point.id, { x: point.x, y: point.y }]));
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
 }

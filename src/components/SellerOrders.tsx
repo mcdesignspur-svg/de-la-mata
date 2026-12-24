@@ -65,16 +65,18 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
               <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
                 Pago pendiente · {getPickupById(order.pickup_id)?.name ?? order.pickup_id}
               </div>
-              {order.status === 'reservado' && (
-                <button type="button" className="btn btn-ghost" style={{ marginTop: 10 }} onClick={() => void advance(order.id, 'empacado')}>
-                  Marcar empacado
-                </button>
-              )}
-              {(order.status === 'reservado' || order.status === 'empacado') && (
-                <button type="button" className="btn btn-primary" style={{ marginTop: 10, marginLeft: 8 }} onClick={() => void advance(order.id, 'recogido')}>
-                  Marcar recogido
-                </button>
-              )}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                {order.status === 'reservado' && (
+                  <button type="button" className="btn btn-ghost" onClick={() => void advance(order.id, 'empacado')}>
+                    Marcar empacado
+                  </button>
+                )}
+                {(order.status === 'reservado' || order.status === 'empacado') && (
+                  <button type="button" className="btn btn-primary" onClick={() => void advance(order.id, 'recogido')}>
+                    Marcar recogido
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>

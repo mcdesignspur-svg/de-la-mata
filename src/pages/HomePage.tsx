@@ -72,7 +72,7 @@ export function HomePage() {
             value={query}
             onChange={e => setQuery(e.target.value)}
             style={{
-              flex: 1, border: 'none', outline: 'none',
+              flex: 1, minWidth: 0, border: 'none', outline: 'none',
               fontFamily: 'inherit', fontSize: 16, background: 'transparent',
               color: 'var(--ink)',
             }}
@@ -126,12 +126,12 @@ export function HomePage() {
       </section>
 
       <section className="container" style={{ marginBottom: 56 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
           <div>
             <div className="eyebrow">Fresco hoy</div>
             <h2 className="section-title">Lo que está cortando el campo</h2>
           </div>
-          <span className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>
+          <span className="mono market-count" style={{ fontSize: 12, color: 'var(--muted)' }}>
             {filtered.length} producto{filtered.length === 1 ? '' : 's'}
           </span>
         </div>

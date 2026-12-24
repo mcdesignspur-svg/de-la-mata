@@ -107,7 +107,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
             {categories.map(c => <option key={c.kind} value={c.kind}>{c.label}</option>)}
           </select>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+        <div className="listing-fields">
           <div className="field">
             <label className="field-label" htmlFor="listing-price">Precio</label>
             <input id="listing-price" className="field-input" type="number" min="0" step="0.01" value={price} onChange={e => setPrice(e.target.value)} required />
@@ -150,7 +150,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
               </div>
               <FreshnessBadge grade={row.freshness_grade} />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto auto', gap: 8, alignItems: 'end' }}>
+            <div className="listing-edit">
               <label className="field" style={{ margin: 0 }}>
                 <span className="field-label">Precio</span>
                 <input

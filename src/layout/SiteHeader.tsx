@@ -52,6 +52,16 @@ export function SiteHeader() {
               {n.label}
             </NavLink>
           ))}
+          {!profile && (
+            <>
+              <Link to="/entrar" className="site-nav-link site-nav-auth" onClick={() => setOpen(false)}>
+                Entrar
+              </Link>
+              <Link to="/onboarding" className="site-nav-link site-nav-auth" onClick={() => setOpen(false)}>
+                Únete
+              </Link>
+            </>
+          )}
         </nav>
 
         <div className="site-header-actions">
@@ -108,8 +118,8 @@ export function SiteHeader() {
             </div>
           ) : (
             <>
-              <Link to="/entrar" className="join-btn">Entrar</Link>
-              <Link to="/onboarding" className="join-btn">Únete</Link>
+              <Link to="/entrar" className="join-btn header-auth">Entrar</Link>
+              <Link to="/onboarding" className="join-btn header-auth">Únete</Link>
             </>
           )}
 
