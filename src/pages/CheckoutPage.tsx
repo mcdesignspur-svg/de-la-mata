@@ -14,7 +14,7 @@ export function CheckoutPage() {
   const { getProductById, getFarmBySlug, pickupPoints } = useCatalog();
   const { profile, userId } = useProfile();
   const [pickup, setPickup] = useState('');
-  const [tip, setTip] = useState(2);
+  const [tip, setTip] = useState(0);
   const [confirmedId, setConfirmedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,8 @@ export function CheckoutPage() {
       .filter((x): x is { line: typeof lines[number]; product: NonNullable<ReturnType<typeof getProductById>> } => Boolean(x.product));
   }, [lines, getProductById]);
 
-  const selectedPickup = pickup || pickupPoints[0]?.id || '';
+  const profilePickup = profile?.type === 'consumidor' ? profile.pickupId : '';
+  const selectedPickup = pickup || profilePickup || pickupPoints[0]?.id || '';
   const total = subtotal + tip;
   const pickupPoint = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
 

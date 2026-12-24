@@ -12,6 +12,20 @@ type OrderRow = {
   status: string;
   total: number;
   created_at: string;
+  pickup_id: string;
+};
+
+type OrderItemRow = {
+  order_id: string;
+  name: string;
+  qty: number;
+};
+
+type CajitaRow = {
+  id: string;
+  size: string;
+  status: string;
+  pickup_id: string;
 };
 
 export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile }) {
@@ -19,15 +33,52 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const { getPickupById, getProductById, getFarmBySlug, farms } = useCatalog();
   const pickup = getPickupById(profile.pickupId);
   const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [items, setItems] = useState<OrderItemRow[]>([]);
+  const [cajita, setCajita] = useState<CajitaRow | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    void neon
-      .from('orders')
-      .select('id, status, total, created_at')
-      .eq('buyer_user_id', profile.userId)
-      .order('created_at', { ascending: false })
-      .then(({ data }) => setOrders((data ?? []) as OrderRow[]));
-  }, [profile.userId]);
+  const load = async () => {
+    const [{ data: orderRows, error: orderError }, { data: cajitaRows }] = await Promise.all([
+      neon
+        .from('orders')
+        .select('id, status, total, created_at, pickup_id')
+        .eq('buyer_user_id', profile.userId)
+        .order('created_at', { ascending: false }),
+      neon
+        .from('cajita_reservations')
+        .select('id, size, status, pickup_id')
+        .eq('user_id', profile.userId)
+        .neq('status', 'cancelada')
+        .order('created_at', { ascending: false })
+        .limit(1),
+    ]);
+    if (orderError) {
+      setError(orderError.message);
+      return;
+    }
+    const nextOrders = (orderRows ?? []) as OrderRow[];
+    setOrders(nextOrders);
+    setCajita(((cajitaRows ?? []) as CajitaRow[])[0] ?? null);
+    if (nextOrders.length === 0) {
+      setItems([]);
+      return;
+    }
+    const { data: itemRows, error: itemError } = await neon
+      .from('order_items')
+      .select('order_id, name, qty')
+      .in('order_id', nextOrders.map(order => order.id));
+    if (itemError) setError(itemError.message);
+    else setItems((itemRows ?? []) as OrderItemRow[]);
+  };
+
+  useEffect(() => { void load(); }, [profile.userId]);
+
+  const cancelOrder = async (id: string) => {
+    setError(null);
+    const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: id, p_status: 'cancelado' });
+    if (rpcError) setError(rpcError.message);
+    else await load();
+  };
 
   const cartProducts = lines
     .map(l => ({ line: l, product: getProductById(l.productId) }))
@@ -45,12 +96,18 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         </p>
       </section>
 
-      {profile.cajitaInterested && (
+      {(profile.cajitaInterested || cajita) && (
         <section className="container" style={{ marginBottom: 32 }}>
           <div className="card card-pad">
             <div className="eyebrow">Cajita Local</div>
-            <p style={{ margin: '8px 0 12px' }}>Tienes interés en la cajita semanal. La reserva se guarda sin cobro.</p>
-            <Link to="/cajita" className="btn btn-primary">Reservar cajita</Link>
+            {cajita ? (
+              <p style={{ margin: '8px 0 12px' }}>
+                Cajita {cajita.size} · {cajita.status} · {getPickupById(cajita.pickup_id)?.name ?? cajita.pickup_id}. Sin cobro todavía.
+              </p>
+            ) : (
+              <p style={{ margin: '8px 0 12px' }}>Tienes interés en la cajita semanal. La reserva se guarda sin cobro.</p>
+            )}
+            <Link to="/cajita" className="btn btn-primary">{cajita ? 'Ver mi cajita' : 'Reservar cajita'}</Link>
           </div>
         </section>
       )}
@@ -103,19 +160,38 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
 
       <section className="container" style={{ marginBottom: 32 }}>
         <h2 className="section-title" style={{ marginBottom: 16 }}>Mis reservas</h2>
+        {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
         {orders.length === 0 ? (
           <div className="card card-pad" style={{ color: 'var(--muted)' }}>
             Aún no tienes reservas. Visita el mercado para comenzar.
           </div>
         ) : (
           <div style={{ display: 'grid', gap: 10 }}>
-            {orders.map(order => (
-              <div key={order.id} className="card card-pad" style={{ padding: 14 }}>
-                <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{order.id.slice(0, 8)}</div>
-                <div style={{ marginTop: 4 }}>${Number(order.total).toFixed(2)} · {order.status}</div>
-                <div style={{ fontSize: 12, color: 'var(--muted)' }}>Pago pendiente</div>
-              </div>
-            ))}
+            {orders.map(order => {
+              const orderPickup = getPickupById(order.pickup_id);
+              const orderItems = items.filter(item => item.order_id === order.id);
+              return (
+                <div key={order.id} className="card card-pad" style={{ padding: 14 }}>
+                  <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
+                    {order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleDateString('es-PR')}
+                  </div>
+                  <div style={{ marginTop: 4 }}>${Number(order.total).toFixed(2)} · {order.status}</div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
+                    Pago pendiente · {orderPickup?.name ?? order.pickup_id}
+                  </div>
+                  {orderItems.length > 0 && (
+                    <div style={{ fontSize: 13, marginTop: 8 }}>
+                      {orderItems.map(item => `${item.name} × ${item.qty}`).join(' · ')}
+                    </div>
+                  )}
+                  {order.status === 'reservado' && (
+                    <button type="button" className="btn btn-ghost" style={{ marginTop: 10 }} onClick={() => void cancelOrder(order.id)}>
+                      Cancelar reserva
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </section>
