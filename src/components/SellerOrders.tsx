@@ -73,8 +73,15 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
       {orders.length === 0 ? (
         <div className="card card-pad" style={{ color: 'var(--muted)' }}>Aún no hay pedidos.</div>
       ) : (
-        <div style={{ display: 'grid', gap: 12 }}>
-          {orders.map(order => {
+        <div style={{ display: 'grid', gap: 20 }}>
+          {([
+            ['Por entregar', orders.filter(order => order.status === 'reservado' || order.status === 'empacado')],
+            ['Anteriores', orders.filter(order => order.status !== 'reservado' && order.status !== 'empacado')],
+          ] as const).map(([title, group]) => group.length === 0 ? null : (
+            <div key={title}>
+              <div className="eyebrow" style={{ marginBottom: 10 }}>{title}</div>
+              <div style={{ display: 'grid', gap: 12 }}>
+          {group.map(order => {
             const orderItems = items.filter(item => item.order_id === order.id);
             const farmTotal = orderItems.reduce((sum, item) => sum + Number(item.line_total), 0);
             const pickup = getPickupById(order.pickup_id);
@@ -108,6 +115,9 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
               </div>
             );
           })}
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </section>

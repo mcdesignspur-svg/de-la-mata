@@ -21,6 +21,7 @@ import { LoginPage } from './pages/LoginPage';
 import { RecuperarPage } from './pages/RecuperarPage';
 import { NuevaContrasenaPage } from './pages/NuevaContrasenaPage';
 import { AdminPage } from './pages/AdminPage';
+import { RouteTitle } from './layout/RouteTitle';
 
 export function App() {
   return (
@@ -28,6 +29,7 @@ export function App() {
       <CatalogProvider>
         <ProfileProvider>
           <CartProvider>
+            <RouteTitle />
             <Routes>
               {/* Standalone routes — no SiteLayout */}
               <Route path="/" element={<LandingPage />} />
