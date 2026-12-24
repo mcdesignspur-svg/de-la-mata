@@ -234,7 +234,9 @@ export function CajitaPage() {
                 ? reservation.status === 'pausada'
                   ? 'La cajita está pausada. Puedes reanudarla cuando quieras. Todavía no se cobra.'
                   : 'La reserva quedó guardada en tu cuenta. Todavía no se envía un correo ni se cobra.'
-                : `La primera entrega queda para el ${formatCajitaSaturday()}. Puedes pausar o cancelar desde aquí. Todavía no se cobra.`}
+                : profile && profile.type !== 'consumidor'
+                  ? 'La cajita se reserva con una cuenta de consumidor. Todavía no se cobra.'
+                  : `La primera entrega queda para el ${formatCajitaSaturday()}. Puedes pausar o cancelar desde aquí. Todavía no se cobra.`}
             </p>
 
             {reservation && !editing ? (

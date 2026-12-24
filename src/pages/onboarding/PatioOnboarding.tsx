@@ -92,10 +92,10 @@ export function PatioOnboarding() {
         : '¡Bienvenida al campo!'
       }
       subtitle={
-        step === 1 ? 'Necesitamos cómo contactarte. Solo tres campos.'
+        step === 1 ? 'Necesitamos cómo contactarte. Nombre, correo, contraseña y teléfono.'
         : step === 2 ? 'Esto nos ayuda a entender qué excedente vamos a manejar.'
-        : step === 3 ? 'Un Agricultor Bonafide cercano da fe — esto reemplaza el papeleo formal.'
-        : <>Coordinamos la validación con {draft.vouchedByName || 'el Bonafide'} y te activamos en menos de una semana.</>
+        : step === 3 ? 'Guardamos el nombre y el número de quien te recomienda. No se consulta un registro.'
+        : <>Guardamos la recomendación de {draft.vouchedByName || 'quien te recomienda'}. La cuenta queda pendiente de revisión. No se envía un correo.</>
       }
       footer={
         step < TOTAL_STEPS ? (
