@@ -84,14 +84,14 @@ export function BonafideOnboarding() {
       title={
         step === 1 ? 'Empecemos por ti.'
         : step === 2 ? 'Háblanos de la finca.'
-        : step === 3 ? 'Validamos tu Bonafide.'
+        : step === 3 ? 'Tu número Bonafide.'
         : '¡Bienvenido al campo!'
       }
       subtitle={
         step === 1 ? 'Necesitamos cómo contactarte. Solo tres campos.'
         : step === 2 ? 'Esto aparece en tu perfil público de finca.'
-        : step === 3 ? 'Buscamos tu número en el registro de Ley Núm. 12-2026.'
-        : <>Validamos tu Bonafide y enviamos credenciales del panel a <strong>{draft.email}</strong> en menos de 72 horas.</>
+        : step === 3 ? 'Guardamos tu número Bonafide. La cuenta queda pendiente hasta que se revise.'
+        : <>Tu cuenta queda creada. El panel se abre cuando se apruebe la revisión.</>
       }
       footer={
         step < TOTAL_STEPS ? (
@@ -198,8 +198,8 @@ export function BonafideOnboarding() {
             </span>
             <span>
               Si no recuerdas tu número, está en tu carta de registro Bonafide o
-              puedes pedirlo a Agricultura. Verificamos manualmente antes de activar
-              la cuenta — esto toma 24-72h.
+              puedes pedirlo a Agricultura. La cuenta queda pendiente hasta la revisión.
+              No se envía un correo.
             </span>
           </div>
         </div>
@@ -218,9 +218,9 @@ export function BonafideOnboarding() {
             ['Bonafide', draft.bonafideId.toUpperCase()],
           ]}
           nextSteps={[
-            'Validamos tu número en el registro de Ley 12-2026',
-            'Recibirás credenciales del panel por correo (24-72h)',
-            'Una vez activo, registras tu primera cosecha desde el conuco',
+            'Guardamos tu número Bonafide. Todavía no consultamos el registro externo.',
+            'La cuenta queda pendiente de revisión. No se envía un correo.',
+            'Cuando se apruebe, publicas tu primera cosecha desde el panel',
           ]}
         />
       )}

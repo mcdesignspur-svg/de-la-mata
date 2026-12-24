@@ -218,9 +218,9 @@ export function PatioOnboarding() {
             ['Recomendado por', `${draft.vouchedByName} · ${draft.vouchedByBonafide.toUpperCase()}`],
           ]}
           nextSteps={[
-            `Contactamos a ${draft.vouchedByName || 'tu recomendante'} para confirmar la recomendación`,
-            'Recibirás credenciales del panel cuando confirme (1-7 días)',
-            'Una vez activa, listas tu primer producto desde el panel',
+            `Guardamos la recomendación de ${draft.vouchedByName || 'tu recomendante'}. No se envía un correo.`,
+            'La cuenta queda pendiente de revisión.',
+            'Cuando se apruebe, listas tu primer producto desde el panel',
           ]}
         />
       )}

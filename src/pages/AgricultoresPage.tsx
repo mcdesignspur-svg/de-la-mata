@@ -24,9 +24,9 @@ const tiers: {
     tagline: 'Para fincas registradas bajo la Ley Núm. 12-2026.',
     bullets: [
       'Sin límite mensual de venta',
-      'Acceso a incentivos gubernamentales y exenciones contributivas',
-      'Comisión escalonada · 15% (< $10k) hasta 10% (> $50k)',
-      'Onboarding: validamos tu número en el registro Bonafide',
+      'Pensado para fincas con registro Bonafide',
+      'El cobro todavía no se hace en la app',
+      'Onboarding: guardamos tu número Bonafide y la cuenta queda pendiente',
     ],
     bg: 'var(--savia)',
     fg: 'var(--crema)',
@@ -37,10 +37,10 @@ const tiers: {
     label: 'Cosecha de Patio',
     tagline: 'Para vecinos con árboles y excedentes en casa.',
     bullets: [
-      'Solo necesitas ID local + validación comunitaria (un Bonafide cercano da fe)',
+      'Un Bonafide cercano te recomienda al crear la cuenta',
       'Tope mensual de venta para mantener simplicidad legal',
-      'Mismo % de comisión, sin trámites contributivos extra',
-      'Onboarding: foto del solar + recomendación de un Bonafide',
+      'El cobro todavía no se hace en la app',
+      'Onboarding: recomendación de un Bonafide cercano',
     ],
     bg: '#FAEBC2',
     fg: '#5a4a2a',
@@ -53,14 +53,14 @@ export function AgricultoresPage() {
     <>
       <section className="page-hero-dark deeper">
         <div className="agri-banner">
-          {Icons.wifi(14, '#F7F1E3')} Diseñado para offline · 47% de hogares rurales no tienen banda ancha
+          Esta versión necesita internet · el cobro todavía no se hace en la app
         </div>
         <div className="container" style={{ position: 'relative', paddingTop: 28 }}>
           <div className="eyebrow" style={{ color: 'var(--maduro)' }}>Para agricultores</div>
-          <h1>El campo importa.<br/>La señal no.</h1>
+          <h1>El campo importa.<br/>Publica tu cosecha.</h1>
           <p>
-            Registra tu cosecha desde el conuco — sin señal, sin app store, sin formularios
-            burocráticos. La sincronización ocurre cuando llegas a un punto con internet.
+            Crea tu cuenta y publica cosecha desde el panel. Esta versión necesita internet.
+            El cobro todavía no se hace en la app.
           </p>
         </div>
       </section>
@@ -179,10 +179,9 @@ export function AgricultoresPage() {
               {Icons.camera(24, '#fff')}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 600 }}>Registrar cosecha de hoy</div>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>Publicar cosecha</div>
               <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                Toma foto, anota cantidad, marca cultivo. La IA asigna grado de frescura
-                y se sincroniza al encontrar señal.
+                Anota producto, precio y cantidad. Puedes corregirlos u ocultar la cosecha después.
               </div>
             </div>
           </div>
@@ -191,10 +190,9 @@ export function AgricultoresPage() {
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
               <div className="eyebrow">Cuaderno · 20 abr</div>
               <span style={{
-                fontSize: 11, color: 'var(--tierra)', fontWeight: 600,
-                display: 'inline-flex', alignItems: 'center', gap: 4,
+                fontSize: 11, color: 'var(--muted)', fontWeight: 600,
               }}>
-                ↻ 3 entradas pendientes de sincronizar
+                Vista del panel
               </span>
             </div>
             <div style={{ display: 'grid', gap: 8 }}>
@@ -213,7 +211,7 @@ export function AgricultoresPage() {
                       fontSize: 10, fontWeight: 600,
                       color: it.sync === 'pending' ? 'var(--tierra)' : 'var(--cosecha)',
                     }}>
-                      {it.sync === 'pending' ? '● en cola' : '✓ sincronizada'}
+                      En el mercado
                     </div>
                   </div>
                 </div>
@@ -234,18 +232,18 @@ export function AgricultoresPage() {
           {[
             {
               n: '01',
-              t: 'Validamos tu acceso',
-              d: 'Si eres Bonafide, buscamos tu número en el registro de Ley 12-2026. Si eres Patio, una vecina o vecino Bonafide te recomienda.',
+              t: 'Revisamos tu cuenta',
+              d: 'Si eres Bonafide, guardamos tu número. Si eres Patio, guardamos quién te recomienda. La cuenta queda pendiente hasta la revisión.',
             },
             {
               n: '02',
-              t: 'Registras desde el conuco',
-              d: 'La app guarda todo localmente. Cuando llegas a señal, sube cosechas, pedidos, y fotos al sistema de Triaje de Frescura automáticamente.',
+              t: 'Publicas desde el panel',
+              d: 'Publicas precio y cantidad desde el panel. Puedes corregirlos u ocultar una cosecha sin borrarla.',
             },
             {
               n: '03',
-              t: 'Cobras sin intermediarios',
-              d: 'ATH Móvil directo a tu cuenta cuando el QR de entrega se escanea en el punto de recogido. Sin retención, sin esperas de 30 días.',
+              t: 'Reservas sin intermediarios',
+              d: 'El comprador reserva y recoge en un punto comunitario. El cobro con ATH Móvil se conecta después.',
             },
           ].map(s => (
             <div key={s.n} className="card card-pad" style={{ padding: 20 }}>
