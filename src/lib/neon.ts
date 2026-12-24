@@ -55,6 +55,9 @@ export function authErrorMessage(error: unknown): string {
   if (/invalid email or password/i.test(message)) {
     return 'El correo o la contraseña no coinciden.';
   }
+  if (/invalid password|incorrect password|current password/i.test(message)) {
+    return 'La contraseña actual no coincide.';
+  }
   if (/user already exists|already exists/i.test(message)) {
     return 'Ya existe una cuenta con ese correo.';
   }

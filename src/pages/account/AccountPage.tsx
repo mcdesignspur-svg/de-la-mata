@@ -3,6 +3,7 @@ import { useProfile } from '../../auth/ProfileContext';
 import { BonafideDashboard } from './BonafideDashboard';
 import { PatioDashboard } from './PatioDashboard';
 import { ConsumidorDashboard } from './ConsumidorDashboard';
+import { PasswordSection } from './PasswordSection';
 
 export function AccountPage() {
   const { profile, loading, userId } = useProfile();
@@ -19,9 +20,12 @@ export function AccountPage() {
     );
   }
 
-  switch (profile.type) {
-    case 'bonafide':   return <BonafideDashboard profile={profile}/>;
-    case 'patio':      return <PatioDashboard profile={profile}/>;
-    case 'consumidor': return <ConsumidorDashboard profile={profile}/>;
-  }
+  return (
+    <>
+      {profile.type === 'bonafide' && <BonafideDashboard profile={profile}/>}
+      {profile.type === 'patio' && <PatioDashboard profile={profile}/>}
+      {profile.type === 'consumidor' && <ConsumidorDashboard profile={profile}/>}
+      <PasswordSection />
+    </>
+  );
 }

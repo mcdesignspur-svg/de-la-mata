@@ -58,6 +58,7 @@ type ProfileState = {
   loading: boolean;
   signUp: (email: string, password: string, name: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<Profile | null>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   saveProfile: (draft: ProfileDraft) => Promise<Profile>;
   refresh: () => Promise<Profile | null>;
   clear: () => Promise<void>;
@@ -87,6 +88,14 @@ type ProfileRow = {
   farm_slug: string | null;
   created_at: string;
 };
+
+function passwordChangeMessage(error: unknown): string {
+  const message = authErrorMessage(error);
+  if (/contraseña no coinciden|invalid email or password|invalid password|incorrect password/i.test(message)) {
+    return 'La contraseña actual no coincide.';
+  }
+  return message;
+}
 
 function mapProfile(row: ProfileRow): Profile {
   const base = {
@@ -193,9 +202,10 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       return null;
     }
     const { data } = await neon.auth.getSession();
-    const id = data?.user?.id ?? null;
+    const sessionEmail = data?.user?.email ?? '';
+    const id = sessionEmail ? (data?.user?.id ?? null) : null;
     setUserId(id);
-    setEmail(data?.user?.email ?? '');
+    setEmail(sessionEmail);
     const next = await loadProfile(id);
     setLoading(false);
     return next;
@@ -216,6 +226,19 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     if (error) throw new Error(authErrorMessage(error));
     return refresh();
   }, [refresh]);
+
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    try {
+      const { error } = await neon.auth.changePassword({
+        currentPassword,
+        newPassword,
+        revokeOtherSessions: true,
+      });
+      if (error) throw new Error(passwordChangeMessage(error));
+    } catch (err) {
+      throw new Error(passwordChangeMessage(err));
+    }
+  }, []);
 
   const saveProfile = useCallback(async (draft: ProfileDraft) => {
     const { data } = await neon.auth.getSession();
@@ -240,8 +263,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<ProfileState>(() => ({
-    profile, userId, loading, signUp, signIn, saveProfile, refresh, clear,
-  }), [profile, userId, loading, signUp, signIn, saveProfile, refresh, clear]);
+    profile, userId, loading, signUp, signIn, changePassword, saveProfile, refresh, clear,
+  }), [profile, userId, loading, signUp, signIn, changePassword, saveProfile, refresh, clear]);
 
   void email;
 
