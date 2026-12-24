@@ -5,7 +5,7 @@ import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { formatCajitaSaturday } from '../lib/cajita';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
   { id: 'pareja',    label: 'Pareja',    weight: '6 lb',  price: 28, serves: '2 personas · semana' },
@@ -38,6 +38,8 @@ const sample: { kind: ProduceKind; n: string; q: string }[] = [
 export function CajitaPage() {
   const { pickupPoints } = useCatalog();
   const { profile, userId } = useProfile();
+  const [params] = useSearchParams();
+  const requestedPickup = params.get('punto') ?? '';
   const [size, setSize] = useState<'pareja' | 'familia' | 'comunidad'>('familia');
   const [pickup, setPickup] = useState('');
   const [email, setEmail] = useState(profile?.email ?? '');
@@ -47,7 +49,8 @@ export function CajitaPage() {
   const [error, setError] = useState<string | null>(null);
 
   const profilePickup = profile?.type === 'consumidor' ? profile.pickupId : '';
-  const selectedPickup = pickup || profilePickup || pickupPoints[0]?.id || '';
+  const pickupFromMap = pickupPoints.some(point => point.id === requestedPickup) ? requestedPickup : '';
+  const selectedPickup = pickup || pickupFromMap || profilePickup || pickupPoints[0]?.id || '';
 
   useEffect(() => {
     if (!profile) return;

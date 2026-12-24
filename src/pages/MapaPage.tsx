@@ -161,7 +161,7 @@ export function MapaPage() {
               ))}
             </div>
 
-            <Link to="/cajita" className="btn btn-primary" style={{ width: '100%' }}>
+            <Link to={`/cajita?punto=${active.id}`} className="btn btn-primary" style={{ width: '100%' }}>
               Reservar cajita aquí {Icons.arrow(16, '#F7F1E3')}
             </Link>
           </div>
