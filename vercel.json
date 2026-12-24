@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!api/|icons/|manifest\\.webmanifest|apple-touch-icon\\.png|favicon\\.svg).*)", "destination": "/index.html" }]
 }
