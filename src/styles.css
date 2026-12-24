@@ -814,6 +814,11 @@ button { font-family: inherit; }
   display: flex;
   flex-direction: column;
 }
+.market-search::-webkit-search-cancel-button,
+.market-search::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
 .market-count {
   white-space: nowrap;
   flex-shrink: 0;
