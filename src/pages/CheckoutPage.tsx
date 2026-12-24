@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
 import { useCart } from '../cart/CartContext';
@@ -31,6 +31,10 @@ export function CheckoutPage() {
   const selectedPickup = pickup || profilePickup || pickupPoints[0]?.id || '';
   const total = subtotal + tip;
   const pickupPoint = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
+
+  useEffect(() => {
+    if (confirmedId) window.scrollTo({ top: 0 });
+  }, [confirmedId]);
 
   const reserve = async () => {
     setBusy(true);

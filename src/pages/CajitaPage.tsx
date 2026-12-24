@@ -107,6 +107,7 @@ export function CajitaPage() {
     }
     setReservation(data as CajitaReservation);
     setEditing(false);
+    window.scrollTo({ top: 0 });
   };
 
   const setReservationStatus = async (status: 'reservada' | 'pausada' | 'cancelada') => {
