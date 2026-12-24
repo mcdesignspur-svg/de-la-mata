@@ -159,7 +159,7 @@ export function MapaPage() {
             }}>
               {[
                 [active.town, 'pueblo'],
-                [active.farmCount.toString(), 'fincas'],
+                [active.open ? 'Abierto' : 'Cerrado', 'hoy'],
                 [active.type, 'tipo'],
               ].map(([v, u], i) => (
                 <div key={i} className="card card-pad" style={{ textAlign: 'center', padding: 12 }}>

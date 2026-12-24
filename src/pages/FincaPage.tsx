@@ -122,9 +122,9 @@ export function FincaPage() {
             display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8,
           }}>
             {[
-              { v: farm.cuerdas,  u: 'cuerdas' },
-              { v: farm.crops,    u: 'cultivos' },
-              { v: farm.harvests, u: 'cosechas' },
+              { v: farm.cuerdas, u: 'cuerdas' },
+              { v: products.length, u: products.length === 1 ? 'producto' : 'productos' },
+              { v: products.filter(product => product.stock > 0).length, u: 'disponibles' },
             ].map((s, i) => (
               <div key={i} className="card card-pad">
                 <div className="serif" style={{ fontSize: 28, fontWeight: 500, color: 'var(--savia)' }}>{s.v}</div>
