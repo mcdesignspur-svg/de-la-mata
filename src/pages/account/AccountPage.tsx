@@ -9,6 +9,15 @@ export function AccountPage() {
   if (loading) return <section className="container page-hero"><h1>Cargando tu cuenta…</h1></section>;
   if (!userId) return <Navigate to="/entrar" replace/>;
   if (!profile) return <Navigate to="/onboarding" replace/>;
+  if (profile.status === 'rejected') {
+    return (
+      <section className="container page-hero">
+        <div className="eyebrow">Cuenta</div>
+        <h1>Esta cuenta no fue aprobada.</h1>
+        <p className="lede">Si crees que es un error, escribe a hola@delamata.pr.</p>
+      </section>
+    );
+  }
 
   switch (profile.type) {
     case 'bonafide':   return <BonafideDashboard profile={profile}/>;

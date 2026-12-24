@@ -11,7 +11,7 @@ import { neon } from '../lib/neon';
 
 export function CheckoutPage() {
   const { lines, setQty, remove, subtotal, clear } = useCart();
-  const { getProductById, getFarmBySlug, pickupPoints } = useCatalog();
+  const { getProductById, getFarmBySlug, pickupPoints, reload } = useCatalog();
   const { profile, userId } = useProfile();
   const [pickup, setPickup] = useState('');
   const [tip, setTip] = useState(0);
@@ -44,6 +44,7 @@ export function CheckoutPage() {
       return;
     }
     clear();
+    await reload();
     setConfirmedId(typeof data === 'string' ? data : String(data));
   };
 

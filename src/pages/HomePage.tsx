@@ -21,13 +21,15 @@ export function HomePage() {
     if (filter !== 'all') list = list.filter(p => p.kind === filter);
     const q = query.trim().toLowerCase();
     if (q) {
-      list = list.filter(p =>
-        p.name.toLowerCase().includes(q) ||
-        p.farmSlug.toLowerCase().includes(q)
-      );
+      list = list.filter(p => {
+        const farm = farms.find(f => f.slug === p.farmSlug);
+        return p.name.toLowerCase().includes(q)
+          || (farm?.name.toLowerCase().includes(q) ?? false)
+          || (farm?.farmer.toLowerCase().includes(q) ?? false);
+      });
     }
     return list;
-  }, [filter, query, products]);
+  }, [filter, query, products, farms]);
 
   return (
     <CatalogStatus>

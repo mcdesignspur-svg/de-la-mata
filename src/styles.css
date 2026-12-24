@@ -95,6 +95,56 @@ button { font-family: inherit; }
   flex: 1;
   background: var(--hueso);
 }
+.cart-notice {
+  background: #FAEBC2;
+  color: #5a4a2a;
+  border-bottom: 1px solid rgba(184, 98, 58, 0.18);
+}
+.cart-notice-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.cart-notice p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.cart-notice button {
+  flex-shrink: 0;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--savia);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.order-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.order-step {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 100px;
+  background: var(--crema);
+  color: var(--muted);
+}
+.order-step.is-done {
+  background: rgba(76, 157, 47, 0.16);
+  color: var(--savia);
+}
+.order-step.is-current {
+  background: var(--savia);
+  color: var(--hueso);
+}
 
 /* ─────────────────────────────────────────────────────
    Header

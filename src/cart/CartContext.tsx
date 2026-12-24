@@ -17,6 +17,8 @@ type CartState = {
   clear: () => void;
   itemCount: number;
   subtotal: number;
+  notice: string | null;
+  dismissNotice: () => void;
 };
 
 const CartCtx = createContext<CartState | null>(null);
@@ -38,8 +40,9 @@ function readInitial(): CartLine[] {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { getProductById } = useCatalog();
+  const { getProductById, products, loading, error } = useCatalog();
   const [lines, setLines] = useState<CartLine[]>(readInitial);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -77,6 +80,32 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [getProductById]);
 
   const clear = useCallback(() => setLines([]), []);
+  const dismissNotice = useCallback(() => setNotice(null), []);
+
+  useEffect(() => {
+    if (loading || error || products.length === 0) return;
+    setLines(prev => {
+      let changed = false;
+      const next: CartLine[] = [];
+      for (const line of prev) {
+        const product = getProductById(line.productId);
+        if (!product || product.stock <= 0) {
+          changed = true;
+          continue;
+        }
+        if (line.qty > product.stock) {
+          changed = true;
+          next.push({ ...line, qty: product.stock });
+          continue;
+        }
+        next.push(line);
+      }
+      if (changed) {
+        setNotice('Actualizamos tu carrito porque cambió la cosecha disponible.');
+      }
+      return changed ? next : prev;
+    });
+  }, [loading, error, products, getProductById]);
 
   const { itemCount, subtotal } = useMemo(() => {
     let count = 0;
@@ -89,7 +118,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return { itemCount: count, subtotal: total };
   }, [lines, getProductById]);
 
-  const value: CartState = { lines, add, remove, setQty, clear, itemCount, subtotal };
+  const value: CartState = { lines, add, remove, setQty, clear, itemCount, subtotal, notice, dismissNotice };
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>;
 }
 

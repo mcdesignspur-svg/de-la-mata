@@ -6,6 +6,7 @@ import { useCart } from '../../cart/CartContext';
 import { effectivePrice } from '../../data/products';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { neon } from '../../lib/neon';
+import { labelOrderStatus, orderSteps } from '../../lib/orderStatus';
 
 type OrderRow = {
   id: string;
@@ -30,7 +31,7 @@ type CajitaRow = {
 
 export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile }) {
   const { lines, subtotal, itemCount } = useCart();
-  const { getPickupById, getProductById, getFarmBySlug, farms } = useCatalog();
+  const { getPickupById, getProductById, getFarmBySlug, farms, reload } = useCatalog();
   const pickup = getPickupById(profile.pickupId);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [items, setItems] = useState<OrderItemRow[]>([]);
@@ -77,7 +78,10 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     setError(null);
     const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: id, p_status: 'cancelado' });
     if (rpcError) setError(rpcError.message);
-    else await load();
+    else {
+      await load();
+      await reload();
+    }
   };
 
   const cartProducts = lines
@@ -175,10 +179,25 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                   <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
                     {order.id.slice(0, 8)} · {new Date(order.created_at).toLocaleDateString('es-PR', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </div>
-                  <div style={{ marginTop: 4 }}>${Number(order.total).toFixed(2)} · {order.status}</div>
+                  <div style={{ marginTop: 4 }}>${Number(order.total).toFixed(2)} · {labelOrderStatus(order.status)}</div>
                   <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
                     Pago pendiente · {orderPickup?.name ?? order.pickup_id}
+                    {orderPickup ? ` · ${orderPickup.schedule}` : ''}
                   </div>
+                  {order.status !== 'cancelado' && (
+                    <div className="order-steps" aria-label="Estado del pedido">
+                      {orderSteps.map(step => {
+                        const currentIndex = orderSteps.indexOf(order.status as typeof orderSteps[number]);
+                        const stepIndex = orderSteps.indexOf(step);
+                        const state = stepIndex < currentIndex ? 'is-done' : stepIndex === currentIndex ? 'is-current' : '';
+                        return (
+                          <span key={step} className={`order-step ${state}`.trim()}>
+                            {labelOrderStatus(step)}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
                   {orderItems.length > 0 && (
                     <div style={{ fontSize: 13, marginTop: 8 }}>
                       {orderItems.map(item => `${item.name} × ${item.qty}`).join(' · ')}
