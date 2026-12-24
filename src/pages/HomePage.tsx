@@ -7,6 +7,7 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import type { ProduceKind } from '../components/primitives';
+import { formatTodayPR } from '../lib/returnTo';
 
 export function HomePage() {
   const [filter, setFilter] = useState<ProduceKind | 'all'>('all');
@@ -35,7 +36,7 @@ export function HomePage() {
     <CatalogStatus>
     <>
       <section className="container page-hero">
-        <div className="eyebrow">Cosecha · 20 abril</div>
+        <div className="eyebrow">Cosecha · {formatTodayPR()}</div>
         <h1>{greeting}<br/>Hoy hay {farms.length} finca{farms.length === 1 ? '' : 's'} en el mercado.</h1>
         <p className="lede">
           Producto puertorriqueño cortado esta semana, directo del agricultor.
@@ -176,7 +177,7 @@ export function HomePage() {
 
       <section className="container" style={{ marginBottom: 80 }}>
         <div style={{ marginBottom: 16 }}>
-          <div className="eyebrow">Fincas Bonafide</div>
+          <div className="eyebrow">Fincas en el mercado</div>
           <h2 className="section-title">Conoce a quién te alimenta</h2>
         </div>
         <div style={{
@@ -245,15 +246,14 @@ function TriajeExplainer() {
   return (
     <section style={{ background: '#fff', padding: '48px 0', borderTop: '1px solid var(--line-soft)', borderBottom: '1px solid var(--line-soft)', marginBottom: 56 }}>
       <div className="container">
-        <div className="eyebrow">Sistema · Triaje de Frescura</div>
+        <div className="eyebrow">Grado de frescura</div>
         <h2 className="section-title" style={{ marginTop: 6, marginBottom: 12 }}>
-          Cada cosecha pasa por una IA antes de llegar a la mesa.
+          El agricultor marca el grado al publicar la cosecha.
         </h2>
         <p style={{ fontSize: 'clamp(15px, 1.4vw, 17px)', lineHeight: 1.6, color: 'var(--ink-soft)', maxWidth: '60ch', margin: '0 0 32px' }}>
-          El agricultor saca una foto al recoger. Nuestro sistema de visión computarizada
-          analiza pixeles para detectar madurez, marcas y daños. Con eso asigna un grado
-          de frescura (A, B o C) y ajusta el precio automáticamente — premium para lo
-          recién cortado, descuento para lo que conviene consumir hoy.
+          Grado A es recién cortado. Grado B se consume esta semana.
+          Consumo inmediato baja de precio para que ese producto no se pierda.
+          Todavía no hay foto ni revisión automática.
         </p>
         <div style={{
           display: 'grid', gap: 16,
@@ -292,7 +292,7 @@ function MissionSection() {
     { value: '85%', label: 'de los alimentos importados', detail: 'Una isla agrícola comprando comida de afuera.' },
     { value: '$1.4M', label: 'recuperables al año', detail: 'Si cada hogar consume $1 diario en producto local.' },
     { value: '7,300', label: 'empleos rurales potenciales', detail: 'Cada $1 que vuelve al campo emplea a alguien.' },
-    { value: '47%', label: 'de hogares rurales sin banda', detail: 'Por eso el sistema funciona offline-first.' },
+    { value: '47%', label: 'de hogares rurales sin banda', detail: 'Esta versión del mercado y las reservas necesita internet.' },
   ];
 
   return (

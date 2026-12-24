@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
 import { useCart } from '../cart/CartContext';
@@ -8,6 +8,7 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
+import { loginHref } from '../lib/returnTo';
 
 export function CheckoutPage() {
   const { lines, setQty, remove, subtotal, clear } = useCart();
@@ -30,6 +31,10 @@ export function CheckoutPage() {
   const selectedPickup = pickup || profilePickup || pickupPoints[0]?.id || '';
   const total = subtotal + tip;
   const pickupPoint = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
+
+  useEffect(() => {
+    if (confirmedId) window.scrollTo({ top: 0 });
+  }, [confirmedId]);
 
   const reserve = async () => {
     setBusy(true);
@@ -164,7 +169,7 @@ export function CheckoutPage() {
                   >
                     {pickupPoints.map(p => (
                       <option key={p.id} value={p.id}>
-                        {p.name} · {p.town} · {p.schedule}
+                        {p.name}
                       </option>
                     ))}
                   </select>
@@ -174,7 +179,7 @@ export function CheckoutPage() {
                     marginTop: 14, padding: 12, borderRadius: 12, background: 'var(--crema)',
                     fontSize: 13, color: 'var(--ink-soft)',
                   }}>
-                    {pickupPoint.street} · {pickupPoint.distanceMi} mi · Recogido gratis
+                    {pickupPoint.town} · {pickupPoint.street} · {pickupPoint.schedule} · Recogido gratis
                   </div>
                 )}
               </div>
@@ -227,7 +232,7 @@ export function CheckoutPage() {
               {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
 
               {!userId ? (
-                <Link to="/entrar" className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '18px 20px', fontSize: 16 }}>
+                <Link to={loginHref('/checkout')} className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '18px 20px', fontSize: 16 }}>
                   Entra para reservar
                 </Link>
               ) : profile?.type !== 'consumidor' ? (

@@ -5,6 +5,7 @@ import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { formatCajitaSaturday } from '../lib/cajita';
+import { loginHref } from '../lib/returnTo';
 import { Link, useSearchParams } from 'react-router-dom';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
@@ -106,6 +107,7 @@ export function CajitaPage() {
     }
     setReservation(data as CajitaReservation);
     setEditing(false);
+    window.scrollTo({ top: 0 });
   };
 
   const setReservationStatus = async (status: 'reservada' | 'pausada' | 'cancelada') => {
@@ -165,8 +167,7 @@ export function CajitaPage() {
           ))}
         </div>
         <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 16 }}>
-          La composición varía según cosecha — todas las semanas avisamos qué viene
-          con tres días de anticipación.
+          La lista de arriba es un ejemplo. El contenido cambia con la cosecha, y todavía no avisamos qué trae cada semana.
         </p>
       </section>
 
@@ -273,7 +274,7 @@ export function CajitaPage() {
                 </div>
               </div>
             ) : (
-              <form onSubmit={e => void onSubmit(e)} className="card card-pad" style={{ padding: 24, display: 'grid', gap: 16 }}>
+              <form onSubmit={e => void onSubmit(e)} className="card card-pad" style={{ padding: 16, display: 'grid', gap: 16 }}>
                 <div className="field">
                   <label className="field-label" htmlFor="cajita-name">Tu nombre</label>
                   <input
@@ -312,10 +313,19 @@ export function CajitaPage() {
                   >
                     {pickupPoints.map(p => (
                       <option key={p.id} value={p.id}>
-                        {p.name} · {p.town} · {p.schedule}
+                        {p.name}
                       </option>
                     ))}
                   </select>
+                  {pickupPoints.find(p => p.id === selectedPickup) && (
+                    <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>
+                      {pickupPoints.find(p => p.id === selectedPickup)?.town}
+                      {' · '}
+                      {pickupPoints.find(p => p.id === selectedPickup)?.street}
+                      {' · '}
+                      {pickupPoints.find(p => p.id === selectedPickup)?.schedule}
+                    </div>
+                  )}
                 </div>
 
                 <div className="split-row" style={{
@@ -338,7 +348,7 @@ export function CajitaPage() {
 
                 {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
                 {!userId ? (
-                  <Link to="/entrar" className="btn btn-primary" style={{ width: '100%' }}>Entra para reservar</Link>
+                  <Link to={loginHref(pickupFromMap ? `/cajita?punto=${pickupFromMap}` : '/cajita')} className="btn btn-primary" style={{ width: '100%' }}>Entra para reservar</Link>
                 ) : (
                   <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
                     {reservation ? 'Guardar cambios' : 'Reservar mi cajita'} {Icons.arrow(16, '#F7F1E3')}

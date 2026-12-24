@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { OnboardingShell } from './OnboardingShell';
 import { ConfirmationCard } from './BonafideOnboarding';
 import { Icons, ProduceGlyph, type ProduceKind } from '../../components/primitives';
@@ -7,6 +7,7 @@ import { categories } from '../../data/products';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { useProfile } from '../../auth/ProfileContext';
 import { authErrorMessage } from '../../lib/neon';
+import { safeReturnTo } from '../../lib/returnTo';
 
 const TOTAL_STEPS = 4;
 
@@ -33,6 +34,8 @@ export function ConsumidorOnboarding() {
   });
   const { signUp, saveProfile } = useProfile();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const returnTo = safeReturnTo(params.get('siguiente'));
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -79,7 +82,7 @@ export function ConsumidorOnboarding() {
         pickupId: draft.pickupId || pickupPoints[0]?.id || '',
         cajitaInterested: draft.cajitaInterested,
       });
-      navigate(draft.cajitaInterested ? '/cajita' : '/mercado', { replace: true });
+      navigate(returnTo ?? (draft.cajitaInterested ? '/cajita' : '/mercado'), { replace: true });
     } catch (err) {
       setError(authErrorMessage(err));
     }
@@ -103,7 +106,7 @@ export function ConsumidorOnboarding() {
         step === 1 ? 'Solo nombre, correo y contraseña. Las reservas quedan en tu cuenta. Todavía no se envía un correo.'
         : step === 2 ? 'Esto nos ayuda a recomendar la cantidad correcta de cajita y mostrarte fincas cerca.'
         : step === 3 ? 'Escoge tu punto de recogido y decide si te suscribes a la Cajita Local desde el principio.'
-        : <>Listo. Si quieres, te llevamos directo a {draft.cajitaInterested ? <strong>tu primera Cajita Local</strong> : <strong>el mercado</strong>}.</>
+        : <>Listo. Si quieres, te llevamos directo a {returnTo === '/checkout' ? <strong>tu reserva</strong> : returnTo?.startsWith('/cajita') || draft.cajitaInterested ? <strong>tu primera Cajita Local</strong> : <strong>el mercado</strong>}.</>
       }
       footer={
         step < TOTAL_STEPS ? (
@@ -123,7 +126,7 @@ export function ConsumidorOnboarding() {
           </>
         ) : (
           <button type="button" className="btn btn-primary" onClick={() => void finish()} style={{ width: '100%' }}>
-            {draft.cajitaInterested ? 'Reservar mi primera cajita' : 'Ir al mercado'}
+            {returnTo === '/checkout' ? 'Volver a la reserva' : returnTo?.startsWith('/cajita') || draft.cajitaInterested ? 'Reservar mi primera cajita' : 'Ir al mercado'}
           </button>
         )
       }
@@ -203,10 +206,19 @@ export function ConsumidorOnboarding() {
               value={draft.pickupId} onChange={e => update({ pickupId: e.target.value })}>
               {pickupPoints.map(p => (
                 <option key={p.id} value={p.id}>
-                  {p.name} · {p.town} · {p.schedule}
+                  {p.name}
                 </option>
               ))}
             </select>
+            {pickupPoints.find(p => p.id === draft.pickupId) && (
+              <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>
+                {pickupPoints.find(p => p.id === draft.pickupId)?.town}
+                {' · '}
+                {pickupPoints.find(p => p.id === draft.pickupId)?.street}
+                {' · '}
+                {pickupPoints.find(p => p.id === draft.pickupId)?.schedule}
+              </div>
+            )}
           </div>
 
           <div className="field">

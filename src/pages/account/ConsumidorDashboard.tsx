@@ -256,9 +256,18 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                 <label className="field-label" htmlFor="cuenta-pickup">Punto de recogido</label>
                 <select id="cuenta-pickup" className="field-select" value={pickupId} onChange={e => setPickupId(e.target.value)} required>
                   {pickupPoints.map(point => (
-                    <option key={point.id} value={point.id}>{point.name} · {point.town}</option>
+                    <option key={point.id} value={point.id}>{point.name}</option>
                   ))}
                 </select>
+                {pickupPoints.find(point => point.id === pickupId) && (
+                  <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>
+                    {pickupPoints.find(point => point.id === pickupId)?.town}
+                    {' · '}
+                    {pickupPoints.find(point => point.id === pickupId)?.street}
+                    {' · '}
+                    {pickupPoints.find(point => point.id === pickupId)?.schedule}
+                  </div>
+                )}
               </div>
               {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

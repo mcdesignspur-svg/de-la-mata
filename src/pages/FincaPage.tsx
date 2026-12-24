@@ -59,10 +59,6 @@ export function FincaPage() {
               }}>{farm.name}</h1>
               <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', fontSize: 14, color: 'var(--ink-soft)' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  {Icons.star(14, '#E8A33D')} {farm.rating} · {farm.reviews} reseñas
-                </span>
-                <span style={{ color: 'var(--muted)' }}>·</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                   {Icons.pin(14, '#6b7a6b')} {farm.distanceMi} mi
                 </span>
                 {farm.organic && <>
