@@ -11,7 +11,7 @@ import { neon } from '../lib/neon';
 
 export function CheckoutPage() {
   const { lines, setQty, remove, subtotal, clear } = useCart();
-  const { getProductById, getFarmBySlug, pickupPoints } = useCatalog();
+  const { getProductById, getFarmBySlug, pickupPoints, reload } = useCatalog();
   const { profile, userId } = useProfile();
   const [pickup, setPickup] = useState('');
   const [tip, setTip] = useState(0);
@@ -44,6 +44,7 @@ export function CheckoutPage() {
       return;
     }
     clear();
+    await reload();
     setConfirmedId(typeof data === 'string' ? data : String(data));
   };
 
@@ -92,7 +93,7 @@ export function CheckoutPage() {
                   const farm = getFarmBySlug(product.farmSlug);
                   return (
                     <div key={line.productId} style={{
-                      padding: 16, display: 'flex', alignItems: 'center', gap: 16,
+                      padding: 16, display: 'flex', alignItems: 'flex-start', gap: 12,
                       borderBottom: i < arr.length - 1 ? '1px solid var(--line-soft)' : 'none',
                     }}>
                       <ProduceGlyph kind={product.kind} size={56}/>
@@ -110,7 +111,14 @@ export function CheckoutPage() {
                             {Icons.minus(16, '#225A40')}
                           </button>
                           <span className="qty-value">{line.qty}</span>
-                          <button type="button" className="qty-btn" onClick={() => setQty(line.productId, line.qty + 1)} aria-label="Aumentar cantidad">
+                          <button
+                            type="button"
+                            className="qty-btn"
+                            onClick={() => setQty(line.productId, line.qty + 1)}
+                            aria-label="Aumentar cantidad"
+                            disabled={product.stock != null && line.qty >= product.stock}
+                            style={{ opacity: product.stock != null && line.qty >= product.stock ? 0.45 : 1 }}
+                          >
                             {Icons.plus(16, '#225A40')}
                           </button>
                           <button
@@ -119,7 +127,8 @@ export function CheckoutPage() {
                             style={{
                               marginLeft: 4, fontSize: 13,
                               color: 'var(--tierra)', background: 'transparent',
-                              border: 'none', cursor: 'pointer', padding: '4px 0',
+                              border: 'none', cursor: 'pointer', padding: '10px 4px',
+                              minHeight: 44,
                               textDecoration: 'underline',
                             }}
                           >

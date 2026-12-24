@@ -150,7 +150,7 @@ export function AgricultoresPage() {
 
         <div style={{
           display: 'grid', gap: 12,
-          gridTemplateColumns: 'repeat(3, 1fr)',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
           marginBottom: 24,
         }}>
           {[

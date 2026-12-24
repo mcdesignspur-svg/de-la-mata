@@ -1,5 +1,5 @@
 import {
-  createContext, useCallback, useContext, useEffect, useMemo, useState,
+  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type ReactNode,
 } from 'react';
 import type { Farm } from '../data/farms';
@@ -31,6 +31,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const [pickupPoints, setPickupPoints] = useState<PickupPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const loadedOnce = useRef(false);
 
   const reload = useCallback(async () => {
     if (!neonConfigured) {
@@ -38,7 +39,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!loadedOnce.current) setLoading(true);
     const [farmRes, productRes, pickupRes] = await Promise.all([
       neon.from('farms').select('*').eq('published', true).order('name'),
       neon.from('products').select('*').eq('active', true).order('name'),
@@ -54,6 +55,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     setProducts((productRes.data ?? []).map(mapProduct));
     setPickupPoints((pickupRes.data ?? []).map(mapPickup));
     setError(null);
+    loadedOnce.current = true;
     setLoading(false);
   }, []);
 

@@ -17,6 +17,8 @@ type CartState = {
   clear: () => void;
   itemCount: number;
   subtotal: number;
+  notice: string | null;
+  dismissNotice: () => void;
 };
 
 const CartCtx = createContext<CartState | null>(null);
@@ -38,8 +40,9 @@ function readInitial(): CartLine[] {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { getProductById } = useCatalog();
+  const { getProductById, products, loading, error } = useCatalog();
   const [lines, setLines] = useState<CartLine[]>(readInitial);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -50,27 +53,59 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [lines]);
 
   const add = useCallback((productId: string, qty: number = 1) => {
+    const stock = getProductById(productId)?.stock;
     setLines(prev => {
       const existing = prev.find(l => l.productId === productId);
+      const nextQty = (existing?.qty ?? 0) + qty;
+      const capped = stock == null ? nextQty : Math.min(nextQty, stock);
+      if (capped <= 0) return prev;
       if (existing) {
-        return prev.map(l => l.productId === productId ? { ...l, qty: l.qty + qty } : l);
+        return prev.map(l => l.productId === productId ? { ...l, qty: capped } : l);
       }
-      return [...prev, { productId, qty }];
+      return [...prev, { productId, qty: capped }];
     });
-  }, []);
+  }, [getProductById]);
 
   const remove = useCallback((productId: string) => {
     setLines(prev => prev.filter(l => l.productId !== productId));
   }, []);
 
   const setQty = useCallback((productId: string, qty: number) => {
+    const stock = getProductById(productId)?.stock;
     setLines(prev => {
       if (qty <= 0) return prev.filter(l => l.productId !== productId);
-      return prev.map(l => l.productId === productId ? { ...l, qty } : l);
+      const capped = stock == null ? qty : Math.min(qty, stock);
+      return prev.map(l => l.productId === productId ? { ...l, qty: capped } : l);
     });
-  }, []);
+  }, [getProductById]);
 
   const clear = useCallback(() => setLines([]), []);
+  const dismissNotice = useCallback(() => setNotice(null), []);
+
+  useEffect(() => {
+    if (loading || error || products.length === 0) return;
+    setLines(prev => {
+      let changed = false;
+      const next: CartLine[] = [];
+      for (const line of prev) {
+        const product = getProductById(line.productId);
+        if (!product || product.stock <= 0) {
+          changed = true;
+          continue;
+        }
+        if (line.qty > product.stock) {
+          changed = true;
+          next.push({ ...line, qty: product.stock });
+          continue;
+        }
+        next.push(line);
+      }
+      if (changed) {
+        setNotice('Actualizamos tu carrito porque cambió la cosecha disponible.');
+      }
+      return changed ? next : prev;
+    });
+  }, [loading, error, products, getProductById]);
 
   const { itemCount, subtotal } = useMemo(() => {
     let count = 0;
@@ -83,7 +118,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return { itemCount: count, subtotal: total };
   }, [lines, getProductById]);
 
-  const value: CartState = { lines, add, remove, setQty, clear, itemCount, subtotal };
+  const value: CartState = { lines, add, remove, setQty, clear, itemCount, subtotal, notice, dismissNotice };
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>;
 }
 

@@ -21,13 +21,15 @@ export function HomePage() {
     if (filter !== 'all') list = list.filter(p => p.kind === filter);
     const q = query.trim().toLowerCase();
     if (q) {
-      list = list.filter(p =>
-        p.name.toLowerCase().includes(q) ||
-        p.farmSlug.toLowerCase().includes(q)
-      );
+      list = list.filter(p => {
+        const farm = farms.find(f => f.slug === p.farmSlug);
+        return p.name.toLowerCase().includes(q)
+          || (farm?.name.toLowerCase().includes(q) ?? false)
+          || (farm?.farmer.toLowerCase().includes(q) ?? false);
+      });
     }
     return list;
-  }, [filter, query, products]);
+  }, [filter, query, products, farms]);
 
   return (
     <CatalogStatus>
@@ -72,7 +74,7 @@ export function HomePage() {
             value={query}
             onChange={e => setQuery(e.target.value)}
             style={{
-              flex: 1, border: 'none', outline: 'none',
+              flex: 1, minWidth: 0, border: 'none', outline: 'none',
               fontFamily: 'inherit', fontSize: 16, background: 'transparent',
               color: 'var(--ink)',
             }}
@@ -126,12 +128,12 @@ export function HomePage() {
       </section>
 
       <section className="container" style={{ marginBottom: 56 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
           <div>
             <div className="eyebrow">Fresco hoy</div>
             <h2 className="section-title">Lo que está cortando el campo</h2>
           </div>
-          <span className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>
+          <span className="mono market-count" style={{ fontSize: 12, color: 'var(--muted)' }}>
             {filtered.length} producto{filtered.length === 1 ? '' : 's'}
           </span>
         </div>

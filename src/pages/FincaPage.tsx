@@ -38,7 +38,7 @@ export function FincaPage() {
         padding: '32px 0 0',
       }}>
         <div className="container">
-          <Link to="/mercado" style={{ fontSize: 13, color: 'var(--savia)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <Link to="/mercado" style={{ fontSize: 13, color: 'var(--savia)', display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44 }}>
             <svg width="14" height="14" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2.5" fill="none" strokeLinecap="round"/></svg>
             Volver al mercado
           </Link>
@@ -127,7 +127,7 @@ export function FincaPage() {
           </div>
 
           <div style={{
-            display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12,
+            display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8,
           }}>
             {[
               { v: farm.cuerdas,  u: 'cuerdas' },
