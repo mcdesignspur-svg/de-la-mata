@@ -64,6 +64,9 @@ export function LoginPage() {
           {busy ? 'Entrando…' : 'Entrar'}
         </button>
         <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
+          <Link to="/recuperar">Olvidé mi contraseña</Link>
+        </p>
+        <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
           ¿No tienes cuenta? <Link to="/onboarding">Crear una</Link>
         </p>
       </form>

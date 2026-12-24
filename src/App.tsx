@@ -18,6 +18,8 @@ import { PatioOnboarding } from './pages/onboarding/PatioOnboarding';
 import { ConsumidorOnboarding } from './pages/onboarding/ConsumidorOnboarding';
 import { AccountPage } from './pages/account/AccountPage';
 import { LoginPage } from './pages/LoginPage';
+import { RecuperarPage } from './pages/RecuperarPage';
+import { NuevaContrasenaPage } from './pages/NuevaContrasenaPage';
 import { AdminPage } from './pages/AdminPage';
 
 export function App() {
@@ -31,6 +33,8 @@ export function App() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/deck" element={<DeckPage />} />
               <Route path="/entrar" element={<LoginPage />} />
+              <Route path="/recuperar" element={<RecuperarPage />} />
+              <Route path="/nueva-contrasena" element={<NuevaContrasenaPage />} />
               <Route path="/onboarding" element={<OnboardingChooser />} />
               <Route path="/onboarding/bonafide" element={<BonafideOnboarding />} />
               <Route path="/onboarding/patio" element={<PatioOnboarding />} />
