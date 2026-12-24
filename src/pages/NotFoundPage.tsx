@@ -8,7 +8,7 @@ export function NotFoundPage() {
       <p className="lede">
         Tal vez el enlace cambió, o nunca existió. Vuelve al mercado y empezamos de nuevo.
       </p>
-      <Link to="/" className="btn btn-primary" style={{ marginTop: 24 }}>
+      <Link to="/mercado" className="btn btn-primary" style={{ marginTop: 24 }}>
         Volver al mercado
       </Link>
     </section>

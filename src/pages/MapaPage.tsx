@@ -158,7 +158,7 @@ export function MapaPage() {
               display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 20,
             }}>
               {[
-                [active.distanceMi.toString(), 'mi'],
+                [active.town, 'pueblo'],
                 [active.farmCount.toString(), 'fincas'],
                 [active.type, 'tipo'],
               ].map(([v, u], i) => (
@@ -200,7 +200,7 @@ export function MapaPage() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 15, fontWeight: 600 }}>{p.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                  {p.town} · {p.distanceMi} mi · {p.schedule}
+                  {p.town} · {p.schedule}
                 </div>
               </div>
               {p.open && <span className="badge badge-organic" style={{ flexShrink: 0 }}>Abierto</span>}

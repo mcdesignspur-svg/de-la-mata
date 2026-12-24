@@ -30,3 +30,14 @@ export function formatTodayPR(from = new Date()): string {
     timeZone: 'America/Puerto_Rico',
   });
 }
+
+export function greetingForNow(from = new Date()): string {
+  const hour = Number(new Intl.DateTimeFormat('en-US', {
+    hour: 'numeric',
+    hourCycle: 'h23',
+    timeZone: 'America/Puerto_Rico',
+  }).format(from));
+  if (hour < 12) return 'Buenos días';
+  if (hour < 19) return 'Buenas tardes';
+  return 'Buenas noches';
+}

@@ -57,21 +57,17 @@ export function FincaPage() {
                 color: 'var(--ink)',
                 letterSpacing: '-0.02em',
               }}>{farm.name}</h1>
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', fontSize: 14, color: 'var(--ink-soft)' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  {Icons.pin(14, '#6b7a6b')} {farm.distanceMi} mi
-                </span>
-                {farm.organic && <>
-                  <span style={{ color: 'var(--muted)' }}>·</span>
+              {farm.organic && (
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', fontSize: 14, color: 'var(--ink-soft)', marginTop: 8 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     {Icons.leaf(14, '#4C9D2F')} Orgánico
                   </span>
-                </>}
-              </div>
+                </div>
+              )}
               <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
                 {farm.tier === 'bonafide'
                   ? <span className="badge badge-bonafide">{Icons.check(11, '#E8A33D')} Bonafide · Ley 12-2026</span>
-                  : <span className="badge" style={{ background: '#FAEBC2', color: '#5a4a2a' }}>Cosecha de Patio · validada por la comunidad</span>
+                  : <span className="badge" style={{ background: '#FAEBC2', color: '#5a4a2a' }}>Cosecha de Patio</span>
                 }
                 <span className="badge badge-soft">Cultivando desde {farm.since}</span>
                 {farm.generation > 0 && <span className="badge badge-soft">{farm.generation}ª generación</span>}
@@ -157,23 +153,27 @@ export function FincaPage() {
 
       {/* in harvest strip */}
       <section className="container" style={{ marginTop: 32 }}>
-        <div className="eyebrow" style={{ marginBottom: 12 }}>En cosecha ahora</div>
-        <div className="noscroll" style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4 }}>
-          {farm.inHarvest.map((it, i) => (
-            <div key={i} className="card" style={{ flexShrink: 0, width: 120, padding: 12 }}>
-              <ProduceGlyph kind={it.kind} size={64}/>
-              <div style={{ fontSize: 13, fontWeight: 600, marginTop: 8 }}>{it.name}</div>
-              <div style={{
-                fontSize: 11,
-                fontWeight: 500,
-                color: it.status === 'listo' ? 'var(--cosecha)' : 'var(--muted)',
-                marginTop: 2,
-              }}>
-                {it.status === 'listo' ? '● ' : '○ '}{it.status}
+        <div className="eyebrow" style={{ marginBottom: 12 }}>En el mercado ahora</div>
+        {products.length === 0 ? (
+          <p style={{ margin: 0, color: 'var(--muted)' }}>Esta finca aún no tiene producto publicado.</p>
+        ) : (
+          <div className="noscroll" style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4 }}>
+            {products.map(product => (
+              <div key={product.id} className="card" style={{ flexShrink: 0, width: 120, padding: 12 }}>
+                <ProduceGlyph kind={product.kind} size={64}/>
+                <div style={{ fontSize: 13, fontWeight: 600, marginTop: 8 }}>{product.name}</div>
+                <div style={{
+                  fontSize: 11,
+                  fontWeight: 500,
+                  color: product.stock > 0 ? 'var(--cosecha)' : 'var(--tierra)',
+                  marginTop: 2,
+                }}>
+                  {product.stock > 0 ? `${product.stock} ${product.unit}` : 'Agotado'}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* products from this farm */}
