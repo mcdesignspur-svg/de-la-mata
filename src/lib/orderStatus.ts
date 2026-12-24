@@ -12,3 +12,12 @@ export function labelOrderStatus(status: string): string {
 }
 
 export const orderSteps: OrderStatus[] = ['reservado', 'empacado', 'recogido'];
+
+export function formatOrderDate(value: string, withYear = false): string {
+  return new Date(value).toLocaleDateString('es-PR', {
+    day: 'numeric',
+    month: 'short',
+    ...(withYear ? { year: 'numeric' as const } : {}),
+    timeZone: 'America/Puerto_Rico',
+  });
+}

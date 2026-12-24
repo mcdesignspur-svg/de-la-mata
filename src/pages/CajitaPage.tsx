@@ -116,6 +116,7 @@ export function CajitaPage() {
 
   const setReservationStatus = async (status: 'reservada' | 'pausada' | 'cancelada') => {
     if (!reservation || reservation.id === 'nueva') return;
+    if (status === 'cancelada' && !window.confirm('¿Cancelar la cajita? Puedes reservarla otra vez después.')) return;
     setError(null);
     const { error: updateError } = await neon
       .from('cajita_reservations')
