@@ -369,7 +369,10 @@ begin
       join public.orders o on o.id = oi.order_id
       where oi.farm_slug = v_farm.slug
         and o.status <> 'cancelado'
-        and o.created_at >= date_trunc('month', now());
+        and o.created_at >= (
+          date_trunc('month', timezone('America/Puerto_Rico', now()))
+          at time zone 'America/Puerto_Rico'
+        );
       if v_month_sold + v_line > 500 then
         raise exception 'El patio de % llegó al tope de $500 este mes.', v_farm.name;
       end if;

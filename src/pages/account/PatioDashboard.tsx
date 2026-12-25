@@ -5,6 +5,7 @@ import { ProducerListings } from '../../components/ProducerListings';
 import { SellerOrders } from '../../components/SellerOrders';
 import { FarmerProfileEditor } from './FarmerProfileEditor';
 import { neon } from '../../lib/neon';
+import { formatMonthPR, puertoRicoMonthStart } from '../../lib/returnTo';
 
 const MONTHLY_CAP = 500;
 
@@ -33,15 +34,12 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
         if (!cancelled) setSold(0);
         return;
       }
-      const monthStart = new Date();
-      monthStart.setUTCDate(1);
-      monthStart.setUTCHours(0, 0, 0, 0);
       const { data: orders, error: orderError } = await neon
         .from('orders')
         .select('id, status, created_at')
         .in('id', ids)
         .neq('status', 'cancelado')
-        .gte('created_at', monthStart.toISOString());
+        .gte('created_at', puertoRicoMonthStart().toISOString());
       if (orderError) {
         if (!cancelled) setError(orderError.message);
         return;
@@ -62,6 +60,7 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
   const used = sold ?? 0;
   const remaining = Math.max(0, MONTHLY_CAP - used);
   const pct = Math.min(100, Math.round((used / MONTHLY_CAP) * 100));
+  const monthName = formatMonthPR();
 
   return (
     <>
@@ -92,8 +91,8 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
           {error && <p style={{ color: 'var(--tierra)', margin: '8px 0 0' }}>{error}</p>}
           <p style={{ margin: '8px 0 0', fontSize: 14, color: 'var(--ink-soft)' }}>
             {sold == null
-              ? 'Calculando lo reservado este mes…'
-              : `Llevas $${used.toFixed(2)} de $${MONTHLY_CAP} este mes. Te quedan $${remaining.toFixed(2)}.`}
+              ? `Calculando lo reservado en ${monthName}…`
+              : `Llevas $${used.toFixed(2)} de $${MONTHLY_CAP} en ${monthName}. Te quedan $${remaining.toFixed(2)}.`}
           </p>
           <div
             role="progressbar"
@@ -105,7 +104,7 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
             <div style={{ width: `${pct}%`, height: '100%', background: remaining === 0 ? 'var(--tierra)' : 'var(--cosecha)' }} />
           </div>
           <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--muted)' }}>
-            La reserva se rechaza si el pedido pasa de ${MONTHLY_CAP} en el mes. Los pedidos cancelados no cuentan.
+            El mes se cuenta en hora de Puerto Rico. La reserva se rechaza si el pedido pasa de ${MONTHLY_CAP} en {monthName}. Los pedidos cancelados no cuentan.
           </p>
         </div>
       </section>
