@@ -53,6 +53,10 @@ export function CajitaPage() {
   const selectedPickup = pickup || pickupFromMap || storedPickup || profilePickup || pickupPoints[0]?.id || '';
 
   useEffect(() => {
+    if (pickupFromMap) savePickupChoice(pickupFromMap);
+  }, [pickupFromMap]);
+
+  useEffect(() => {
     if (!profile) return;
     setName(current => current || profile.name);
     setEmail(current => current || profile.email);

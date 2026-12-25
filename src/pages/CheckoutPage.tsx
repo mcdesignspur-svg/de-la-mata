@@ -54,8 +54,9 @@ export function CheckoutPage() {
   };
 
   useEffect(() => {
-    if (selectedPickup) savePickupChoice(selectedPickup);
-  }, [selectedPickup]);
+    if (pickupFromQuery) savePickupChoice(pickupFromQuery);
+  }, [pickupFromQuery]);
+
   const total = subtotal + tip;
   const pickupPoint = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
 
@@ -136,7 +137,7 @@ export function CheckoutPage() {
           <div className="eyebrow">Carrito vacío</div>
           <h1>Aún no hay nada en tu carrito.</h1>
           <p className="lede">
-            {pickupPoint
+            {(pickupFromQuery || storedPickup) && pickupPoint
               ? `El punto elegido es ${pickupPoint.name} · ${pickupPoint.town}. Añade producto en el mercado y vuelve a reservar.`
               : 'Explora el mercado y añade producto fresco — luego vuelves aquí a reservar.'}
           </p>
