@@ -31,8 +31,31 @@ function scheduleDay(schedule: string): string {
   return schedule.split('·')[0]?.trim() ?? '';
 }
 
-export function pickupHours(schedule: string): string {
+function rawPickupHours(schedule: string): string {
   return schedule.split('·')[1]?.trim() ?? '';
+}
+
+function clockLabel(minutes: number): string {
+  const hour24 = Math.floor(minutes / 60);
+  const minute = minutes % 60;
+  const meridiem = hour24 >= 12 ? 'pm' : 'am';
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return minute ? `${hour12}:${String(minute).padStart(2, '0')}${meridiem}` : `${hour12}${meridiem}`;
+}
+
+/** Hours as the shopper reads them. A start without am or pm takes the end of the window. */
+export function pickupHours(schedule: string): string {
+  const window = pickupWindow(schedule);
+  if (!window) return rawPickupHours(schedule);
+  return `${clockLabel(window.start)}–${clockLabel(window.end)}`;
+}
+
+/** Day and hours, with both ends of the window marked am or pm. */
+export function formatSchedule(schedule: string): string {
+  const day = scheduleDay(schedule);
+  const hours = pickupHours(schedule);
+  if (!day) return schedule;
+  return hours ? `${day} · ${hours}` : day;
 }
 
 function puertoRicoParts(from: Date) {
@@ -72,7 +95,7 @@ function parseClock(token: string, fallback?: Meridiem): number | null {
 
 /** Opening window in minutes after midnight, Puerto Rico time. */
 function pickupWindow(schedule: string): { start: number; end: number } | null {
-  const hours = pickupHours(schedule);
+  const hours = rawPickupHours(schedule);
   const parts = hours.split(/[–-]/);
   if (parts.length !== 2) return null;
   const endToken = parts[1].trim().toLowerCase();

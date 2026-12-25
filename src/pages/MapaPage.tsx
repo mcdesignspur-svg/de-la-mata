@@ -4,7 +4,7 @@ import { Icons } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useCart } from '../cart/CartContext';
-import { formatPickupDate, labelPickupType, pickupHours, pickupMoment, pickupStillToday, pickupTodayLabel, savePickupChoice } from '../lib/pickup';
+import { formatPickupDate, formatSchedule, labelPickupType, pickupHours, pickupMoment, pickupStillToday, pickupTodayLabel, savePickupChoice } from '../lib/pickup';
 
 export function MapaPage() {
   const { pickupPoints } = useCatalog();
@@ -125,7 +125,7 @@ export function MapaPage() {
                 : <span className="badge badge-soft" style={{ background: 'rgba(184,98,58,0.15)', color: 'var(--tierra)' }}>○ {pickupTodayLabel(active.schedule)}</span>
               }
               <span className="badge badge-soft">
-                {Icons.clock(11, '#225A40')} {active.schedule}
+                {Icons.clock(11, '#225A40')} {formatSchedule(active.schedule)}
               </span>
             </div>
 
@@ -191,7 +191,7 @@ export function MapaPage() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 15, fontWeight: 600 }}>{p.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                  {p.town} · {p.schedule} · próximo {formatPickupDate(p.schedule)}
+                  {p.town} · {formatSchedule(p.schedule)} · próximo {formatPickupDate(p.schedule)}
                   {pickupHours(p.schedule) ? <> · <span style={{ whiteSpace: 'nowrap' }}>{pickupHours(p.schedule)}</span></> : null}
                 </div>
               </div>

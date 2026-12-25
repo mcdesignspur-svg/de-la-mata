@@ -3,7 +3,7 @@ import { neon } from '../lib/neon';
 import { useCatalog } from '../catalog/CatalogContext';
 import { formatOrderDate, labelOrderStatus, orderChargeNote } from '../lib/orderStatus';
 import { formatPhone } from '../lib/phone';
-import { formatPickupWhen } from '../lib/pickup';
+import { formatPickupWhen, formatSchedule } from '../lib/pickup';
 import { formatQty } from '../data/products';
 
 type OrderRow = {
@@ -170,7 +170,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
                   {[
                     orderChargeNote(status),
                     pickup?.name ?? order.pickup_id,
-                    pickup?.schedule,
+                    pickup ? formatSchedule(pickup.schedule) : '',
                     pickup && (status === 'reservado' || status === 'empacado')
                       ? `próximo recogido ${formatPickupWhen(pickup.schedule)}`
                       : '',

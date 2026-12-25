@@ -1,7 +1,7 @@
 -- Initial catalog. Safe to re-run: upserts by primary key.
 
 insert into public.pickup_points (id, name, type, street, town, distance_mi, schedule, farm_count, open, map_x, map_y) values
-  ('san-felipe', 'Iglesia San Felipe', 'iglesia', 'Calle Betances', 'Arecibo', 1.8, 'Sábado · 8–11am', 18, true, 0.44, 0.36),
+  ('san-felipe', 'Iglesia San Felipe', 'iglesia', 'Calle Betances', 'Arecibo', 1.8, 'Sábado · 8am–11am', 18, true, 0.44, 0.36),
   ('plaza-utuado', 'Plaza de Utuado', 'mercado', 'Calle Justo Ortiz', 'Utuado', 12.4, 'Domingo · 7am–1pm', 24, false, 0.62, 0.58),
   ('centro-jayuya', 'Centro Comunal Jayuya', 'centro', 'Carr. 144', 'Jayuya', 18.2, 'Sábado · 9am–12pm', 11, true, 0.21, 0.45),
   ('plaza-arecibo', 'Plaza del Mercado Arecibo', 'mercado', 'Avenida Hostos', 'Arecibo', 0.8, 'Sábado · 6am–2pm', 32, true, 0.38, 0.48)

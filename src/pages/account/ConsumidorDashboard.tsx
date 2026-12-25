@@ -9,7 +9,7 @@ import { useCatalog } from '../../catalog/CatalogContext';
 import { neon } from '../../lib/neon';
 import { formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../../lib/orderStatus';
 import { labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
-import { formatPickupWhen, pickupTodayLabel } from '../../lib/pickup';
+import { formatPickupWhen, formatSchedule, pickupTodayLabel } from '../../lib/pickup';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 
 type OrderRow = {
@@ -221,7 +221,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
           {[
             orderChargeNote(order.status),
             orderPickup?.name ?? order.pickup_id,
-            orderPickup?.schedule,
+            orderPickup ? formatSchedule(orderPickup.schedule) : '',
             orderPickup && (order.status === 'reservado' || order.status === 'empacado')
               ? `próximo recogido ${formatPickupWhen(orderPickup.schedule)}`
               : '',
@@ -366,7 +366,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               <div style={{ fontSize: 15, fontWeight: 600, marginTop: 12 }}>{pickup?.name ?? 'Sin punto elegido'}</div>
               {pickup && (
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                  {pickup.street} · {pickup.town} · {pickup.schedule} · {pickupTodayLabel(pickup.schedule)} · próximo recogido {formatPickupWhen(pickup.schedule)}
+                  {pickup.street} · {pickup.town} · {formatSchedule(pickup.schedule)} · {pickupTodayLabel(pickup.schedule)} · próximo recogido {formatPickupWhen(pickup.schedule)}
                 </div>
               )}
               <button type="button" className="btn btn-ghost" style={{ marginTop: 14 }} onClick={() => startEdit()}>
@@ -404,7 +404,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                     {' · '}
                     {pickupPoints.find(point => point.id === pickupId)?.street}
                     {' · '}
-                    {pickupPoints.find(point => point.id === pickupId)?.schedule}
+                    {formatSchedule(pickupPoints.find(point => point.id === pickupId)?.schedule ?? '')}
                     {' · próximo recogido '}
                     {formatPickupWhen(pickupPoints.find(point => point.id === pickupId)?.schedule ?? '')}
                   </div>
