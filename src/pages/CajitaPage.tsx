@@ -112,8 +112,8 @@ export function CajitaPage() {
       user_id: userId,
       size,
       pickup_id: selectedPickup,
-      name: name.trim(),
-      email: email.trim(),
+      name: (profile?.name || name).trim(),
+      email: (profile?.email || email).trim(),
       status: 'reservada' as const,
     };
     const query = reservation && reservation.id !== 'nueva'
@@ -302,33 +302,42 @@ export function CajitaPage() {
               </div>
             ) : (
               <form onSubmit={e => void onSubmit(e)} className="card card-pad" style={{ padding: 16, display: 'grid', gap: 16 }}>
-                <div className="field">
-                  <label className="field-label" htmlFor="cajita-name">Tu nombre</label>
-                  <input
-                    id="cajita-name"
-                    className="field-input"
-                    type="text"
-                    required
-                    autoComplete="name"
-                    value={name}
-                    onChange={e => setName(e.target.value)}
-                    placeholder="Marisol Rivera"
-                  />
-                </div>
+                {userId ? (
+                  <div>
+                    <div style={{ fontSize: 15, fontWeight: 600 }}>{name || profile?.name}</div>
+                    <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{email || profile?.email}</div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="field">
+                      <label className="field-label" htmlFor="cajita-name">Tu nombre</label>
+                      <input
+                        id="cajita-name"
+                        className="field-input"
+                        type="text"
+                        required
+                        autoComplete="name"
+                        value={name}
+                        onChange={e => setName(e.target.value)}
+                        placeholder="Marisol Rivera"
+                      />
+                    </div>
 
-                <div className="field">
-                  <label className="field-label" htmlFor="cajita-email">Correo</label>
-                  <input
-                    id="cajita-email"
-                    className="field-input"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    placeholder="tu@correo.pr"
-                  />
-                </div>
+                    <div className="field">
+                      <label className="field-label" htmlFor="cajita-email">Correo</label>
+                      <input
+                        id="cajita-email"
+                        className="field-input"
+                        type="email"
+                        required
+                        autoComplete="email"
+                        value={email}
+                        onChange={e => setEmail(e.target.value)}
+                        placeholder="tu@correo.pr"
+                      />
+                    </div>
+                  </>
+                )}
 
                 <div className="field">
                   <label className="field-label" htmlFor="cajita-pickup">Punto de recogido</label>
