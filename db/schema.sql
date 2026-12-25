@@ -153,8 +153,17 @@ create table if not exists public.orders (
   subtotal numeric(10, 2) not null check (subtotal >= 0),
   tip numeric(10, 2) not null default 0 check (tip >= 0),
   total numeric(10, 2) not null check (total >= 0),
+  buyer_name text not null default '',
   created_at timestamptz not null default now()
 );
+
+alter table public.orders add column if not exists buyer_name text not null default '';
+
+update public.orders as o
+set buyer_name = p.name
+from public.profiles as p
+where p.user_id = o.buyer_user_id
+  and o.buyer_name = '';
 
 create table if not exists public.order_items (
   id bigint generated always as identity primary key,
@@ -343,8 +352,8 @@ begin
     raise exception 'El carrito está vacío.';
   end if;
 
-  insert into public.orders (buyer_user_id, pickup_id, subtotal, tip, total)
-  values (v_user, p_pickup_id, 0, v_tip, v_tip)
+  insert into public.orders (buyer_user_id, buyer_name, pickup_id, subtotal, tip, total)
+  values (v_user, v_profile.name, p_pickup_id, 0, v_tip, v_tip)
   returning id into v_order_id;
 
   for v_item in select value from jsonb_array_elements(p_items)

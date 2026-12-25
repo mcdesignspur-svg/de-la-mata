@@ -10,6 +10,7 @@ type OrderRow = {
   total: number;
   created_at: string;
   pickup_id: string;
+  buyer_name: string;
 };
 
 type OrderItemRow = {
@@ -51,15 +52,25 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
       setLoadingOrders(false);
       return;
     }
-    const { data, error: orderError } = await neon
+    const withName = await neon
       .from('orders')
-      .select('id, status, total, created_at, pickup_id')
+      .select('id, status, total, created_at, pickup_id, buyer_name')
       .in('id', ids)
       .order('created_at', { ascending: false });
-    if (orderError) setError('No se pudieron cargar los pedidos.');
+    const orderResult = withName.error
+      ? await neon
+        .from('orders')
+        .select('id, status, total, created_at, pickup_id')
+        .in('id', ids)
+        .order('created_at', { ascending: false })
+      : withName;
+    if (orderResult.error) setError('No se pudieron cargar los pedidos.');
     else {
       setItems(nextItems);
-      setOrders((data ?? []) as OrderRow[]);
+      setOrders(((orderResult.data ?? []) as Array<Omit<OrderRow, 'buyer_name'> & { buyer_name?: string }>).map(order => ({
+        ...order,
+        buyer_name: order.buyer_name ?? '',
+      })));
       setError(null);
     }
     setLoadingOrders(false);
@@ -101,6 +112,11 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
                   {order.id.slice(0, 8)} · {formatOrderDate(order.created_at)}
                 </div>
                 <div style={{ marginTop: 6 }}>${farmTotal.toFixed(2)} · {labelOrderStatus(order.status)}</div>
+                {order.buyer_name.trim() && (
+                  <div style={{ fontSize: 14, fontWeight: 600, marginTop: 4 }}>
+                    Reserva de {order.buyer_name}
+                  </div>
+                )}
                 <div style={{ fontSize: 13, marginTop: 8 }}>
                   {orderItems.map(item => `${item.name} × ${item.qty}`).join(' · ')}
                 </div>
