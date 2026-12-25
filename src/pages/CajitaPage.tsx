@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LeafMark, Icons, ProduceGlyph, type ProduceKind } from '../components/primitives';
+import { LeafMark, Icons, ProduceGlyph } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
@@ -27,17 +27,12 @@ type CajitaReservation = {
   status: 'reservada' | 'pausada' | 'cancelada';
 };
 
-const sample: { kind: ProduceKind; n: string; q: string }[] = [
-  { kind: 'aguacate', n: 'Aguacate', q: '3 u' },
-  { kind: 'platano',  n: 'Plátano',  q: '6 u' },
-  { kind: 'yautia',   n: 'Yautía',   q: '2 lb' },
-  { kind: 'lechuga',  n: 'Lechuga',  q: '1 u' },
-  { kind: 'tomate',   n: 'Tomate',   q: '1.5 lb' },
-  { kind: 'calabaza', n: 'Calabaza', q: '1 u' },
-];
-
 export function CajitaPage() {
-  const { pickupPoints } = useCatalog();
+  const { pickupPoints, products, getFarmBySlug } = useCatalog();
+  const published = [...products]
+    .filter(product => product.stock > 0)
+    .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+    .slice(0, 6);
   const { profile, userId } = useProfile();
   const [params] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
@@ -172,24 +167,43 @@ export function CajitaPage() {
       </section>
 
       <section className="container" style={{ marginTop: 48 }}>
-        <div className="eyebrow">Ejemplo</div>
+        <div className="eyebrow">En el mercado</div>
         <h2 className="section-title" style={{ marginTop: 6, marginBottom: 24 }}>
-          Lo que puede traer una cajita
+          Lo que las fincas tienen publicado
         </h2>
-        <div style={{
-          display: 'grid', gap: 16,
-          gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
-        }}>
-          {sample.map((it, i) => (
-            <div key={i} className="card card-pad" style={{ textAlign: 'center', padding: '16px 12px' }}>
-              <ProduceGlyph kind={it.kind} size={72}/>
-              <div style={{ fontSize: 14, fontWeight: 600, marginTop: 10 }}>{it.n}</div>
-              <div className="mono" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>{it.q}</div>
-            </div>
-          ))}
-        </div>
+        {published.length === 0 ? (
+          <p style={{ margin: 0, color: 'var(--muted)' }}>Ahora mismo no hay producto publicado.</p>
+        ) : (
+          <div style={{
+            display: 'grid', gap: 16,
+            gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+          }}>
+            {published.map(product => {
+              const farm = getFarmBySlug(product.farmSlug);
+              return (
+                <Link
+                  key={product.id}
+                  to={`/finca/${product.farmSlug}`}
+                  className="card card-pad"
+                  style={{ textAlign: 'center', padding: '16px 12px', display: 'block' }}
+                >
+                  <ProduceGlyph kind={product.kind} size={72}/>
+                  <div style={{ fontSize: 14, fontWeight: 600, marginTop: 10 }}>{product.name}</div>
+                  <div className="mono" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                    {product.stock} {product.unit}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
+                    {farm?.name ?? product.farmSlug}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
         <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 16 }}>
-          La lista de arriba es un ejemplo. El contenido cambia con la cosecha, y todavía no avisamos qué trae cada semana.
+          Esto es lo que hay publicado ahora. La cajita todavía no se arma con productos de fincas específicas.
+          {' '}
+          <Link to="/mercado" style={{ color: 'var(--savia)' }}>Ver el mercado</Link>
         </p>
       </section>
 
