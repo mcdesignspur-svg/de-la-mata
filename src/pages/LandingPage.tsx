@@ -51,7 +51,7 @@ const features = [
   {
     icon: Icons.check(22, '#225A40'),
     title: 'Reserva y recogido',
-    description: 'Reservas el pedido y el recogido. El cobro con ATH Móvil se conecta después.',
+    description: 'Reservas el pedido y el recogido. El cobro todavía no se hace en la app.',
     to: '/checkout',
   },
 ];

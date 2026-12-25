@@ -456,6 +456,7 @@ button { font-family: inherit; }
 .site-footer-links a {
   display: inline-flex;
   align-items: center;
+  min-width: 44px;
   min-height: 44px;
   font-size: 14px;
   color: rgba(247, 241, 227, 0.85);

@@ -241,7 +241,7 @@ export function AgricultoresPage() {
             {
               n: '03',
               t: 'Reservas sin intermediarios',
-              d: 'El comprador reserva y recoge en un punto comunitario. El cobro con ATH Móvil se conecta después.',
+              d: 'El comprador reserva y recoge en un punto comunitario. El cobro todavía no se hace en la app.',
             },
           ].map(s => (
             <div key={s.n} className="card card-pad" style={{ padding: 20 }}>
