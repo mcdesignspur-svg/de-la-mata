@@ -1315,6 +1315,16 @@ button { font-family: inherit; }
   color: var(--savia);
   flex-shrink: 0;
 }
+@media (max-width: 599px) {
+  .checkout-line {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 10px;
+    padding: 14px 12px;
+  }
+  .checkout-line-price {
+    grid-column: 2;
+  }
+}
 
 /* KPI cards (used in agricultor page) — fluid sizing for 3-up on phones */
 .kpi-card { padding: 14px; }
