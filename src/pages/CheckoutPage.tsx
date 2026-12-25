@@ -138,12 +138,13 @@ export function CheckoutPage() {
                 {lineItems.map(({ line, product }, i, arr) => {
                   const farm = getFarmBySlug(product.farmSlug);
                   return (
-                    <div key={line.productId} style={{
-                      padding: 16, display: 'flex', alignItems: 'flex-start', gap: 12,
-                      borderBottom: i < arr.length - 1 ? '1px solid var(--line-soft)' : 'none',
-                    }}>
+                    <div
+                      key={line.productId}
+                      className="checkout-line"
+                      style={{ borderBottom: i < arr.length - 1 ? '1px solid var(--line-soft)' : 'none' }}
+                    >
                       <ProduceGlyph kind={product.kind} size={56}/>
-                      <div style={{ flex: 1, minWidth: 0 }}>
+                      <div className="checkout-line-body">
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                           <div style={{ fontSize: 15, fontWeight: 600 }}>{product.name}</div>
                           <FreshnessBadge grade={product.freshness.grade}/>
@@ -152,7 +153,7 @@ export function CheckoutPage() {
                           {farm?.name ?? product.farmSlug} · ${effectivePrice(product).toFixed(2)}/{product.unit}
                           {isDiscounted(product) && <> · <span style={{ color: 'var(--tierra)', fontWeight: 600 }}>Consumo inmediato</span></>}
                         </div>
-                        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, flexWrap: 'wrap' }}>
+                        <div className="checkout-line-actions">
                           <button type="button" className="qty-btn" onClick={() => setQty(line.productId, line.qty - 1)} aria-label="Reducir cantidad">
                             {Icons.minus(16, '#225A40')}
                           </button>
@@ -167,22 +168,12 @@ export function CheckoutPage() {
                           >
                             {Icons.plus(16, '#225A40')}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => remove(line.productId)}
-                            style={{
-                              marginLeft: 4, fontSize: 13,
-                              color: 'var(--tierra)', background: 'transparent',
-                              border: 'none', cursor: 'pointer', padding: '10px 4px',
-                              minHeight: 44,
-                              textDecoration: 'underline',
-                            }}
-                          >
+                          <button type="button" className="checkout-remove" onClick={() => remove(line.productId)}>
                             Quitar
                           </button>
                         </div>
                       </div>
-                      <div className="serif" style={{ fontSize: 18, fontWeight: 500, color: 'var(--savia)', flexShrink: 0 }}>
+                      <div className="checkout-line-price">
                         ${(effectivePrice(product) * line.qty).toFixed(2)}
                       </div>
                     </div>
