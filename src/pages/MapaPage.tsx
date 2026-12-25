@@ -26,9 +26,8 @@ export function MapaPage() {
         <div className="eyebrow">Logística · {pickupPoints.length} puntos</div>
         <h1>Recoger en tu pueblo.</h1>
         <p className="lede">
-          Iglesias, plazas comunitarias y centros que reciben las cajitas de las
-          fincas y las entregan los fines de semana. Sin viajes a la finca, sin
-          servicio de delivery: una parada cerca de ti.
+          Iglesias, plazas comunitarias y centros donde se recoge el pedido y la
+          cajita. Cada punto tiene su día y su horario. No hay delivery.
         </p>
       </section>
 

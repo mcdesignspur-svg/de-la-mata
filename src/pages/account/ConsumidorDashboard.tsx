@@ -9,6 +9,7 @@ import { useCatalog } from '../../catalog/CatalogContext';
 import { neon } from '../../lib/neon';
 import { formatOrderDate, labelOrderStatus, orderSteps } from '../../lib/orderStatus';
 import { formatCajitaSaturday, labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
+import { pickupTodayLabel } from '../../lib/pickup';
 
 type OrderRow = {
   id: string;
@@ -236,7 +237,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               <div style={{ fontSize: 15, fontWeight: 600 }}>{pickup?.name ?? 'Sin punto elegido'}</div>
               {pickup && (
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                  {pickup.street} · {pickup.town} · {pickup.schedule}
+                  {pickup.street} · {pickup.town} · {pickup.schedule} · {pickupTodayLabel(pickup.schedule)}
                 </div>
               )}
               <button type="button" className="btn btn-ghost" style={{ marginTop: 14 }} onClick={() => {
