@@ -1210,6 +1210,41 @@ button { font-family: inherit; }
   font-weight: 600;
 }
 
+.checkout-line {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 16px;
+}
+.checkout-line-body { min-width: 0; }
+.checkout-line-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  margin-top: 10px;
+}
+.checkout-remove {
+  margin-left: 4px;
+  font-size: 13px;
+  color: var(--tierra);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 10px 4px;
+  min-height: 44px;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+.checkout-line-price {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--savia);
+  flex-shrink: 0;
+}
+
 /* KPI cards (used in agricultor page) — fluid sizing for 3-up on phones */
 .kpi-card { padding: 14px; }
 @media (min-width: 700px) { .kpi-card { padding: 20px; } }
@@ -1426,8 +1461,8 @@ button { font-family: inherit; }
 }
 
 .map-pin {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
 }
 .map-pin.is-active {
   width: 48px;
