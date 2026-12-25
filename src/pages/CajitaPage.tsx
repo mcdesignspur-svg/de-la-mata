@@ -4,9 +4,8 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
-import { formatCajitaSaturday } from '../lib/cajita';
 import { loginHref } from '../lib/returnTo';
-import { pickupTodayLabel } from '../lib/pickup';
+import { formatPickupWhen, pickupTodayLabel } from '../lib/pickup';
 import { Link, useSearchParams } from 'react-router-dom';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
@@ -151,6 +150,8 @@ export function CajitaPage() {
   };
 
   const selected = sizes.find(s => s.id === size)!;
+  const selectedPoint = pickupPoints.find(p => p.id === selectedPickup);
+  const nextPickup = selectedPoint ? formatPickupWhen(selectedPoint.schedule) : '';
 
   return (
     <CatalogStatus eyebrow="Cajita Local">
@@ -256,7 +257,9 @@ export function CajitaPage() {
                   : 'La reserva quedó guardada en tu cuenta. Todavía no se envía un correo ni se cobra.'
                 : profile && profile.type !== 'consumidor'
                   ? 'La cajita se reserva con una cuenta de consumidor. Todavía no se cobra.'
-                  : `La primera entrega queda para el ${formatCajitaSaturday()}. Después de reservar puedes pausar o cancelar desde aquí. Todavía no se cobra.`}
+                  : nextPickup
+                    ? `El primer recogido queda para el ${nextPickup}. Después de reservar puedes pausar o cancelar desde aquí. Todavía no se cobra.`
+                    : 'Escoge un punto de recogido. Después de reservar puedes pausar o cancelar desde aquí. Todavía no se cobra.'}
             </p>
 
             {loadingReservation ? (
@@ -275,14 +278,12 @@ export function CajitaPage() {
                   Cajita {selected.label} · ${selected.price}/sem
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
-                  Recogido en {pickupPoints.find(p => p.id === selectedPickup)?.name}
-                  {pickupPoints.find(p => p.id === selectedPickup)?.schedule
-                    ? ` · ${pickupTodayLabel(pickupPoints.find(p => p.id === selectedPickup)?.schedule ?? '')}`
-                    : ''}
+                  Recogido en {selectedPoint?.name}
+                  {selectedPoint?.schedule ? ` · ${pickupTodayLabel(selectedPoint.schedule)}` : ''}
                 </div>
-                {reservation.status !== 'pausada' && (
+                {reservation.status !== 'pausada' && nextPickup && (
                   <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
-                    Próxima entrega: {formatCajitaSaturday()}
+                    Próximo recogido: {nextPickup}
                   </div>
                 )}
                 {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
@@ -331,15 +332,16 @@ export function CajitaPage() {
                       </option>
                     ))}
                   </select>
-                  {pickupPoints.find(p => p.id === selectedPickup) && (
+                  {selectedPoint && (
                     <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>
-                      {pickupPoints.find(p => p.id === selectedPickup)?.town}
+                      {selectedPoint.town}
                       {' · '}
-                      {pickupPoints.find(p => p.id === selectedPickup)?.street}
+                      {selectedPoint.street}
                       {' · '}
-                      {pickupPoints.find(p => p.id === selectedPickup)?.schedule}
+                      {selectedPoint.schedule}
                       {' · '}
-                      {pickupTodayLabel(pickupPoints.find(p => p.id === selectedPickup)?.schedule ?? '')}
+                      {pickupTodayLabel(selectedPoint.schedule)}
+                      {nextPickup ? ` · próximo recogido ${nextPickup}` : ''}
                     </div>
                   )}
                 </div>

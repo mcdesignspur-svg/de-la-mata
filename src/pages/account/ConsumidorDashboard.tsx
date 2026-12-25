@@ -8,8 +8,8 @@ import { effectivePrice } from '../../data/products';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { neon } from '../../lib/neon';
 import { formatOrderDate, labelOrderStatus, orderSteps } from '../../lib/orderStatus';
-import { formatCajitaSaturday, labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
-import { pickupTodayLabel } from '../../lib/pickup';
+import { labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
+import { formatPickupWhen, pickupTodayLabel } from '../../lib/pickup';
 
 type OrderRow = {
   id: string;
@@ -179,7 +179,9 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
             {cajita ? (
               <p style={{ margin: '8px 0 12px' }}>
                 Cajita {labelCajitaSize(cajita.size)} · {labelCajitaStatus(cajita.status)} · {getPickupById(cajita.pickup_id)?.name ?? cajita.pickup_id}.
-                {cajita.status === 'pausada' ? ' Está pausada.' : ` Próxima entrega: ${formatCajitaSaturday()}.`}
+                {cajita.status === 'pausada'
+                  ? ' Está pausada.'
+                  : ` Próximo recogido: ${formatPickupWhen(getPickupById(cajita.pickup_id)?.schedule ?? '')}.`}
                 {' '}Sin cobro todavía.
               </p>
             ) : (
