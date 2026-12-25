@@ -160,19 +160,19 @@ export function CajitaPage() {
         </div>
         <div className="container" style={{ position: 'relative' }}>
           <div className="eyebrow" style={{ color: 'var(--maduro)' }}>CSA · Cajita Local</div>
-          <h1>Comparte la cosecha,<br/>compromete la siembra.</h1>
+          <h1>Reserva la cajita<br/>de la semana.</h1>
           <p>
-            Cada semana recibes una cajita con lo que está en cosecha — frutas, raíces,
-            verduras, café — de tres fincas Bonafide rotando.             Reservas tu cajita y
-            apoyas al agricultor antes de que siembre. El cobro se define después.
+            Reservas una cajita semanal. El contenido depende de lo que hayan publicado las fincas,
+            y todavía no armamos la cajita con productos de fincas específicas.
+            El cobro se define después.
           </p>
         </div>
       </section>
 
       <section className="container" style={{ marginTop: 48 }}>
-        <div className="eyebrow">Esta semana, una cajita Familia trae</div>
+        <div className="eyebrow">Ejemplo</div>
         <h2 className="section-title" style={{ marginTop: 6, marginBottom: 24 }}>
-          Lo que está cortando el campo
+          Lo que puede traer una cajita
         </h2>
         <div style={{
           display: 'grid', gap: 16,

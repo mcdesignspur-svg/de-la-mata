@@ -21,7 +21,7 @@ const features = [
   {
     icon: Icons.bag(22, '#225A40'),
     title: 'Mercado directo',
-    description: 'Compra yautía, café y mangó cortado esta semana — sin cadenas de supermercado ni viajes de 4,000 millas.',
+    description: 'Compra lo que las fincas publican, con el grado que marca el agricultor.',
     to: '/mercado',
   },
   {
@@ -33,7 +33,7 @@ const features = [
   {
     icon: <LeafMark size={22} color="#225A40" />,
     title: 'Cajita Local',
-    description: 'Suscripción semanal tipo CSA: cosecha sorpresa de fincas de tu zona, recogida en punto comunitario.',
+    description: 'Reserva una cajita semanal y recógela en un punto comunitario. Todavía no se cobra.',
     to: '/cajita',
   },
   {
@@ -50,7 +50,7 @@ const features = [
   },
   {
     icon: Icons.check(22, '#225A40'),
-    title: 'ATH Móvil + QR',
+    title: 'Reserva y recogido',
     description: 'Reservas el pedido y el recogido. El cobro con ATH Móvil se conecta después.',
     to: '/checkout',
   },
@@ -90,7 +90,7 @@ const roles = [
   {
     tier: 'Cliente',
     title: 'Consumidor',
-    description: 'Busca fincas cercanas, suscríbete a Cajita Local y recoge en iglesias o centros comunales.',
+    description: 'Busca fincas del mercado, reserva la Cajita Local y recoge en iglesias o centros comunales.',
     to: '/onboarding/consumidor',
     bg: '#fff',
     fg: 'var(--ink)',

@@ -4,17 +4,17 @@ export type FreshnessGrade = 'A' | 'B' | 'C';
 
 export type Freshness = {
   /**
-   * Grade assigned by the Triaje de Frescura computer-vision pipeline:
-   *   A — premium, recién cortado, ventana óptima
-   *   B — buen estado, consumir esta semana
-   *   C — consumo inmediato, descuento por madurez avanzada
+   * Grade the farmer assigns when publishing the harvest:
+   *   A — recién cortado
+   *   B — esta semana
+   *   C — consumo inmediato, descuento por madurez
    */
   grade: FreshnessGrade;
-  /** Human-readable explanation surfaced in the badge tooltip / card */
+  /** Label shown on the product card, derived from the grade */
   note: string;
-  /** Approximate hours since harvest (used to format "cortado hoy 6am") */
+  /** Hours recorded with the grade. The market does not show a clock time. */
   harvestedHoursAgo: number;
-  /** Price multiplier applied by Triaje (A=1.0/+, B=1.0, C<1.0) */
+  /** Price multiplier for the grade (A and B stay at 1; C is discounted) */
   priceMultiplier: number;
 };
 
@@ -79,14 +79,20 @@ export const products: Product[] = [
   },
 ];
 
-/** The price the consumer pays — base × Triaje multiplier, rounded to 2 decimals. */
+/** The price the consumer pays — base times the grade multiplier, rounded to 2 decimals. */
 export function effectivePrice(product: Product): number {
   return Math.round(product.basePrice * product.freshness.priceMultiplier * 100) / 100;
 }
 
-/** True when Triaje is offering a discount for immediate consumption */
+/** True when the grade is consumo inmediato and the price is discounted. */
 export function isDiscounted(product: Product): boolean {
   return product.freshness.priceMultiplier < 1;
+}
+
+export function freshnessNote(grade: FreshnessGrade): string {
+  if (grade === 'A') return 'recién cortado';
+  if (grade === 'B') return 'esta semana';
+  return 'consumo inmediato';
 }
 
 export function getProductById(id: string): Product | undefined {
