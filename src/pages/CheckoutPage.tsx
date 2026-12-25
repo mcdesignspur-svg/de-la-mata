@@ -9,7 +9,7 @@ import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { loginHref } from '../lib/returnTo';
-import { formatPickupWhen, pickupTodayLabel } from '../lib/pickup';
+import { formatPickupWhen, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 
 export function CheckoutPage() {
   const { lines, setQty, remove, subtotal, itemCount, clear } = useCart();
@@ -35,7 +35,8 @@ export function CheckoutPage() {
 
   const profilePickup = profile?.type === 'consumidor' ? profile.pickupId : '';
   const pickupFromQuery = pickupPoints.some(point => point.id === requestedPickup) ? requestedPickup : '';
-  const selectedPickup = pickupFromQuery || profilePickup || pickupPoints[0]?.id || '';
+  const storedPickup = pickupPoints.some(point => point.id === readPickupChoice()) ? readPickupChoice() : '';
+  const selectedPickup = pickupFromQuery || storedPickup || profilePickup || pickupPoints[0]?.id || '';
   const checkoutQuery = new URLSearchParams();
   if (selectedPickup) checkoutQuery.set('punto', selectedPickup);
   if (tip > 0) checkoutQuery.set('aporte', String(tip));
@@ -44,10 +45,17 @@ export function CheckoutPage() {
     const query = new URLSearchParams();
     const punto = next.punto ?? selectedPickup;
     const aporte = next.aporte ?? tip;
-    if (punto) query.set('punto', punto);
+    if (punto) {
+      query.set('punto', punto);
+      savePickupChoice(punto);
+    }
     if (aporte > 0) query.set('aporte', String(aporte));
     setParams(query, { replace: true });
   };
+
+  useEffect(() => {
+    if (selectedPickup) savePickupChoice(selectedPickup);
+  }, [selectedPickup]);
   const total = subtotal + tip;
   const pickupPoint = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
 
@@ -128,7 +136,9 @@ export function CheckoutPage() {
           <div className="eyebrow">Carrito vacío</div>
           <h1>Aún no hay nada en tu carrito.</h1>
           <p className="lede">
-            Explora el mercado y añade producto fresco — luego vuelves aquí a reservar.
+            {pickupPoint
+              ? `El punto elegido es ${pickupPoint.name} · ${pickupPoint.town}. Añade producto en el mercado y vuelve a reservar.`
+              : 'Explora el mercado y añade producto fresco — luego vuelves aquí a reservar.'}
           </p>
           <Link to="/mercado" className="btn btn-primary" style={{ marginTop: 24 }}>
             Ir al mercado {Icons.arrow(16, '#F7F1E3')}

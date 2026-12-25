@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import { Icons } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
-import { formatPickupDate, labelPickupType, pickupHours, pickupOpenToday, pickupTodayLabel } from '../lib/pickup';
+import { useCart } from '../cart/CartContext';
+import { formatPickupDate, labelPickupType, pickupHours, pickupOpenToday, pickupTodayLabel, savePickupChoice } from '../lib/pickup';
 
 export function MapaPage() {
   const { pickupPoints } = useCatalog();
+  const { itemCount } = useCart();
   const [selectedPickup, setSelectedPickup] = useState('');
   const detailRef = useRef<HTMLDivElement>(null);
   const active = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
@@ -14,6 +16,7 @@ export function MapaPage() {
 
   const choosePickup = (id: string) => {
     setSelectedPickup(id);
+    savePickupChoice(id);
     requestAnimationFrame(() => {
       detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -141,9 +144,25 @@ export function MapaPage() {
               ))}
             </div>
 
-            <Link to={`/cajita?punto=${active.id}`} className="btn btn-primary" style={{ width: '100%' }}>
-              Reservar cajita aquí {Icons.arrow(16, '#F7F1E3')}
-            </Link>
+            <div style={{ display: 'grid', gap: 8 }}>
+              <Link
+                to={`/checkout?punto=${active.id}`}
+                className="btn btn-primary"
+                style={{ width: '100%' }}
+                onClick={() => savePickupChoice(active.id)}
+              >
+                {itemCount > 0 ? 'Reservar pedido aquí' : 'Usar este punto para un pedido'}
+                {Icons.arrow(16, '#F7F1E3')}
+              </Link>
+              <Link
+                to={`/cajita?punto=${active.id}`}
+                className="btn btn-ghost"
+                style={{ width: '100%' }}
+                onClick={() => savePickupChoice(active.id)}
+              >
+                Reservar cajita aquí
+              </Link>
+            </div>
           </div>
         </div>
       </section>

@@ -104,3 +104,23 @@ export function pickupTodayLabel(schedule: string, from = new Date()): string {
 export function labelPickupType(type: string): string {
   return TYPE_LABEL[type] ?? type;
 }
+
+const PICKUP_CHOICE_KEY = 'dlm:pickup:v1';
+
+export function savePickupChoice(id: string) {
+  const next = id.trim();
+  if (!next) return;
+  try {
+    window.sessionStorage.setItem(PICKUP_CHOICE_KEY, next);
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
+export function readPickupChoice(): string {
+  try {
+    return window.sessionStorage.getItem(PICKUP_CHOICE_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}

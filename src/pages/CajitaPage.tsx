@@ -5,7 +5,7 @@ import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { loginHref } from '../lib/returnTo';
-import { formatPickupWhen, pickupTodayLabel } from '../lib/pickup';
+import { formatPickupWhen, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { Link, useSearchParams } from 'react-router-dom';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
@@ -49,7 +49,8 @@ export function CajitaPage() {
 
   const profilePickup = profile?.type === 'consumidor' ? profile.pickupId : '';
   const pickupFromMap = pickupPoints.some(point => point.id === requestedPickup) ? requestedPickup : '';
-  const selectedPickup = pickup || pickupFromMap || profilePickup || pickupPoints[0]?.id || '';
+  const storedPickup = pickupPoints.some(point => point.id === readPickupChoice()) ? readPickupChoice() : '';
+  const selectedPickup = pickup || pickupFromMap || storedPickup || profilePickup || pickupPoints[0]?.id || '';
 
   useEffect(() => {
     if (!profile) return;
@@ -385,7 +386,10 @@ export function CajitaPage() {
                     id="cajita-pickup"
                     className="field-select"
                     value={selectedPickup}
-                    onChange={e => setPickup(e.target.value)}
+                    onChange={e => {
+                      setPickup(e.target.value);
+                      savePickupChoice(e.target.value);
+                    }}
                   >
                     {pickupPoints.map(p => (
                       <option key={p.id} value={p.id}>
