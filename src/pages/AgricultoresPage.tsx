@@ -17,7 +17,7 @@ const tiers: {
   {
     id: 'bonafide',
     label: 'Agricultor Bonafide',
-    tagline: 'Para fincas registradas bajo la Ley Núm. 12-2026.',
+    tagline: 'Para fincas con perfil Bonafide.',
     bullets: [
       'Sin límite mensual de venta',
       'Pensado para fincas con registro Bonafide',
@@ -33,10 +33,10 @@ const tiers: {
     label: 'Cosecha de Patio',
     tagline: 'Para vecinos con árboles y excedentes en casa.',
     bullets: [
-      'Un Bonafide cercano te recomienda al crear la cuenta',
+      'Un Bonafide te recomienda al crear la cuenta',
       'Tope mensual de venta para mantener simplicidad legal',
       'El cobro todavía no se hace en la app',
-      'Onboarding: recomendación de un Bonafide cercano',
+      'Onboarding: guardamos el nombre y el número de quien te recomienda',
     ],
     bg: '#FAEBC2',
     fg: '#5a4a2a',
