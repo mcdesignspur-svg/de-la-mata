@@ -55,7 +55,7 @@ export function greetingForNow(from = new Date()): string {
     hourCycle: 'h23',
     timeZone: 'America/Puerto_Rico',
   }).format(from));
+  if (hour < 5 || hour >= 19) return 'Buenas noches';
   if (hour < 12) return 'Buenos días';
-  if (hour < 19) return 'Buenas tardes';
-  return 'Buenas noches';
+  return 'Buenas tardes';
 }
