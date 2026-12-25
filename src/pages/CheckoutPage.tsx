@@ -14,7 +14,7 @@ import { formatPickupWhen, pickupTodayLabel } from '../lib/pickup';
 export function CheckoutPage() {
   const { lines, setQty, remove, subtotal, itemCount, clear } = useCart();
   const { getProductById, getFarmBySlug, pickupPoints, reload } = useCatalog();
-  const { profile, userId } = useProfile();
+  const { profile, userId, saveProfile } = useProfile();
   const [params, setParams] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
   const requestedTip = Number(params.get('aporte') ?? '0');
@@ -24,6 +24,8 @@ export function CheckoutPage() {
   const [confirmedTip, setConfirmedTip] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [phone, setPhone] = useState('');
+  const needsPhone = profile?.type === 'consumidor' && !profile.phone.trim();
 
   const lineItems = useMemo(() => {
     return lines
@@ -56,6 +58,29 @@ export function CheckoutPage() {
   const reserve = async () => {
     setBusy(true);
     setError(null);
+    if (profile?.type === 'consumidor' && !profile.phone.trim()) {
+      if (!phone.trim()) {
+        setBusy(false);
+        setError('Escribe un teléfono para que la finca pueda contactarte en el recogido.');
+        return;
+      }
+      try {
+        await saveProfile({
+          type: 'consumidor',
+          name: profile.name,
+          email: profile.email,
+          phone: phone.trim(),
+          town: profile.town,
+          householdSize: profile.householdSize,
+          pickupId: profile.pickupId,
+          cajitaInterested: profile.cajitaInterested,
+        });
+      } catch (err) {
+        setBusy(false);
+        setError(err instanceof Error ? err.message : 'No se pudo guardar el teléfono.');
+        return;
+      }
+    }
     const { data, error: rpcError } = await neon.rpc('place_order', {
       p_pickup_id: selectedPickup,
       p_tip: tip,
@@ -264,6 +289,25 @@ export function CheckoutPage() {
               ) : profile?.type !== 'consumidor' ? (
                 <p style={{ marginTop: 16 }}>Solo una cuenta de consumidor puede reservar un pedido.</p>
               ) : (
+                <>
+                {needsPhone && (
+                  <div className="field" style={{ marginTop: 16 }}>
+                    <label className="field-label" htmlFor="checkout-phone">Teléfono</label>
+                    <input
+                      id="checkout-phone"
+                      className="field-input"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      value={phone}
+                      onChange={event => setPhone(event.target.value)}
+                      placeholder="787-555-0100"
+                    />
+                    <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--muted)' }}>
+                      La finca ve este teléfono en el pedido para el recogido.
+                    </p>
+                  </div>
+                )}
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -273,6 +317,7 @@ export function CheckoutPage() {
                 >
                   {busy ? 'Reservando…' : `Reservar pedido · $${total.toFixed(2)}`}
                 </button>
+                </>
               )}
             </div>
           </section>

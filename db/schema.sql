@@ -376,6 +376,10 @@ begin
     raise exception 'Ese punto de recogido no existe.';
   end if;
 
+  if coalesce(trim(v_profile.phone), '') = '' then
+    raise exception 'Añade un teléfono en tu cuenta para reservar.';
+  end if;
+
   if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
     raise exception 'El carrito está vacío.';
   end if;
