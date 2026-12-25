@@ -23,6 +23,10 @@ type Props = {
   variant?: 'tinted' | 'plain';
 };
 
+export function scrollOnboardingTop() {
+  document.querySelector('.onboarding-body')?.scrollTo({ top: 0 });
+}
+
 export function OnboardingShell({
   step,
   totalSteps,

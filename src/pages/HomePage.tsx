@@ -153,7 +153,7 @@ export function HomePage() {
               Todavía no se cobra.
             </p>
             <Link to="/cajita" className="btn btn-accent" style={{ marginTop: 20 }}>
-              Desde $28/semana
+              Reservar cajita
               {Icons.arrow(16, '#225A40')}
             </Link>
           </div>

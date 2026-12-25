@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { OnboardingShell } from './OnboardingShell';
+import { OnboardingShell, scrollOnboardingTop } from './OnboardingShell';
 import { ConfirmationCard } from './BonafideOnboarding';
 import { Icons } from '../../components/primitives';
 import { useProfile } from '../../auth/ProfileContext';
@@ -52,10 +52,10 @@ export function PatioOnboarding() {
   const next = () => {
     if (!stepValid || step >= TOTAL_STEPS) return;
     setStep(s => s + 1);
-    window.scrollTo({ top: 0 });
+    scrollOnboardingTop();
   };
   const back = () => {
-    if (step > 1) { setStep(s => s - 1); window.scrollTo({ top: 0 }); }
+    if (step > 1) { setStep(s => s - 1); scrollOnboardingTop(); }
   };
 
   const finish = async () => {

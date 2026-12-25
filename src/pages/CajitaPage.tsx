@@ -203,12 +203,15 @@ export function CajitaPage() {
         <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 16 }}>
           Esto es lo que hay publicado ahora. La cajita todavía no se arma con productos de fincas específicas.
           {' '}
-          <Link to="/mercado" style={{ color: 'var(--savia)' }}>Ver el mercado</Link>
+          <Link to="/mercado" className="text-link" style={{ color: 'var(--savia)' }}>Ver el mercado</Link>
         </p>
       </section>
 
       <section className="container" style={{ marginTop: 64 }}>
-        <h2 className="section-title" style={{ marginBottom: 24 }}>Escoge tu tamaño</h2>
+        <h2 className="section-title" style={{ marginBottom: 8 }}>Escoge tu tamaño</h2>
+        <p style={{ fontSize: 14, color: 'var(--ink-soft)', margin: '0 0 24px' }}>
+          Los montos son de referencia. La reserva se guarda y todavía no se cobra.
+        </p>
         <div style={{
           display: 'grid', gap: 16,
           gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
@@ -247,7 +250,10 @@ export function CajitaPage() {
                   fontFamily: 'Fraunces, Georgia, serif',
                   fontSize: 32, fontWeight: 500, color: 'var(--savia)',
                 }}>
-                  ${s.price}<span style={{ fontSize: 14, color: 'var(--muted)' }}> /sem</span>
+                  ${s.price}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
+                  Precio de referencia · todavía no se cobra
                 </div>
               </button>
             );
@@ -289,7 +295,7 @@ export function CajitaPage() {
                   {reservation.status === 'pausada' ? 'Pausada' : 'Reservada'}
                 </div>
                 <div style={{ fontSize: 16, fontWeight: 600, marginTop: 8 }}>
-                  Cajita {selected.label} · ${selected.price}/sem
+                  Cajita {selected.label} · ${selected.price} de referencia · sin cobro
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
                   Recogido en {selectedPoint?.name}
@@ -365,7 +371,7 @@ export function CajitaPage() {
                   borderRadius: 12, padding: 14,
                 }}>
                   <div>
-                    <div className="eyebrow">Total semanal</div>
+                    <div className="eyebrow">Precio de referencia</div>
                     <div style={{
                       fontFamily: 'Fraunces, Georgia, serif',
                       fontSize: 26, fontWeight: 500, color: 'var(--savia)',
