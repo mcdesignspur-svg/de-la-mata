@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/primitives';
 import type { ConsumidorProfile } from '../../auth/ProfileContext';
 import { useCart } from '../../cart/CartContext';
@@ -38,7 +38,8 @@ type CajitaRow = {
 };
 
 export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile }) {
-  const { lines, subtotal, itemCount, add } = useCart();
+  const { lines, subtotal, itemCount, add, setQty, announce } = useCart();
+  const navigate = useNavigate();
   const { getPickupById, getProductById, getFarmBySlug, farms, pickupPoints, reload } = useCatalog();
   const { saveProfile } = useProfile();
   const pickup = getPickupById(profile.pickupId);
@@ -147,22 +148,28 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     const orderItems = items.filter(item => item.order_id === orderId);
     let added = 0;
     let skipped = 0;
+    let reduced = 0;
     for (const item of orderItems) {
       const product = getProductById(item.product_id);
       if (!product || product.stock <= 0) {
         skipped += 1;
         continue;
       }
-      add(item.product_id, Number(item.qty));
+      const wanted = Number(item.qty);
+      const qty = Math.min(wanted, product.stock);
+      if (qty < wanted) reduced += 1;
+      if (lines.some(line => line.productId === item.product_id)) setQty(item.product_id, qty);
+      else add(item.product_id, qty);
       added += 1;
     }
     if (added === 0) {
       setReorderNote('Nada de esa reserva está disponible ahora.');
       return;
     }
-    setReorderNote(skipped > 0
-      ? 'Añadimos lo que sigue disponible. Revisa el carrito antes de reservar.'
-      : 'Añadimos esa reserva al carrito. Revisa las cantidades antes de reservar.');
+    if (skipped > 0 || reduced > 0) {
+      announce('Pusimos en el carrito lo que sigue disponible. Revisa las cantidades antes de reservar.');
+    }
+    navigate('/checkout');
   };
 
   const cancelOrder = async (id: string) => {

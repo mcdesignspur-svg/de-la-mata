@@ -18,6 +18,7 @@ type CartState = {
   itemCount: number;
   subtotal: number;
   notice: string | null;
+  announce: (message: string) => void;
   dismissNotice: () => void;
 };
 
@@ -80,6 +81,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [getProductById]);
 
   const clear = useCallback(() => setLines([]), []);
+  const announce = useCallback((message: string) => setNotice(message), []);
   const dismissNotice = useCallback(() => setNotice(null), []);
 
   useEffect(() => {
@@ -118,7 +120,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return { itemCount: count, subtotal: total };
   }, [lines, getProductById]);
 
-  const value: CartState = { lines, add, remove, setQty, clear, itemCount, subtotal, notice, dismissNotice };
+  const value: CartState = { lines, add, remove, setQty, clear, itemCount, subtotal, notice, announce, dismissNotice };
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>;
 }
 
