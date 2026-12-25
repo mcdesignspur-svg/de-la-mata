@@ -208,7 +208,7 @@ export function CheckoutPage() {
                           <button type="button" className="qty-btn" onClick={() => setQty(line.productId, line.qty - 1)} aria-label={`Quitar ${stepUnitPhrase(product.unit)} de ${product.name}`}>
                             {Icons.minus(16, '#225A40')}
                           </button>
-                          <span className="qty-value">{line.qty}</span>
+                          <span className="qty-value" aria-live="polite">{formatQty(line.qty, product.unit)}</span>
                           <button
                             type="button"
                             className="qty-btn"
