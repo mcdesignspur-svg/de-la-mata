@@ -361,7 +361,8 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                     </div>
                   )}
                   <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                    Pago pendiente · {orderPickup?.name ?? order.pickup_id}
+                    {order.status === 'cancelado' ? '' : 'Pago pendiente · '}
+                    {orderPickup?.name ?? order.pickup_id}
                     {orderPickup ? ` · ${orderPickup.schedule}` : ''}
                     {orderPickup && (order.status === 'reservado' || order.status === 'empacado')
                       ? ` · próximo recogido ${formatPickupWhen(orderPickup.schedule)}`
