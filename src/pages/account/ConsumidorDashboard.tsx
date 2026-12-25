@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/primitives';
 import type { ConsumidorProfile } from '../../auth/ProfileContext';
@@ -57,6 +57,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const [cajita, setCajita] = useState<CajitaRow | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadingOrders, setLoadingOrders] = useState(true);
+  const phoneRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
     setLoadingOrders(true);
@@ -183,6 +184,19 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     }
   };
 
+  const needsPhone = !isValidPhone(profile.phone);
+  const hasOpenPickup = Boolean(cajita) || orders.some(order => order.status === 'reservado' || order.status === 'empacado');
+  const startEdit = (focusPhone = false) => {
+    setName(profile.name);
+    setPhone(formatPhone(profile.phone));
+    setTown(profile.town);
+    setHousehold(String(profile.householdSize));
+    setPickupId(profile.pickupId || pickupPoints[0]?.id || '');
+    setEditing(true);
+    setSaved(false);
+    if (focusPhone) requestAnimationFrame(() => phoneRef.current?.focus());
+  };
+
   const cartProducts = lines
     .map(l => ({ line: l, product: getProductById(l.productId) }))
     .filter((x): x is { line: typeof lines[number]; product: NonNullable<ReturnType<typeof getProductById>> } => Boolean(x.product));
@@ -199,6 +213,20 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         </p>
         {saved && <p style={{ margin: '12px 0 0', color: 'var(--savia)' }}>Guardamos tus datos.</p>}
       </section>
+
+      {needsPhone && hasOpenPickup && !editing && (
+        <section className="container" style={{ marginBottom: 32 }}>
+          <div className="card card-pad">
+            <div className="eyebrow">Teléfono</div>
+            <p style={{ margin: '8px 0 12px' }}>
+              Tienes un recogido pendiente y la cuenta no tiene un teléfono de 10 dígitos. La finca lo necesita para llamarte.
+            </p>
+            <button type="button" className="btn btn-primary" onClick={() => startEdit(true)}>
+              Añadir teléfono
+            </button>
+          </div>
+        </section>
+      )}
 
       {(profile.cajitaInterested || cajita) && (
         <section className="container" style={{ marginBottom: 32 }}>
@@ -275,15 +303,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                   {pickup.street} · {pickup.town} · {pickup.schedule} · {pickupTodayLabel(pickup.schedule)} · próximo recogido {formatPickupWhen(pickup.schedule)}
                 </div>
               )}
-              <button type="button" className="btn btn-ghost" style={{ marginTop: 14 }} onClick={() => {
-                setName(profile.name);
-                setPhone(formatPhone(profile.phone));
-                setTown(profile.town);
-                setHousehold(String(profile.householdSize));
-                setPickupId(profile.pickupId || pickupPoints[0]?.id || '');
-                setEditing(true);
-                setSaved(false);
-              }}>
+              <button type="button" className="btn btn-ghost" style={{ marginTop: 14 }} onClick={() => startEdit()}>
                 Cambiar datos y recogido
               </button>
             </>
@@ -295,7 +315,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-phone">Teléfono</label>
-                <input id="cuenta-phone" className="field-input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} required />
+                <input ref={phoneRef} id="cuenta-phone" className="field-input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} required />
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-town">Pueblo</label>
