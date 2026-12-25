@@ -43,6 +43,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const pickup = getPickupById(profile.pickupId);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
+  const [phone, setPhone] = useState(profile.phone);
   const [town, setTown] = useState(profile.town);
   const [household, setHousehold] = useState(String(profile.householdSize));
   const [pickupId, setPickupId] = useState(profile.pickupId);
@@ -112,8 +113,8 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     setError(null);
     setSaved(false);
     const householdSize = Number(household);
-    if (!name.trim() || !town.trim() || !pickupId || !Number.isInteger(householdSize) || householdSize < 1 || householdSize > 20) {
-      setError('Revisa el nombre, el pueblo, las personas del hogar y el punto de recogido.');
+    if (!name.trim() || !phone.trim() || !town.trim() || !pickupId || !Number.isInteger(householdSize) || householdSize < 1 || householdSize > 20) {
+      setError('Revisa el nombre, el teléfono, el pueblo, las personas del hogar y el punto de recogido.');
       return;
     }
     setSaving(true);
@@ -122,6 +123,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         type: 'consumidor',
         name: name.trim(),
         email: profile.email,
+        phone: phone.trim(),
         town: town.trim(),
         householdSize,
         pickupId,
@@ -252,6 +254,9 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
             <>
               <div style={{ fontSize: 15, fontWeight: 600 }}>{profile.name}</div>
               <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{profile.email}</div>
+              <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>
+                {profile.phone.trim() ? profile.phone : 'Sin teléfono. La finca lo necesita para el recogido.'}
+              </div>
               <div style={{ fontSize: 15, fontWeight: 600, marginTop: 12 }}>{pickup?.name ?? 'Sin punto elegido'}</div>
               {pickup && (
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
@@ -260,6 +265,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               )}
               <button type="button" className="btn btn-ghost" style={{ marginTop: 14 }} onClick={() => {
                 setName(profile.name);
+                setPhone(profile.phone);
                 setTown(profile.town);
                 setHousehold(String(profile.householdSize));
                 setPickupId(profile.pickupId || pickupPoints[0]?.id || '');
@@ -274,6 +280,10 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-name">Nombre</label>
                 <input id="cuenta-name" className="field-input" value={name} onChange={e => setName(e.target.value)} autoComplete="name" required />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="cuenta-phone">Teléfono</label>
+                <input id="cuenta-phone" className="field-input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} required />
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-town">Pueblo</label>

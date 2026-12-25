@@ -14,6 +14,7 @@ type Draft = {
   name: string;
   email: string;
   password: string;
+  phone: string;
   town: string;
   householdSize: string;
   pickupId: string;
@@ -24,7 +25,7 @@ export function ConsumidorOnboarding() {
   const { pickupPoints } = useCatalog();
   const [step, setStep] = useState(1);
   const [draft, setDraft] = useState<Draft>({
-    name: '', email: '', password: '', town: '',
+    name: '', email: '', password: '', phone: '', town: '',
     householdSize: '2',
     pickupId: '',
     cajitaInterested: true,
@@ -44,7 +45,7 @@ export function ConsumidorOnboarding() {
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
 
   const stepValid = (() => {
-    if (step === 1) return draft.name.trim() && draft.email.includes('@') && draft.password.length >= 8;
+    if (step === 1) return draft.name.trim() && draft.email.includes('@') && draft.password.length >= 8 && draft.phone.trim();
     if (step === 2) return draft.town.trim() && Number(draft.householdSize) > 0;
     if (step === 3) return Boolean(draft.pickupId);
     return true;
@@ -67,6 +68,7 @@ export function ConsumidorOnboarding() {
         type: 'consumidor',
         name: draft.name.trim(),
         email: draft.email.trim(),
+        phone: draft.phone.trim(),
         town: draft.town.trim(),
         householdSize: Number(draft.householdSize),
         pickupId: draft.pickupId || pickupPoints[0]?.id || '',
@@ -95,7 +97,7 @@ export function ConsumidorOnboarding() {
         : 'Revisa tus datos.'
       }
       subtitle={
-        step === 1 ? 'Solo nombre, correo y contraseña. Las reservas quedan en tu cuenta. Todavía no se envía un correo.'
+        step === 1 ? 'Nombre, correo, contraseña y teléfono. La finca ve el teléfono en el pedido para el recogido. Todavía no se envía un correo.'
         : step === 2 ? 'Esto nos ayuda a recomendar el tamaño de la cajita.'
         : step === 3 ? 'Escoge tu punto de recogido y decide si reservas la Cajita Local desde el principio.'
         : <>La cuenta se crea al confirmar. Después te llevamos a {returnTo === '/checkout' ? <strong>tu reserva</strong> : returnTo?.startsWith('/cajita') || draft.cajitaInterested ? <strong>tu primera Cajita Local</strong> : <strong>el mercado</strong>}.</>
@@ -142,6 +144,12 @@ export function ConsumidorOnboarding() {
             <input id="c-password" className="field-input" type="password" autoComplete="new-password"
               value={draft.password} onChange={e => update({ password: e.target.value })}
               placeholder="Mínimo 8 caracteres"/>
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="c-phone">Teléfono</label>
+            <input id="c-phone" className="field-input" type="tel" autoComplete="tel" inputMode="tel"
+              value={draft.phone} onChange={e => update({ phone: e.target.value })}
+              placeholder="787-555-0100"/>
           </div>
         </div>
       )}
@@ -226,6 +234,7 @@ export function ConsumidorOnboarding() {
           summary={[
             ['Nombre', draft.name],
             ['Correo', draft.email],
+            ['Teléfono', draft.phone],
             ['Pueblo', draft.town],
             ['Hogar', `${draft.householdSize} persona${Number(draft.householdSize) === 1 ? '' : 's'}`],
             ['Recogido', pickupName],
