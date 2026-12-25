@@ -312,35 +312,9 @@ export function CajitaPage() {
                     <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{email || profile?.email}</div>
                   </div>
                 ) : (
-                  <>
-                    <div className="field">
-                      <label className="field-label" htmlFor="cajita-name">Tu nombre</label>
-                      <input
-                        id="cajita-name"
-                        className="field-input"
-                        type="text"
-                        required
-                        autoComplete="name"
-                        value={name}
-                        onChange={e => setName(e.target.value)}
-                        placeholder="Marisol Rivera"
-                      />
-                    </div>
-
-                    <div className="field">
-                      <label className="field-label" htmlFor="cajita-email">Correo</label>
-                      <input
-                        id="cajita-email"
-                        className="field-input"
-                        type="email"
-                        required
-                        autoComplete="email"
-                        value={email}
-                        onChange={e => setEmail(e.target.value)}
-                        placeholder="tu@correo.pr"
-                      />
-                    </div>
-                  </>
+                  <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-soft)' }}>
+                    Entra a tu cuenta para reservar. El nombre y el correo salen de esa cuenta.
+                  </p>
                 )}
 
                 <div className="field">
@@ -390,7 +364,7 @@ export function CajitaPage() {
 
                 {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
                 {!userId ? (
-                  <Link to={loginHref(pickupFromMap ? `/cajita?punto=${pickupFromMap}` : '/cajita')} className="btn btn-primary" style={{ width: '100%' }}>Entra para reservar</Link>
+                  <Link to={loginHref(selectedPickup ? `/cajita?punto=${selectedPickup}` : '/cajita')} className="btn btn-primary" style={{ width: '100%' }}>Entra para reservar</Link>
                 ) : profile?.type !== 'consumidor' ? (
                   <p style={{ margin: 0 }}>Solo una cuenta de consumidor puede reservar la cajita.</p>
                 ) : (
