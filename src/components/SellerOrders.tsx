@@ -170,6 +170,8 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
                   {[
                     orderChargeNote(status),
                     pickup?.name ?? order.pickup_id,
+                    pickup?.street ?? '',
+                    pickup?.town ?? '',
                     pickup ? formatSchedule(pickup.schedule) : '',
                     pickup && (status === 'reservado' || status === 'empacado')
                       ? `próximo recogido ${formatPickupWhen(pickup.schedule)}`
