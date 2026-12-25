@@ -216,7 +216,7 @@ export function CajitaPage() {
           <p>
             Reservas una cajita semanal. El contenido depende de lo que hayan publicado las fincas,
             y todavía no armamos la cajita con productos de fincas específicas.
-            El cobro se define después.
+            El cobro todavía no se hace en la app.
           </p>
         </div>
       </section>

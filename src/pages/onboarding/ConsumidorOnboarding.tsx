@@ -248,7 +248,7 @@ export function ConsumidorOnboarding() {
             draft.cajitaInterested
               ? [
                   'Al crear la cuenta te llevamos a escoger el tamaño de tu primera cajita',
-                  'Reservas la cajita ahora — el cobro se define después',
+                  'Reservas la cajita ahora. El cobro todavía no se hace en la app.',
                   pickupSchedule
                     ? `Recoges ${pickupSchedule.toLowerCase()} en el punto que escogiste`
                     : 'Recoges en el punto que escogiste, el día y el horario de ese punto',
