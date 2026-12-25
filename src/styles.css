@@ -567,6 +567,29 @@ button { font-family: inherit; }
 }
 .card-pad { padding: 16px; }
 
+.farm-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.farm-stat {
+  min-width: 0;
+  padding: 12px 8px;
+}
+
+.farm-stat-value {
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--savia);
+}
+
+.farm-stat-label {
+  overflow-wrap: anywhere;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+
 /* ─────────────────────────────────────────────────────
    Image placeholders (legacy moodboard)
    ───────────────────────────────────────────────────── */
@@ -1051,10 +1074,13 @@ button { font-family: inherit; }
    Onboarding shell — distraction-free flow chrome
    ───────────────────────────────────────────────────── */
 .onboarding-shell {
+  height: 100vh;
+  height: 100dvh;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: var(--hueso);
 }
 .onboarding-shell.tinted { background: var(--crema); }
@@ -1110,6 +1136,9 @@ button { font-family: inherit; }
   padding: 16px var(--container-pad) 32px;
   width: 100%;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .onboarding-title {
   font-family: 'Fraunces', Georgia, serif;
@@ -1134,14 +1163,12 @@ button { font-family: inherit; }
 }
 
 .onboarding-footer {
-  position: sticky;
-  bottom: 0;
+  flex-shrink: 0;
   background: rgba(247, 241, 227, 0.94);
   backdrop-filter: saturate(180%) blur(14px);
   -webkit-backdrop-filter: saturate(180%) blur(14px);
   border-top: 1px solid var(--line-soft);
   padding-bottom: env(safe-area-inset-bottom);
-  z-index: 5;
 }
 .onboarding-shell.plain .onboarding-footer { background: rgba(251, 248, 241, 0.94); }
 .onboarding-footer-inner {

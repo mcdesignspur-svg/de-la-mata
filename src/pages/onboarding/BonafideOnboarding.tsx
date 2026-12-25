@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { OnboardingShell } from './OnboardingShell';
+import { OnboardingShell, scrollOnboardingTop } from './OnboardingShell';
 import { Icons } from '../../components/primitives';
 import { useProfile } from '../../auth/ProfileContext';
 import { authErrorMessage } from '../../lib/neon';
@@ -44,14 +44,14 @@ export function BonafideOnboarding() {
     if (!stepValid) return;
     if (step < TOTAL_STEPS) {
       setStep(s => s + 1);
-      window.scrollTo({ top: 0 });
+      scrollOnboardingTop();
     }
   };
 
   const back = () => {
     if (step > 1) {
       setStep(s => s - 1);
-      window.scrollTo({ top: 0 });
+      scrollOnboardingTop();
     }
   };
 

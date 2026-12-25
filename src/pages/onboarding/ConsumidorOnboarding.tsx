@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { OnboardingShell } from './OnboardingShell';
+import { OnboardingShell, scrollOnboardingTop } from './OnboardingShell';
 import { ConfirmationCard } from './BonafideOnboarding';
 import { Icons, ProduceGlyph, type ProduceKind } from '../../components/primitives';
 import { categories } from '../../data/products';
@@ -63,10 +63,10 @@ export function ConsumidorOnboarding() {
   const next = () => {
     if (!stepValid || step >= TOTAL_STEPS) return;
     setStep(s => s + 1);
-    window.scrollTo({ top: 0 });
+    scrollOnboardingTop();
   };
   const back = () => {
-    if (step > 1) { setStep(s => s - 1); window.scrollTo({ top: 0 }); }
+    if (step > 1) { setStep(s => s - 1); scrollOnboardingTop(); }
   };
 
   const finish = async () => {
@@ -107,7 +107,7 @@ export function ConsumidorOnboarding() {
       subtitle={
         step === 1 ? 'Solo nombre, correo y contraseña. Las reservas quedan en tu cuenta. Todavía no se envía un correo.'
         : step === 2 ? 'Esto nos ayuda a recomendar el tamaño de la cajita.'
-        : step === 3 ? 'Escoge tu punto de recogido y decide si te suscribes a la Cajita Local desde el principio.'
+        : step === 3 ? 'Escoge tu punto de recogido y decide si reservas la Cajita Local desde el principio.'
         : <>Listo. Si quieres, te llevamos directo a {returnTo === '/checkout' ? <strong>tu reserva</strong> : returnTo?.startsWith('/cajita') || draft.cajitaInterested ? <strong>tu primera Cajita Local</strong> : <strong>el mercado</strong>}.</>
       }
       footer={
@@ -224,7 +224,7 @@ export function ConsumidorOnboarding() {
           </div>
 
           <div className="field">
-            <div className="field-label">¿Te suscribes a la Cajita Local?</div>
+            <div className="field-label">¿Quieres reservar la Cajita Local?</div>
             <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
               <button
                 type="button"
@@ -260,7 +260,7 @@ export function ConsumidorOnboarding() {
             ['Pueblo', draft.town],
             ['Hogar', `${draft.householdSize} persona${Number(draft.householdSize) === 1 ? '' : 's'}`],
             ['Recogido', pickupName],
-            ['Cajita Local', draft.cajitaInterested ? 'Sí, suscripción semanal' : 'No por ahora'],
+            ['Cajita Local', draft.cajitaInterested ? 'Sí, reserva semanal sin cobro' : 'No por ahora'],
           ]}
           nextSteps={
             draft.cajitaInterested

@@ -121,17 +121,15 @@ export function FincaPage() {
             </div>
           </div>
 
-          <div style={{
-            display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8,
-          }}>
+          <div className="farm-stats">
             {[
               { v: farm.cuerdas, u: 'cuerdas' },
               { v: products.length, u: products.length === 1 ? 'producto' : 'productos' },
               { v: products.filter(product => product.stock > 0).length, u: 'disponibles' },
             ].map((s, i) => (
-              <div key={i} className="card card-pad">
-                <div className="serif" style={{ fontSize: 28, fontWeight: 500, color: 'var(--savia)' }}>{s.v}</div>
-                <div className="eyebrow">{s.u}</div>
+              <div key={i} className="card card-pad farm-stat">
+                <div className="serif farm-stat-value">{s.v}</div>
+                <div className="eyebrow farm-stat-label">{s.u}</div>
               </div>
             ))}
           </div>
