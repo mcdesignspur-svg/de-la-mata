@@ -18,6 +18,7 @@ export function CheckoutPage() {
   const [tip, setTip] = useState(0);
   const [confirmedId, setConfirmedId] = useState<string | null>(null);
   const [confirmedSummary, setConfirmedSummary] = useState('');
+  const [confirmedTip, setConfirmedTip] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -50,6 +51,7 @@ export function CheckoutPage() {
       return;
     }
     setConfirmedSummary(lineItems.map(({ line, product }) => `${product.name} × ${line.qty}`).join(' · '));
+    setConfirmedTip(tip);
     clear();
     await reload();
     setConfirmedId(typeof data === 'string' ? data : String(data));
@@ -68,6 +70,11 @@ export function CheckoutPage() {
           </p>
           {confirmedSummary && (
             <p style={{ marginTop: 12, color: 'var(--ink-soft)' }}>{confirmedSummary}</p>
+          )}
+          {confirmedTip > 0 && (
+            <p style={{ marginTop: 8, color: 'var(--ink-soft)' }}>
+              Incluye ${confirmedTip.toFixed(2)} de aporte al agricultor.
+            </p>
           )}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 24 }}>
             <Link to="/mercado" className="btn btn-primary">Volver al mercado</Link>

@@ -14,6 +14,7 @@ type OrderRow = {
   id: string;
   status: string;
   total: number;
+  tip: number;
   created_at: string;
   pickup_id: string;
 };
@@ -56,7 +57,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     const [{ data: orderRows, error: orderError }, { data: cajitaRows }] = await Promise.all([
       neon
         .from('orders')
-        .select('id, status, total, created_at, pickup_id')
+        .select('id, status, total, tip, created_at, pickup_id')
         .eq('buyer_user_id', profile.userId)
         .order('created_at', { ascending: false }),
       neon
@@ -311,6 +312,11 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                     {order.id.slice(0, 8)} · {formatOrderDate(order.created_at, true)}
                   </div>
                   <div style={{ marginTop: 4 }}>${Number(order.total).toFixed(2)} · {labelOrderStatus(order.status)}</div>
+                  {Number(order.tip) > 0 && (
+                    <div style={{ fontSize: 12, color: 'var(--ink-soft)', marginTop: 2 }}>
+                      Incluye ${Number(order.tip).toFixed(2)} de aporte al agricultor
+                    </div>
+                  )}
                   <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
                     Pago pendiente · {orderPickup?.name ?? order.pickup_id}
                     {orderPickup ? ` · ${orderPickup.schedule}` : ''}
