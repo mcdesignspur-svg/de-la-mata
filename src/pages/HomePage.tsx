@@ -230,7 +230,7 @@ export function HomePage() {
                 {f.name}
               </div>
               <div style={{ fontSize: 13, color: 'var(--muted)' }}>
-                {f.generation > 0 ? `${f.farmer} · ${f.generation}ª generación` : f.farmer}
+                {f.since > 0 && f.generation > 0 ? `${f.farmer} · ${f.generation}ª generación` : f.farmer}
               </div>
               <div style={{ display: 'flex', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
                 {f.tier === 'bonafide'

@@ -93,13 +93,24 @@ create table if not exists public.farms (
   harvests integer not null default 0,
   organic boolean not null default false,
   tier text not null check (tier in ('bonafide', 'patio')),
-  since integer not null default 2026,
-  generation integer not null default 1,
+  since integer not null default 0,
+  generation integer not null default 0,
   in_harvest jsonb not null default '[]'::jsonb,
   story text not null default '',
   published boolean not null default false,
   created_at timestamptz not null default now()
 );
+
+alter table public.farms alter column since set default 0;
+alter table public.farms alter column generation set default 0;
+
+-- Las fichas aprobadas en la app no traen año ni generación. No inventar 2026 ni 1ª generación.
+update public.farms
+set since = 0, generation = 0
+where owner_user_id is not null
+  and barrio = ''
+  and since = 2026
+  and generation = 1;
 
 create table if not exists public.pickup_points (
   id text primary key,
@@ -488,7 +499,7 @@ begin
   );
 
   insert into public.farms (
-    slug, owner_user_id, name, farmer, bio, region, barrio, cuerdas, tier, published, story
+    slug, owner_user_id, name, farmer, bio, region, barrio, cuerdas, tier, since, generation, published, story
   ) values (
     v_slug,
     p_user_id,
@@ -499,6 +510,8 @@ begin
     '',
     coalesce(v_profile.cuerdas, 0),
     case when v_profile.role = 'bonafide' then 'bonafide' else 'patio' end,
+    0,
+    0,
     true,
     coalesce(v_profile.produces, '')
   )

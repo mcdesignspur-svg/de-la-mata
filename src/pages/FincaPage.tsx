@@ -72,8 +72,8 @@ export function FincaPage() {
                   ? <span className="badge badge-bonafide">Bonafide · cuenta revisada</span>
                   : <span className="badge" style={{ background: '#FAEBC2', color: '#5a4a2a' }}>Cosecha de Patio</span>
                 }
-                <span className="badge badge-soft">Cultivando desde {farm.since}</span>
-                {farm.generation > 0 && <span className="badge badge-soft">{farm.generation}ª generación</span>}
+                {farm.since > 0 && <span className="badge badge-soft">Cultivando desde {farm.since}</span>}
+                {farm.since > 0 && farm.generation > 0 && <span className="badge badge-soft">{farm.generation}ª generación</span>}
               </div>
             </div>
           </div>
