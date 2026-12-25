@@ -519,7 +519,7 @@ button { font-family: inherit; }
   align-items: center;
   gap: 6px;
   padding: 7px 12px;
-  min-height: 40px;
+  min-height: 44px;
   border-radius: 100px;
   background: var(--crema);
   color: var(--savia);
