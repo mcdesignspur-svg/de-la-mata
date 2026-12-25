@@ -13,6 +13,7 @@ export function HomePage() {
   const [filter, setFilter] = useState<ProduceKind | 'all'>('all');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<'disponible' | 'precio-asc' | 'precio-desc' | 'nombre'>('disponible');
+  const [organicOnly, setOrganicOnly] = useState(false);
   const { profile } = useProfile();
   const { products, farms } = useCatalog();
   const firstName = profile?.name.split(' ')[0];
@@ -22,6 +23,7 @@ export function HomePage() {
   const filtered = useMemo(() => {
     let list = products;
     if (filter !== 'all') list = list.filter(p => p.kind === filter);
+    if (organicOnly) list = list.filter(p => p.organic);
     const q = query.trim().toLowerCase();
     if (q) {
       list = list.filter(p => {
@@ -40,7 +42,7 @@ export function HomePage() {
       return available || a.name.localeCompare(b.name, 'es');
     });
     return sorted;
-  }, [filter, query, sort, products, farms]);
+  }, [filter, query, sort, organicOnly, products, farms]);
 
   return (
     <CatalogStatus>
@@ -119,6 +121,13 @@ export function HomePage() {
           >
             Todo
           </button>
+          <button
+            type="button"
+            onClick={() => setOrganicOnly(value => !value)}
+            className={`chip ${organicOnly ? 'active' : ''}`}
+          >
+            Orgánico
+          </button>
           {categories.map(c => (
             <button
               key={c.kind}
@@ -188,7 +197,7 @@ export function HomePage() {
           }}>
             No hay producto para esa búsqueda — prueba otro cultivo o limpia el filtro.
             <div style={{ marginTop: 16 }}>
-              <button type="button" className="btn btn-ghost" onClick={() => { setQuery(''); setFilter('all'); }}>
+              <button type="button" className="btn btn-ghost" onClick={() => { setQuery(''); setFilter('all'); setOrganicOnly(false); }}>
                 Limpiar búsqueda
               </button>
             </div>

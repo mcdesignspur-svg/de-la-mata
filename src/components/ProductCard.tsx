@@ -35,6 +35,7 @@ export function ProductCard({ product }: { product: Product }) {
       </div>
       <div className="body">
         <div className="name">{product.name}</div>
+        {product.organic && <div className="product-organic">Orgánico</div>}
         <div className="farm">
           {Icons.pin(11, '#6b7a6b')}
           <span className="farm-meta">

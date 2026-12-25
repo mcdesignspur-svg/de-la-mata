@@ -18,7 +18,7 @@ type Listing = {
 };
 
 export function ProducerListings({ farmSlug, pending }: { farmSlug: string | null; pending: boolean }) {
-  const { reload } = useCatalog();
+  const { reload, getFarmBySlug } = useCatalog();
   const [rows, setRows] = useState<Listing[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -85,7 +85,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
       harvested_hours_ago: grade === 'A' ? 4 : grade === 'B' ? 24 : 72,
       price_multiplier: multiplier,
       active: true,
-      organic: false,
+      organic: getFarmBySlug(farmSlug)?.organic ?? false,
     });
     if (insertError) {
       setError(insertError.message);
