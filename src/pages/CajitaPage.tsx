@@ -492,9 +492,26 @@ export function CajitaPage() {
                 ) : profile?.type !== 'consumidor' ? (
                   <p style={{ margin: 0 }}>Solo una cuenta de consumidor puede reservar la cajita.</p>
                 ) : (
-                  <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-                    {reservation ? 'Guardar cambios' : 'Reservar mi cajita'} {Icons.arrow(16, '#F7F1E3')}
-                  </button>
+                  <>
+                    <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
+                      {reservation ? 'Guardar cambios' : 'Reservar mi cajita'} {Icons.arrow(16, '#F7F1E3')}
+                    </button>
+                    {reservation && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        style={{ width: '100%' }}
+                        onClick={() => {
+                          setSize(reservation.size);
+                          setPickup(reservation.pickup_id);
+                          setError(null);
+                          setEditing(false);
+                        }}
+                      >
+                        Volver a tu cajita
+                      </button>
+                    )}
+                  </>
                 )}
                 {(!profile || profile.type === 'consumidor') && (
                   <p className="mono" style={{ fontSize: 11, color: 'var(--muted)', textAlign: 'center', margin: 0 }}>
