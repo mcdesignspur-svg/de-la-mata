@@ -355,7 +355,9 @@ export function CajitaPage() {
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
                   Recogido en {selectedPoint?.name}
-                  {selectedPoint?.schedule ? ` · ${pickupTodayLabel(selectedPoint.schedule)}` : ''}
+                  {selectedPoint ? ` · ${selectedPoint.street} · ${selectedPoint.town} · ` : ''}
+                  {selectedPoint ? <span style={{ whiteSpace: 'nowrap' }}>{formatSchedule(selectedPoint.schedule)}</span> : null}
+                  {selectedPoint ? ` · ${pickupTodayLabel(selectedPoint.schedule)}` : ''}
                 </div>
                 {reservation.status !== 'pausada' && nextPickup && (
                   <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
