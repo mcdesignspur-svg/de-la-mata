@@ -93,27 +93,15 @@ export function HomePage() {
       </section>
 
       <section className="container" style={{ marginBottom: 32 }}>
-        <div style={{
-          background: '#fff',
-          border: '1px solid var(--line-soft)',
-          borderRadius: 18,
-          padding: '14px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-        }}>
+        <label className="market-search-box">
           {Icons.search(20, '#6b7a6b')}
           <input
             type="search"
             className="market-search"
+            aria-label="Buscar en el mercado"
             placeholder="Buscar yautía, café, mangó…"
             value={query}
             onChange={e => setQuery(e.target.value)}
-            style={{
-              flex: 1, minWidth: 0, border: 'none', outline: 'none',
-              fontFamily: 'inherit', fontSize: 16, background: 'transparent',
-              color: 'var(--ink)',
-            }}
           />
           {query && (
             <button
@@ -131,7 +119,7 @@ export function HomePage() {
               </svg>
             </button>
           )}
-        </div>
+        </label>
 
         <div className="noscroll" style={{
           display: 'flex', gap: 8, marginTop: 16, overflowX: 'auto', paddingBottom: 4,

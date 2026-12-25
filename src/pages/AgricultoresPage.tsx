@@ -292,7 +292,7 @@ export function AgricultoresPage() {
           </div>
 
           <p className="mono" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 16 }}>
-            ¿No estás seguro? <Link to="/onboarding" style={{ color: 'var(--savia)', textDecoration: 'underline' }}>Te ayudamos a escoger</Link>
+            ¿No estás seguro? <Link to="/onboarding" className="text-link">Te ayudamos a escoger</Link>
           </p>
         </div>
       </section>

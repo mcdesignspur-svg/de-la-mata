@@ -126,9 +126,12 @@ export function FincaPage() {
 
           <div className="farm-stats">
             {[
-              { v: farm.cuerdas, u: 'cuerdas' },
+              { v: farm.cuerdas, u: farm.cuerdas === 1 ? 'cuerda' : 'cuerdas' },
               { v: products.length, u: products.length === 1 ? 'producto' : 'productos' },
-              { v: products.filter(product => product.stock > 0).length, u: 'disponibles' },
+              {
+                v: products.filter(product => product.stock > 0).length,
+                u: products.filter(product => product.stock > 0).length === 1 ? 'disponible' : 'disponibles',
+              },
             ].map((s, i) => (
               <div key={i} className="card card-pad farm-stat">
                 <div className="serif farm-stat-value">{s.v}</div>
