@@ -31,6 +31,24 @@ export function formatTodayPR(from = new Date()): string {
   });
 }
 
+export function formatMonthPR(from = new Date()): string {
+  return from.toLocaleDateString('es-PR', {
+    month: 'long',
+    timeZone: 'America/Puerto_Rico',
+  });
+}
+
+/** First instant of the current month in Puerto Rico. The island stays on UTC-4 all year. */
+export function puertoRicoMonthStart(from = new Date()): Date {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Puerto_Rico',
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(from);
+  const value = (type: string) => parts.find(part => part.type === type)?.value ?? '';
+  return new Date(`${value('year')}-${value('month')}-01T00:00:00-04:00`);
+}
+
 export function greetingForNow(from = new Date()): string {
   const hour = Number(new Intl.DateTimeFormat('en-US', {
     hour: 'numeric',
