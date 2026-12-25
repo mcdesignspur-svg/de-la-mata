@@ -5,7 +5,7 @@ import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { loginHref } from '../lib/returnTo';
-import { formatPickupWhen, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
+import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
 import { unitDisplay } from '../data/products';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -458,7 +458,7 @@ export function CajitaPage() {
                       {' · '}
                       {selectedPoint.street}
                       {' · '}
-                      {selectedPoint.schedule}
+                      {formatSchedule(selectedPoint.schedule)}
                       {' · '}
                       {pickupTodayLabel(selectedPoint.schedule)}
                       {nextPickup ? ` · próximo recogido ${nextPickup}` : ''}

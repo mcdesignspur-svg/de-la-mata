@@ -8,6 +8,7 @@ import { useProfile } from '../../auth/ProfileContext';
 import { authErrorMessage } from '../../lib/neon';
 import { safeReturnTo } from '../../lib/returnTo';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
+import { formatSchedule } from '../../lib/pickup';
 
 const TOTAL_STEPS = 4;
 
@@ -83,7 +84,7 @@ export function ConsumidorOnboarding() {
 
   const selectedPickup = pickupPoints.find(p => p.id === draft.pickupId);
   const pickupName = selectedPickup?.name ?? '—';
-  const pickupSchedule = selectedPickup?.schedule ?? '';
+  const pickupSchedule = selectedPickup ? formatSchedule(selectedPickup.schedule) : '';
 
   return (
     <OnboardingShell
@@ -199,7 +200,7 @@ export function ConsumidorOnboarding() {
                 {' · '}
                 {pickupPoints.find(p => p.id === draft.pickupId)?.street}
                 {' · '}
-                {pickupPoints.find(p => p.id === draft.pickupId)?.schedule}
+                {formatSchedule(pickupPoints.find(p => p.id === draft.pickupId)?.schedule ?? '')}
               </div>
             )}
           </div>
