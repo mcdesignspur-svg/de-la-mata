@@ -984,6 +984,13 @@ button { font-family: inherit; }
   height: 44px;
   flex-shrink: 0;
 }
+.product-card .product-qty .qty-value {
+  flex: 1;
+  min-width: 0;
+  padding: 0 2px;
+  font-size: 12px;
+  line-height: 1.15;
+}
 
 /* ─────────────────────────────────────────────────────
    Hero / banners

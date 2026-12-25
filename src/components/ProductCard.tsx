@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { effectivePrice, freshnessNote, isDiscounted, priceUnitLabel, stepUnitPhrase, stockAvailabilityLabel, visibleFreshnessNote, type Product } from '../data/products';
+import { effectivePrice, formatQty, freshnessNote, isDiscounted, priceUnitLabel, stepUnitPhrase, stockAvailabilityLabel, visibleFreshnessNote, type Product } from '../data/products';
 import { useCatalog } from '../catalog/CatalogContext';
 import { ProduceGlyph, Icons } from './primitives';
 import { FreshnessBadge } from './FreshnessBadge';
@@ -78,7 +78,7 @@ export function ProductCard({ product }: { product: Product }) {
             >
               {Icons.minus(16, '#225A40')}
             </button>
-            <span className="qty-value" aria-live="polite">{inCart}</span>
+            <span className="qty-value" aria-live="polite">{formatQty(inCart, product.unit)}</span>
             <button
               type="button"
               className="qty-btn"
