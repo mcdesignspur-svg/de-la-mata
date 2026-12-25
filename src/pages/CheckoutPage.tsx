@@ -10,6 +10,7 @@ import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { loginHref } from '../lib/returnTo';
 import { formatPickupWhen, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
+import { isValidPhone, PHONE_HINT } from '../lib/phone';
 
 export function CheckoutPage() {
   const { lines, setQty, remove, subtotal, itemCount, clear } = useCart();
@@ -25,7 +26,7 @@ export function CheckoutPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [phone, setPhone] = useState('');
-  const needsPhone = profile?.type === 'consumidor' && !profile.phone.trim();
+  const needsPhone = profile?.type === 'consumidor' && !isValidPhone(profile.phone);
 
   const lineItems = useMemo(() => {
     return lines
@@ -64,13 +65,19 @@ export function CheckoutPage() {
     if (confirmedId) window.scrollTo({ top: 0 });
   }, [confirmedId]);
 
+  useEffect(() => {
+    if (profile?.type === 'consumidor' && profile.phone.trim() && !isValidPhone(profile.phone)) {
+      setPhone(current => current || profile.phone);
+    }
+  }, [profile]);
+
   const reserve = async () => {
     setBusy(true);
     setError(null);
-    if (profile?.type === 'consumidor' && !profile.phone.trim()) {
-      if (!phone.trim()) {
+    if (profile?.type === 'consumidor' && !isValidPhone(profile.phone)) {
+      if (!isValidPhone(phone)) {
         setBusy(false);
-        setError('Escribe un teléfono para que la finca pueda contactarte en el recogido.');
+        setError(PHONE_HINT);
         return;
       }
       try {
@@ -315,7 +322,7 @@ export function CheckoutPage() {
                       placeholder="787-555-0100"
                     />
                     <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--muted)' }}>
-                      La finca ve este teléfono en el pedido para el recogido.
+                      La finca ve este teléfono en el pedido para el recogido. {PHONE_HINT}
                     </p>
                   </div>
                 )}

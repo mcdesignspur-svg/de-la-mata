@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useProfile, type BonafideProfile, type PatioProfile } from '../../auth/ProfileContext';
 import { useCatalog } from '../../catalog/CatalogContext';
+import { isValidPhone, PHONE_HINT } from '../../lib/phone';
 
 type FarmerProfile = BonafideProfile | PatioProfile;
 
@@ -40,8 +41,12 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
     const nextName = name.trim();
     const nextPhone = phone.trim();
     const nextTown = town.trim();
-    if (!nextName || !nextPhone || !nextTown) {
-      setError('Revisa el nombre, el teléfono y el pueblo.');
+    if (!nextName || !nextTown) {
+      setError('Revisa el nombre y el pueblo.');
+      return;
+    }
+    if (!isValidPhone(nextPhone)) {
+      setError(PHONE_HINT);
       return;
     }
     if (profile.type === 'bonafide') {

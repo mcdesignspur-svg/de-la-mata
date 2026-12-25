@@ -376,8 +376,14 @@ begin
     raise exception 'Ese punto de recogido no existe.';
   end if;
 
-  if coalesce(trim(v_profile.phone), '') = '' then
-    raise exception 'Añade un teléfono en tu cuenta para reservar.';
+  if not (
+    length(regexp_replace(coalesce(v_profile.phone, ''), '\D', '', 'g')) = 10
+    or (
+      length(regexp_replace(coalesce(v_profile.phone, ''), '\D', '', 'g')) = 11
+      and left(regexp_replace(coalesce(v_profile.phone, ''), '\D', '', 'g'), 1) = '1'
+    )
+  ) then
+    raise exception 'Añade un teléfono de 10 dígitos en tu cuenta para reservar.';
   end if;
 
   if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then

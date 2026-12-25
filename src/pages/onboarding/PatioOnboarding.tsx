@@ -5,6 +5,7 @@ import { ConfirmationCard } from './BonafideOnboarding';
 import { Icons } from '../../components/primitives';
 import { useProfile } from '../../auth/ProfileContext';
 import { authErrorMessage } from '../../lib/neon';
+import { isValidPhone, PHONE_HINT } from '../../lib/phone';
 
 const TOTAL_STEPS = 4;
 
@@ -43,7 +44,7 @@ export function PatioOnboarding() {
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
 
   const stepValid = (() => {
-    if (step === 1) return draft.name.trim() && draft.email.includes('@') && draft.password.length >= 8 && draft.phone.trim();
+    if (step === 1) return draft.name.trim() && draft.email.includes('@') && draft.password.length >= 8 && isValidPhone(draft.phone);
     if (step === 2) return draft.town.trim() && draft.produces.trim() && draft.monthlyEstimate;
     if (step === 3) return draft.vouchedByName.trim() && /^PR-?\d{3,}$/i.test(draft.vouchedByBonafide.trim());
     return true;
@@ -145,6 +146,9 @@ export function PatioOnboarding() {
             <input id="p-phone" className="field-input" type="tel" autoComplete="tel" inputMode="tel"
               value={draft.phone} onChange={e => update({ phone: e.target.value })}
               placeholder="787-555-0149"/>
+            {draft.phone.trim() && !isValidPhone(draft.phone) && (
+              <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--tierra)' }}>{PHONE_HINT}</p>
+            )}
           </div>
         </div>
       )}
