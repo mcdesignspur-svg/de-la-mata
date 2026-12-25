@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
 import { useCart } from '../cart/CartContext';
 import { effectivePrice, isDiscounted } from '../data/products';
@@ -15,7 +15,8 @@ export function CheckoutPage() {
   const { lines, setQty, remove, subtotal, itemCount, clear } = useCart();
   const { getProductById, getFarmBySlug, pickupPoints, reload } = useCatalog();
   const { profile, userId } = useProfile();
-  const [pickup, setPickup] = useState('');
+  const [params, setParams] = useSearchParams();
+  const requestedPickup = params.get('punto') ?? '';
   const [tip, setTip] = useState(0);
   const [confirmedId, setConfirmedId] = useState<string | null>(null);
   const [confirmedSummary, setConfirmedSummary] = useState('');
@@ -30,7 +31,9 @@ export function CheckoutPage() {
   }, [lines, getProductById]);
 
   const profilePickup = profile?.type === 'consumidor' ? profile.pickupId : '';
-  const selectedPickup = pickup || profilePickup || pickupPoints[0]?.id || '';
+  const pickupFromQuery = pickupPoints.some(point => point.id === requestedPickup) ? requestedPickup : '';
+  const selectedPickup = pickupFromQuery || profilePickup || pickupPoints[0]?.id || '';
+  const checkoutReturn = selectedPickup ? `/checkout?punto=${selectedPickup}` : '/checkout';
   const total = subtotal + tip;
   const pickupPoint = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
 
@@ -174,7 +177,7 @@ export function CheckoutPage() {
                     id="checkout-pickup"
                     className="field-select"
                     value={selectedPickup}
-                    onChange={e => setPickup(e.target.value)}
+                    onChange={e => setParams({ punto: e.target.value }, { replace: true })}
                   >
                     {pickupPoints.map(p => (
                       <option key={p.id} value={p.id}>
@@ -241,7 +244,7 @@ export function CheckoutPage() {
               {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
 
               {!userId ? (
-                <Link to={loginHref('/checkout')} className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '18px 20px', fontSize: 16 }}>
+                <Link to={loginHref(checkoutReturn)} className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '18px 20px', fontSize: 16 }}>
                   Entra para reservar
                 </Link>
               ) : profile?.type !== 'consumidor' ? (
