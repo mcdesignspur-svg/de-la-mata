@@ -84,7 +84,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
       ) : (
         <div style={{ display: 'grid', gap: 20 }}>
           {([
-            ['Por entregar', orders.filter(order => order.status === 'reservado' || order.status === 'empacado')],
+            ['Por recoger', orders.filter(order => order.status === 'reservado' || order.status === 'empacado')],
             ['Anteriores', orders.filter(order => order.status !== 'reservado' && order.status !== 'empacado')],
           ] as const).map(([title, group]) => group.length === 0 ? null : (
             <div key={title}>

@@ -88,7 +88,9 @@ export function ConsumidorOnboarding() {
     }
   };
 
-  const pickupName = pickupPoints.find(p => p.id === draft.pickupId)?.name ?? '—';
+  const selectedPickup = pickupPoints.find(p => p.id === draft.pickupId);
+  const pickupName = selectedPickup?.name ?? '—';
+  const pickupSchedule = selectedPickup?.schedule ?? '';
 
   return (
     <OnboardingShell
@@ -265,12 +267,16 @@ export function ConsumidorOnboarding() {
               ? [
                   'Te llevamos a escoger el tamaño de tu primera cajita',
                   'Reservas la cajita ahora — el cobro se define después',
-                  'Recoges sábado en el punto que escogiste',
+                  pickupSchedule
+                    ? `Recoges ${pickupSchedule.toLowerCase()} en el punto que escogiste`
+                    : 'Recoges en el punto que escogiste, el día y el horario de ese punto',
                 ]
               : [
                   'Te llevamos al mercado para escoger producto',
                   'Añades productos al carrito y reservas el recogido',
-                  'Recoges en tu punto comunitario los fines de semana',
+                  pickupSchedule
+                    ? `Recoges ${pickupSchedule.toLowerCase()} en ${pickupName}`
+                    : 'Recoges en tu punto comunitario el día y el horario de ese punto',
                 ]
           }
         />
