@@ -38,7 +38,7 @@ export function SiteFooter() {
             <div className="eyebrow" style={{ color: '#E8A33D', marginBottom: 12 }}>Proyecto</div>
             <ul className="site-footer-links">
               <li><Link to="/">Inicio</Link></li>
-              <li><Link to="/deck">Moodboard / deck</Link></li>
+              <li><Link to="/deck">Deck</Link></li>
               <li><a href="mailto:hola@delamata.pr">hola@delamata.pr</a></li>
             </ul>
           </div>

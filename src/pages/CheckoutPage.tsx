@@ -11,7 +11,7 @@ import { neon } from '../lib/neon';
 import { loginHref } from '../lib/returnTo';
 
 export function CheckoutPage() {
-  const { lines, setQty, remove, subtotal, clear } = useCart();
+  const { lines, setQty, remove, subtotal, itemCount, clear } = useCart();
   const { getProductById, getFarmBySlug, pickupPoints, reload } = useCatalog();
   const { profile, userId } = useProfile();
   const [pickup, setPickup] = useState('');
@@ -98,7 +98,7 @@ export function CheckoutPage() {
 
           <section className="container" style={{ marginBottom: 80, display: 'grid', gap: 32, gridTemplateColumns: 'minmax(0, 1fr)' }}>
             <div>
-              <h2 className="section-title" style={{ marginBottom: 16 }}>Tu carrito ({lineItems.length})</h2>
+              <h2 className="section-title" style={{ marginBottom: 16 }}>Tu carrito · {itemCount} {itemCount === 1 ? 'unidad' : 'unidades'}</h2>
               <div className="card" style={{ padding: 4 }}>
                 {lineItems.map(({ line, product }, i, arr) => {
                   const farm = getFarmBySlug(product.farmSlug);

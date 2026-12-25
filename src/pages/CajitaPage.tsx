@@ -48,6 +48,7 @@ export function CajitaPage() {
   const [reservation, setReservation] = useState<CajitaReservation | null>(null);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadingReservation, setLoadingReservation] = useState(Boolean(userId));
 
   const profilePickup = profile?.type === 'consumidor' ? profile.pickupId : '';
   const pickupFromMap = pickupPoints.some(point => point.id === requestedPickup) ? requestedPickup : '';
@@ -63,8 +64,11 @@ export function CajitaPage() {
   useEffect(() => {
     if (!userId) {
       setReservation(null);
+      setLoadingReservation(false);
       return;
     }
+    let cancelled = false;
+    setLoadingReservation(true);
     void neon
       .from('cajita_reservations')
       .select('id, size, pickup_id, status')
@@ -72,14 +76,22 @@ export function CajitaPage() {
       .neq('status', 'cancelada')
       .order('created_at', { ascending: false })
       .limit(1)
-      .then(({ data }) => {
+      .then(({ data, error: loadError }) => {
+        if (cancelled) return;
+        if (loadError) {
+          setError('No se pudo cargar tu cajita.');
+          setLoadingReservation(false);
+          return;
+        }
         const row = ((data ?? []) as CajitaReservation[])[0] ?? null;
         setReservation(row);
         if (row) {
           setSize(row.size);
           setPickup(row.pickup_id);
         }
+        setLoadingReservation(false);
       });
+    return () => { cancelled = true; };
   }, [userId]);
 
   const onSubmit = async (e: React.FormEvent) => {
@@ -240,7 +252,9 @@ export function CajitaPage() {
                   : `La primera entrega queda para el ${formatCajitaSaturday()}. Después de reservar puedes pausar o cancelar desde aquí. Todavía no se cobra.`}
             </p>
 
-            {reservation && !editing ? (
+            {loadingReservation ? (
+              <div className="card card-pad" style={{ color: 'var(--muted)' }}>Cargando tu cajita…</div>
+            ) : reservation && !editing ? (
               <div className="card card-pad" style={{
                 background: 'rgba(76, 157, 47, 0.08)',
                 border: '1px solid rgba(76, 157, 47, 0.3)',
