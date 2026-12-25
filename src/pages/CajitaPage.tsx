@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LeafMark, Icons, ProduceGlyph, type ProduceKind } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
@@ -49,6 +49,7 @@ export function CajitaPage() {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadingReservation, setLoadingReservation] = useState(Boolean(userId));
+  const sizeChosen = useRef(false);
 
   const profilePickup = profile?.type === 'consumidor' ? profile.pickupId : '';
   const pickupFromMap = pickupPoints.some(point => point.id === requestedPickup) ? requestedPickup : '';
@@ -58,8 +59,10 @@ export function CajitaPage() {
     if (!profile) return;
     setName(current => current || profile.name);
     setEmail(current => current || profile.email);
-    if (profile.type === 'consumidor') setSize(sizeForHousehold(profile.householdSize));
-  }, [profile]);
+    if (profile.type === 'consumidor' && !reservation && !sizeChosen.current) {
+      setSize(sizeForHousehold(profile.householdSize));
+    }
+  }, [profile, reservation]);
 
   useEffect(() => {
     if (!userId) {
@@ -200,7 +203,10 @@ export function CajitaPage() {
               <button
                 key={s.id}
                 type="button"
-                onClick={() => setSize(s.id)}
+                onClick={() => {
+                  sizeChosen.current = true;
+                  setSize(s.id);
+                }}
                 className="card"
                 style={{
                   padding: 20,

@@ -209,6 +209,11 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                   </div>
                 );
               })}
+              {cartProducts.length > 3 && (
+                <div style={{ fontSize: 13, color: 'var(--muted)' }}>
+                  y {cartProducts.length - 3} más en el carrito
+                </div>
+              )}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--line-soft)' }}>
               <div className="serif" style={{ fontSize: 24, fontWeight: 500, color: 'var(--savia)' }}>

@@ -125,7 +125,7 @@ export function SiteHeader() {
             </>
           )}
 
-          <Link to="/checkout" className="cart-btn" aria-label="Carrito">
+          <Link to="/checkout" className="cart-btn" aria-label={itemCount > 0 ? `Carrito, ${itemCount} ${itemCount === 1 ? 'unidad' : 'unidades'}` : 'Carrito'}>
             {Icons.bag(20, '#225A40')}
             {itemCount > 0 && <span className="cart-badge">{itemCount}</span>}
           </Link>
