@@ -4,7 +4,7 @@ import { Icons } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useCart } from '../cart/CartContext';
-import { formatPickupDate, labelPickupType, pickupHours, pickupOpenToday, pickupTodayLabel, savePickupChoice } from '../lib/pickup';
+import { formatPickupDate, labelPickupType, pickupHours, pickupMoment, pickupStillToday, pickupTodayLabel, savePickupChoice } from '../lib/pickup';
 
 export function MapaPage() {
   const { pickupPoints } = useCatalog();
@@ -120,7 +120,7 @@ export function MapaPage() {
             </div>
 
             <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-              {pickupOpenToday(active.schedule)
+              {pickupMoment(active.schedule) === 'open'
                 ? <span className="badge badge-organic">● Abierto hoy</span>
                 : <span className="badge badge-soft" style={{ background: 'rgba(184,98,58,0.15)', color: 'var(--tierra)' }}>○ {pickupTodayLabel(active.schedule)}</span>
               }
@@ -134,7 +134,7 @@ export function MapaPage() {
             }}>
               {[
                 [active.town, 'pueblo'],
-                [pickupOpenToday(active.schedule) ? 'Abierto' : 'Cerrado', 'hoy'],
+                [pickupMoment(active.schedule) === 'open' ? 'Abierto' : pickupMoment(active.schedule) === 'soon' ? 'Abre hoy' : 'Cerrado', 'hoy'],
                 [labelPickupType(active.type), 'tipo'],
               ].map(([v, u], i) => (
                 <div key={i} className="card card-pad" style={{ textAlign: 'center', padding: 12 }}>
@@ -195,7 +195,7 @@ export function MapaPage() {
                   {pickupHours(p.schedule) ? <> · <span style={{ whiteSpace: 'nowrap' }}>{pickupHours(p.schedule)}</span></> : null}
                 </div>
               </div>
-              {pickupOpenToday(p.schedule) && <span className="badge badge-organic" style={{ flexShrink: 0 }}>Hoy</span>}
+              {pickupStillToday(p.schedule) && <span className="badge badge-organic" style={{ flexShrink: 0 }}>Hoy</span>}
             </button>
           ))}
         </div>

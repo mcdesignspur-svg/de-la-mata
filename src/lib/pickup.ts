@@ -42,6 +42,9 @@ function puertoRicoParts(from: Date) {
     month: '2-digit',
     day: '2-digit',
     weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
   }).formatToParts(from);
   const value = (type: string) => parts.find(part => part.type === type)?.value ?? '';
   return {
@@ -49,10 +52,60 @@ function puertoRicoParts(from: Date) {
     month: value('month'),
     day: value('day'),
     weekday: value('weekday'),
+    minutes: Number(value('hour')) * 60 + Number(value('minute')),
   };
 }
 
-/** Next scheduled pickup day in Puerto Rico. If today is that day, the next cycle is a week later. */
+type Meridiem = 'am' | 'pm';
+
+function parseClock(token: string, fallback?: Meridiem): number | null {
+  const match = token.trim().toLowerCase().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/);
+  if (!match) return null;
+  let hour = Number(match[1]);
+  const minute = Number(match[2] ?? 0);
+  const meridiem = (match[3] as Meridiem | undefined) ?? fallback;
+  if (!meridiem || hour < 1 || hour > 12 || minute > 59) return null;
+  if (meridiem === 'am') hour = hour === 12 ? 0 : hour;
+  else hour = hour === 12 ? 12 : hour + 12;
+  return hour * 60 + minute;
+}
+
+/** Opening window in minutes after midnight, Puerto Rico time. */
+function pickupWindow(schedule: string): { start: number; end: number } | null {
+  const hours = pickupHours(schedule);
+  const parts = hours.split(/[–-]/);
+  if (parts.length !== 2) return null;
+  const endToken = parts[1].trim().toLowerCase();
+  const endMeridiem: Meridiem | undefined = endToken.includes('pm') ? 'pm' : endToken.includes('am') ? 'am' : undefined;
+  const startHasMeridiem = /am|pm/i.test(parts[0]);
+  const start = parseClock(parts[0], startHasMeridiem ? undefined : endMeridiem);
+  const end = parseClock(parts[1]);
+  if (start == null || end == null || end <= start) return null;
+  return { start, end };
+}
+
+export type PickupMoment = 'later' | 'soon' | 'open' | 'done';
+
+/** Where the pickup window sits right now, in Puerto Rico time. */
+export function pickupMoment(schedule: string, from = new Date()): PickupMoment {
+  const wanted = WEEKDAYS[scheduleDay(schedule).toLowerCase()];
+  if (!wanted) return 'later';
+  const { weekday, minutes } = puertoRicoParts(from);
+  if (weekday !== wanted) return 'later';
+  const window = pickupWindow(schedule);
+  if (!window) return 'open';
+  if (minutes < window.start) return 'soon';
+  if (minutes < window.end) return 'open';
+  return 'done';
+}
+
+/** True while today's pickup has not ended. */
+export function pickupStillToday(schedule: string, from = new Date()): boolean {
+  const moment = pickupMoment(schedule, from);
+  return moment === 'soon' || moment === 'open';
+}
+
+/** Next scheduled pickup day in Puerto Rico. Today counts until the window ends. */
 export function nextPickupDate(schedule: string, from = new Date()): Date | null {
   const wanted = WEEKDAYS[scheduleDay(schedule).toLowerCase()];
   if (!wanted) return null;
@@ -61,7 +114,7 @@ export function nextPickupDate(schedule: string, from = new Date()): Date | null
   const wantedIndex = WEEKDAY_INDEX[wanted];
   if (todayIndex == null || wantedIndex == null) return null;
   let add = (wantedIndex - todayIndex + 7) % 7;
-  if (add === 0) add = 7;
+  if (add === 0 && !pickupStillToday(schedule, from)) add = 7;
   return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day) + add, 16, 0, 0));
 }
 
@@ -86,17 +139,14 @@ export function formatPickupWhen(schedule: string, from = new Date()): string {
 }
 
 export function pickupOpenToday(schedule: string, from = new Date()): boolean {
-  const wanted = WEEKDAYS[scheduleDay(schedule).toLowerCase()];
-  if (!wanted) return false;
-  const today = new Intl.DateTimeFormat('en-US', {
-    weekday: 'short',
-    timeZone: 'America/Puerto_Rico',
-  }).format(from);
-  return today === wanted;
+  return pickupMoment(schedule, from) === 'open';
 }
 
 export function pickupTodayLabel(schedule: string, from = new Date()): string {
-  if (pickupOpenToday(schedule, from)) return 'Abierto hoy';
+  const moment = pickupMoment(schedule, from);
+  if (moment === 'open') return 'Abierto hoy';
+  if (moment === 'soon') return 'Abre hoy';
+  if (moment === 'done') return 'Cerrado hoy';
   const day = scheduleDay(schedule);
   return day ? `Abre el ${day.toLowerCase()}` : 'Cerrado hoy';
 }
