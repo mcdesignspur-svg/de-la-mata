@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { LeafMark, Icons, ProduceGlyph } from '../components/primitives';
 import { ProductCard } from '../components/ProductCard';
 import { categories, effectivePrice } from '../data/products';
@@ -9,16 +9,38 @@ import { useProfile } from '../auth/ProfileContext';
 import type { ProduceKind } from '../components/primitives';
 import { formatTodayPR, greetingForNow } from '../lib/returnTo';
 
+type MarketSort = 'disponible' | 'precio-asc' | 'precio-desc' | 'nombre';
+
+function readKind(value: string | null): ProduceKind | 'all' {
+  return categories.some(category => category.kind === value) ? value as ProduceKind : 'all';
+}
+
+function readSort(value: string | null): MarketSort {
+  if (value === 'precio-asc' || value === 'precio-desc' || value === 'nombre') return value;
+  return 'disponible';
+}
+
 export function HomePage() {
-  const [filter, setFilter] = useState<ProduceKind | 'all'>('all');
-  const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<'disponible' | 'precio-asc' | 'precio-desc' | 'nombre'>('disponible');
-  const [organicOnly, setOrganicOnly] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [filter, setFilter] = useState<ProduceKind | 'all'>(() => readKind(params.get('cultivo')));
+  const [query, setQuery] = useState(() => params.get('q') ?? '');
+  const [sort, setSort] = useState<MarketSort>(() => readSort(params.get('orden')));
+  const [organicOnly, setOrganicOnly] = useState(() => params.get('organica') === '1');
   const { profile } = useProfile();
   const { products, farms } = useCatalog();
   const firstName = profile?.name.split(' ')[0];
   const hello = greetingForNow();
   const greeting = firstName ? `${hello}, ${firstName}.` : `${hello}.`;
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    const trimmed = query.trim();
+    if (trimmed) next.set('q', trimmed);
+    if (filter !== 'all') next.set('cultivo', filter);
+    if (organicOnly) next.set('organica', '1');
+    if (sort !== 'disponible') next.set('orden', sort);
+    setParams(next, { replace: true });
+  }, [query, filter, organicOnly, sort, setParams]);
 
   const filtered = useMemo(() => {
     let list = products;
@@ -132,7 +154,7 @@ export function HomePage() {
             <button
               key={c.kind}
               type="button"
-              onClick={() => setFilter(c.kind)}
+              onClick={() => setFilter(current => current === c.kind ? 'all' : c.kind)}
               className={`chip ${filter === c.kind ? 'active' : ''}`}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
             >
