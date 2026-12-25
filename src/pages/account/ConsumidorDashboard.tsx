@@ -236,7 +236,9 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         <div className="card card-pad" style={{ padding: 16 }}>
           {!editing ? (
             <>
-              <div style={{ fontSize: 15, fontWeight: 600 }}>{pickup?.name ?? 'Sin punto elegido'}</div>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>{profile.name}</div>
+              <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{profile.email}</div>
+              <div style={{ fontSize: 15, fontWeight: 600, marginTop: 12 }}>{pickup?.name ?? 'Sin punto elegido'}</div>
               {pickup && (
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
                   {pickup.street} · {pickup.town} · {pickup.schedule} · {pickupTodayLabel(pickup.schedule)} · próximo recogido {formatPickupWhen(pickup.schedule)}

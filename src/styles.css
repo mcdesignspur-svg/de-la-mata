@@ -223,7 +223,6 @@ button { font-family: inherit; }
   align-items: center;
   justify-content: center;
 }
-@media (min-width: 700px) { .cart-btn { width: 42px; height: 42px; } }
 .cart-btn:hover { border-color: var(--savia); }
 .cart-badge {
   position: absolute;
@@ -251,7 +250,6 @@ button { font-family: inherit; }
   justify-content: center;
   cursor: pointer;
 }
-@media (min-width: 700px) { .menu-btn { width: 42px; height: 42px; } }
 
 /* Join CTA in header (when no profile) */
 .join-btn {
@@ -269,7 +267,7 @@ button { font-family: inherit; }
 }
 .join-btn:hover { background: var(--savia-deep); }
 @media (min-width: 700px) {
-  .join-btn { height: 42px; padding: 0 16px; }
+  .join-btn { padding: 0 16px; }
 }
 
 /* Profile pill (when profile exists) */
@@ -293,7 +291,7 @@ button { font-family: inherit; }
   padding: 0;
   pointer-events: none;
 }
-@media (min-width: 700px) { .profile-pill { height: 42px; padding-right: 12px; } }
+@media (min-width: 700px) { .profile-pill { padding-right: 12px; } }
 .profile-pill-name {
   font-size: 14px;
   font-weight: 600;
@@ -510,6 +508,15 @@ button { font-family: inherit; }
   border: 1px solid var(--line);
 }
 .btn-ghost:hover { background: rgba(34, 90, 64, 0.06); }
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--savia);
+}
 
 /* ─────────────────────────────────────────────────────
    Chip
