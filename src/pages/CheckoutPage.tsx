@@ -163,7 +163,7 @@ export function CheckoutPage() {
             <h1>Confirmar tu reserva</h1>
             <p className="lede">
               Revisamos tu pedido, escoges el punto de recogido y lo dejamos reservado.
-              El pago se define después; ahora no se cobra.
+              El cobro todavía no se hace en la app.
             </p>
           </section>
 
@@ -262,7 +262,7 @@ export function CheckoutPage() {
               <h2 className="section-title" style={{ marginBottom: 16 }}>Aporte al agricultor</h2>
               <div className="card card-pad" style={{ padding: 16 }}>
                 <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 12px' }}>
-                  Suma directa al agricultor. Se anota en la reserva; el cobro viene después.
+                  Suma directa al agricultor. Se anota en la reserva. El cobro todavía no se hace en la app.
                 </p>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {[0, 2, 5, 10].map(t => (
