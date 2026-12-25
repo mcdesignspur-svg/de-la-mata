@@ -7,7 +7,7 @@ export function safeReturnTo(value: string | null | undefined): string | null {
     return null;
   }
   const path = value.split('?')[0] ?? '';
-  if (ALLOWED.has(path) || /^\/finca\/[a-z0-9-]+$/.test(path)) return value;
+  if (ALLOWED.has(path) || /^\/finca\/[\p{L}\p{N}-]+$/u.test(path)) return value;
   return null;
 }
 

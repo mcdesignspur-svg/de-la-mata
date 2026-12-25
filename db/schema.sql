@@ -556,6 +556,12 @@ create policy farms_public_read on public.farms
 for select to anonymous, authenticated
 using (published = true or owner_user_id = public.current_user_id() or public.is_admin());
 
+drop policy if exists farms_owner_update on public.farms;
+create policy farms_owner_update on public.farms
+for update to authenticated
+using (owner_user_id = public.current_user_id())
+with check (owner_user_id = public.current_user_id());
+
 drop policy if exists pickup_public_read on public.pickup_points;
 create policy pickup_public_read on public.pickup_points
 for select to anonymous, authenticated
@@ -599,6 +605,7 @@ with check (user_id = public.current_user_id());
 
 grant usage on schema public to anonymous, authenticated;
 grant select on public.farms, public.products, public.pickup_points to anonymous, authenticated;
+grant update (name, farmer, bio, region, cuerdas, story) on public.farms to authenticated;
 grant select, insert, update on public.profiles to authenticated;
 grant select, insert, update on public.products to authenticated;
 grant select on public.orders, public.order_items to authenticated;

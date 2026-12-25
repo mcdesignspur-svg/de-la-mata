@@ -259,6 +259,19 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     const { data: saved, error } = await neon.from('profiles').upsert(row).select('*').single();
     if (error) throw new Error(error.message);
     const mapped = mapProfile(saved as ProfileRow);
+    if ((mapped.type === 'bonafide' || mapped.type === 'patio') && mapped.farmSlug && mapped.status === 'active') {
+      const farmPatch = mapped.type === 'bonafide'
+        ? { name: mapped.farmName, farmer: mapped.name, region: mapped.town, cuerdas: mapped.cuerdas }
+        : {
+            name: `Patio de ${mapped.name}`,
+            farmer: mapped.name,
+            region: mapped.town,
+            bio: mapped.produces,
+            story: mapped.produces,
+          };
+      const { error: farmError } = await neon.from('farms').update(farmPatch).eq('slug', mapped.farmSlug);
+      if (farmError) throw new Error(farmError.message);
+    }
     setProfile(mapped);
     setUserId(id);
     setEmail(sessionEmail);

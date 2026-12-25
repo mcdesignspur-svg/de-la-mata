@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { useProfile, type BonafideProfile, type PatioProfile } from '../../auth/ProfileContext';
+import { useCatalog } from '../../catalog/CatalogContext';
 
 type FarmerProfile = BonafideProfile | PatioProfile;
 
 export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
   const { saveProfile } = useProfile();
+  const { reload } = useCatalog();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
   const [phone, setPhone] = useState(profile.phone);
@@ -79,6 +81,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
           vouchedByBonafide: profile.vouchedByBonafide,
         });
       }
+      await reload();
       setEditing(false);
       setSaved(true);
     } catch (err) {
@@ -107,7 +110,9 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
               <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{profile.produces}</div>
             )}
             <p style={{ fontSize: 13, color: 'var(--muted)', margin: '12px 0 0' }}>
-              La ficha pública conserva el nombre con el que se aprobó la cuenta.
+              {profile.status === 'active'
+                ? 'Los cambios de nombre, pueblo y finca se ven en la ficha pública.'
+                : 'Cuando se apruebe la cuenta, estos datos pasan a la ficha pública.'}
             </p>
             <button type="button" className="btn btn-ghost" style={{ marginTop: 14 }} onClick={startEdit}>
               Cambiar datos
