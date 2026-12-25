@@ -99,6 +99,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
         {!editing ? (
           <>
             <div style={{ fontSize: 15, fontWeight: 600 }}>{profile.name}</div>
+            <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{profile.email}</div>
             <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>
               {profile.phone} · {profile.town}
             </div>

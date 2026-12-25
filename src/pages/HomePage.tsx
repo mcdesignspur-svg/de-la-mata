@@ -116,8 +116,8 @@ export function HomePage() {
         }}>
           <button
             type="button"
-            onClick={() => setFilter('all')}
-            className={`chip ${filter === 'all' ? 'active' : ''}`}
+            onClick={() => { setFilter('all'); setOrganicOnly(false); }}
+            className={`chip ${filter === 'all' && !organicOnly ? 'active' : ''}`}
           >
             Todo
           </button>
@@ -126,7 +126,7 @@ export function HomePage() {
             onClick={() => setOrganicOnly(value => !value)}
             className={`chip ${organicOnly ? 'active' : ''}`}
           >
-            Orgánico
+            Marca orgánica
           </button>
           {categories.map(c => (
             <button
@@ -237,7 +237,7 @@ export function HomePage() {
                   ? <span className="badge badge-bonafide">Bonafide</span>
                   : <span className="badge" style={{ background: '#FAEBC2', color: '#5a4a2a' }}>Patio</span>
                 }
-                {f.organic && <span className="badge badge-organic">Orgánico</span>}
+                {f.organic && <span className="badge badge-organic">Marcada orgánica</span>}
               </div>
             </Link>
           ))}

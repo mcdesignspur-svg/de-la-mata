@@ -61,10 +61,13 @@ export function FincaPage() {
                 letterSpacing: '-0.02em',
               }}>{farm.name}</h1>
               {farm.organic && (
-                <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', fontSize: 14, color: 'var(--ink-soft)', marginTop: 8 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    {Icons.leaf(14, '#4C9D2F')} Orgánico
-                  </span>
+                <div style={{ marginTop: 8 }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 14, color: 'var(--ink-soft)' }}>
+                    {Icons.leaf(14, '#4C9D2F')} Marcada orgánica
+                  </div>
+                  <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--muted)' }}>
+                    La finca se marca así. Esta versión no consulta un certificado.
+                  </p>
                 </div>
               )}
               <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>

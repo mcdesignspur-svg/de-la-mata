@@ -175,6 +175,7 @@ button { font-family: inherit; }
   gap: 10px;
   flex-shrink: 0;
   min-width: 0;
+  min-height: 44px;
 }
 .brand-word {
   font-size: 18px;
@@ -879,15 +880,15 @@ button { font-family: inherit; }
   color: var(--muted);
   margin-top: 2px;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 4px;
   line-height: 1.35;
 }
-.product-card .farm svg { flex-shrink: 0; margin-top: 2px; }
+.product-card .farm svg { flex-shrink: 0; }
 .product-card .farm-meta {
   min-width: 0;
   display: flex;
-  flex-direction: column;
+  align-items: center;
 }
 .market-search::-webkit-search-cancel-button,
 .market-search::-webkit-search-decoration {
@@ -903,7 +904,12 @@ button { font-family: inherit; }
   margin: 0 0 16px;
   max-width: 280px;
 }
-.product-card .farm a { color: var(--ink-soft); }
+.product-card .farm a {
+  color: var(--ink-soft);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 .product-card .farm a:hover { color: var(--savia); text-decoration: underline; }
 .product-card .price-row {
   display: flex;
