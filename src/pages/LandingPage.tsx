@@ -62,7 +62,7 @@ const roles = [
   {
     tier: 'Tier 1 · Profesional',
     title: 'Agricultor Bonafide',
-    description: 'Finca registrada bajo la Ley Núm. 12-2026. Sin tope de ventas, acceso a incentivos gubernamentales.',
+    description: 'Perfil para fincas Bonafide. Sin tope de ventas. Guardamos el número y revisamos la cuenta; todavía no consultamos el registro.',
     to: '/onboarding/bonafide',
     bg: 'var(--savia)',
     fg: 'var(--crema)',
@@ -76,7 +76,7 @@ const roles = [
   {
     tier: 'Tier 2 · Comunitario',
     title: 'Cosecha de Patio',
-    description: 'Vecino con excedentes del solar. Validación comunitaria y tope mensual para mantener simplicidad legal.',
+    description: 'Vecino con excedentes del solar. Pide la recomendación de un Bonafide y tiene tope mensual.',
     to: '/onboarding/patio',
     bg: '#FAEBC2',
     fg: '#5a4a2a',
@@ -241,7 +241,7 @@ export function LandingPage() {
             Un perfil para cada rol en el campo.
           </h2>
           <p className="landing-purpose-copy" style={{ marginBottom: 28 }}>
-            Bonafide para fincas profesionales bajo la Ley Núm. 12-2026.
+            Bonafide para fincas profesionales.
             Patio para el vecino con quenepas de sobra.
             Consumidor para quien quiere comer local y recoger en comunidad.
           </p>

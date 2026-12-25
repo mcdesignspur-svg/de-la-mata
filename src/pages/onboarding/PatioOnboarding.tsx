@@ -180,7 +180,7 @@ export function PatioOnboarding() {
       {step === 3 && (
         <div className="onboarding-field-grid">
           <div className="field">
-            <label className="field-label" htmlFor="p-vouched">Bonafide cercano</label>
+            <label className="field-label" htmlFor="p-vouched">Bonafide que te recomienda</label>
             <input id="p-vouched" className="field-input" type="text"
               value={draft.vouchedByName} onChange={e => update({ vouchedByName: e.target.value })}
               placeholder="Don Tito Feliciano"/>
@@ -199,8 +199,8 @@ export function PatioOnboarding() {
           }}>
             <strong>¿Por qué necesitamos esto?</strong> El Tier Patio existe para
             sumar al vecino con árboles del solar sin que tenga que registrarse formalmente.
-            Pedimos la recomendación de un Bonafide para mantener trazabilidad y confianza
-            entre la comunidad.
+            Pedimos el nombre y el número de un Bonafide. Guardamos esos datos.
+            No comprobamos que esa persona esté cerca ni que el número esté en un registro.
           </div>
         </div>
       )}

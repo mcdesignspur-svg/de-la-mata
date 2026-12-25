@@ -17,10 +17,10 @@ const tiers: {
   {
     id: 'bonafide',
     label: 'Agricultor Bonafide',
-    tagline: 'Para fincas registradas bajo la Ley Núm. 12-2026.',
+    tagline: 'Para fincas con perfil Bonafide.',
     bullets: [
       'Sin límite mensual de venta',
-      'Pensado para fincas con registro Bonafide',
+      'Pensado para fincas Bonafide',
       'El cobro todavía no se hace en la app',
       'Onboarding: guardamos tu número Bonafide y la cuenta queda pendiente',
     ],
@@ -33,10 +33,10 @@ const tiers: {
     label: 'Cosecha de Patio',
     tagline: 'Para vecinos con árboles y excedentes en casa.',
     bullets: [
-      'Un Bonafide cercano te recomienda al crear la cuenta',
+      'Un Bonafide te recomienda al crear la cuenta',
       'Tope mensual de venta para mantener simplicidad legal',
       'El cobro todavía no se hace en la app',
-      'Onboarding: recomendación de un Bonafide cercano',
+      'Onboarding: guardamos el nombre y el número de quien te recomienda',
     ],
     bg: '#FAEBC2',
     fg: '#5a4a2a',
@@ -78,9 +78,9 @@ export function AgricultoresPage() {
           maxWidth: '60ch',
           margin: '0 0 28px',
         }}>
-          La Ley Núm. 12-2026 abrió el registro Bonafide a fincas profesionales.
-          Pero también queremos en la red al vecino que vende quenepas del árbol del patio,
-          y a la abuela con un canasto de huevos. Por eso tenemos dos perfiles diferenciados.
+          Bonafide es para fincas que venden con regularidad.
+          Patio es para el vecino que vende quenepas del árbol del patio
+          y para la abuela con un canasto de huevos. La cuenta se revisa antes de publicar.
         </p>
 
         <div style={{

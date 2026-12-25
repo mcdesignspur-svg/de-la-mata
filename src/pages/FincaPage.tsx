@@ -69,7 +69,7 @@ export function FincaPage() {
               )}
               <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
                 {farm.tier === 'bonafide'
-                  ? <span className="badge badge-bonafide">{Icons.check(11, '#E8A33D')} Bonafide · Ley 12-2026</span>
+                  ? <span className="badge badge-bonafide">Bonafide · cuenta revisada</span>
                   : <span className="badge" style={{ background: '#FAEBC2', color: '#5a4a2a' }}>Cosecha de Patio</span>
                 }
                 <span className="badge badge-soft">Cultivando desde {farm.since}</span>
