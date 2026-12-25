@@ -66,6 +66,10 @@ export function CheckoutPage() {
   }, [confirmedId]);
 
   useEffect(() => {
+    if (!confirmedId && lineItems.length === 0) window.scrollTo({ top: 0 });
+  }, [confirmedId, lineItems.length]);
+
+  useEffect(() => {
     if (profile?.type === 'consumidor' && profile.phone.trim() && !isValidPhone(profile.phone)) {
       setPhone(current => current || profile.phone);
     }
