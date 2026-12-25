@@ -20,6 +20,10 @@ function readSort(value: string | null): MarketSort {
   return 'disponible';
 }
 
+function foldSearch(value: string): string {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 export function HomePage() {
   const [params, setParams] = useSearchParams();
   const [filter, setFilter] = useState<ProduceKind | 'all'>(() => readKind(params.get('cultivo')));
@@ -46,13 +50,13 @@ export function HomePage() {
     let list = products;
     if (filter !== 'all') list = list.filter(p => p.kind === filter);
     if (organicOnly) list = list.filter(p => p.organic);
-    const q = query.trim().toLowerCase();
+    const q = foldSearch(query.trim());
     if (q) {
       list = list.filter(p => {
         const farm = farms.find(f => f.slug === p.farmSlug);
-        return p.name.toLowerCase().includes(q)
-          || (farm?.name.toLowerCase().includes(q) ?? false)
-          || (farm?.farmer.toLowerCase().includes(q) ?? false);
+        return foldSearch(p.name).includes(q)
+          || (farm ? foldSearch(farm.name).includes(q) : false)
+          || (farm ? foldSearch(farm.farmer).includes(q) : false);
       });
     }
     const sorted = [...list];
@@ -93,27 +97,15 @@ export function HomePage() {
       </section>
 
       <section className="container" style={{ marginBottom: 32 }}>
-        <div style={{
-          background: '#fff',
-          border: '1px solid var(--line-soft)',
-          borderRadius: 18,
-          padding: '14px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-        }}>
+        <label className="market-search-box">
           {Icons.search(20, '#6b7a6b')}
           <input
             type="search"
             className="market-search"
+            aria-label="Buscar en el mercado"
             placeholder="Buscar yautía, café, mangó…"
             value={query}
             onChange={e => setQuery(e.target.value)}
-            style={{
-              flex: 1, minWidth: 0, border: 'none', outline: 'none',
-              fontFamily: 'inherit', fontSize: 16, background: 'transparent',
-              color: 'var(--ink)',
-            }}
           />
           {query && (
             <button
@@ -131,7 +123,7 @@ export function HomePage() {
               </svg>
             </button>
           )}
-        </div>
+        </label>
 
         <div className="noscroll" style={{
           display: 'flex', gap: 8, marginTop: 16, overflowX: 'auto', paddingBottom: 4,
