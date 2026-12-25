@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
 import { useCart } from '../cart/CartContext';
-import { cartCountLabel, effectivePrice, isDiscounted, stepUnitPhrase } from '../data/products';
+import { cartCountLabel, effectivePrice, formatQty, isDiscounted, stepUnitPhrase } from '../data/products';
 import { FreshnessBadge } from '../components/FreshnessBadge';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
@@ -111,7 +111,7 @@ export function CheckoutPage() {
       setError(rpcError.message.replace(/\s+\.$/, '.'));
       return;
     }
-    setConfirmedSummary(lineItems.map(({ line, product }) => `${product.name} × ${line.qty}`).join(' · '));
+    setConfirmedSummary(lineItems.map(({ line, product }) => `${product.name} · ${formatQty(line.qty, product.unit)}`).join(' · '));
     setConfirmedTip(tip);
     setConfirmedId(typeof data === 'string' ? data : String(data));
     clear();

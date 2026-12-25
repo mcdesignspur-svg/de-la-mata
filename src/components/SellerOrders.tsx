@@ -4,6 +4,7 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { formatOrderDate, labelOrderStatus, orderChargeNote } from '../lib/orderStatus';
 import { formatPhone } from '../lib/phone';
 import { formatPickupWhen } from '../lib/pickup';
+import { formatQty } from '../data/products';
 
 type OrderRow = {
   id: string;
@@ -17,6 +18,7 @@ type OrderRow = {
 
 type OrderItemRow = {
   order_id: string;
+  product_id: string;
   name: string;
   qty: number;
   line_total: number;
@@ -32,7 +34,7 @@ function farmStatus(order: OrderRow, orderItems: OrderItemRow[]): string {
 }
 
 export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
-  const { getPickupById } = useCatalog();
+  const { getPickupById, getProductById } = useCatalog();
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -48,12 +50,12 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
     setLoadingOrders(true);
     const withFarmStatus = await neon
       .from('order_items')
-      .select('order_id, name, qty, line_total, fulfillment_status')
+      .select('order_id, product_id, name, qty, line_total, fulfillment_status')
       .eq('farm_slug', farmSlug);
     const itemResult = withFarmStatus.error
       ? await neon
         .from('order_items')
-        .select('order_id, name, qty, line_total')
+        .select('order_id, product_id, name, qty, line_total')
         .eq('farm_slug', farmSlug)
       : withFarmStatus;
     if (itemResult.error) {
@@ -61,7 +63,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
       setLoadingOrders(false);
       return;
     }
-    const rawItems = (itemResult.data ?? []) as Array<Omit<OrderItemRow, 'fulfillment_status'> & { fulfillment_status?: string }>;
+    const rawItems = (itemResult.data ?? []) as Array<Omit<OrderItemRow, 'fulfillment_status' | 'product_id'> & { product_id?: string; fulfillment_status?: string }>;
     const missingFarmStatus = Boolean(withFarmStatus.error);
     const ids = [...new Set(rawItems.map(item => item.order_id))];
     if (ids.length === 0) {
@@ -92,6 +94,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
       const statusByOrder = new Map(nextOrders.map(order => [order.id, order.status]));
       setItems(rawItems.map(item => ({
         ...item,
+        product_id: item.product_id ?? '',
         fulfillment_status: item.fulfillment_status
           ?? (missingFarmStatus && statusByOrder.get(item.order_id) !== 'cancelado'
             ? statusByOrder.get(item.order_id) ?? 'reservado'
@@ -161,7 +164,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
                   </a>
                 )}
                 <div style={{ fontSize: 13, marginTop: 8 }}>
-                  {orderItems.map(item => `${item.name} × ${item.qty}`).join(' · ')}
+                  {orderItems.map(item => `${item.name} · ${formatQty(Number(item.qty), getProductById(item.product_id)?.unit)}`).join(' · ')}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
                   {[
