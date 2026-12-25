@@ -7,7 +7,7 @@ import { useProfile, profileLabels } from '../auth/ProfileContext';
 const nav = [
   { to: '/mercado',       label: 'Mercado' },
   { to: '/cajita',        label: 'Cajita Local' },
-  { to: '/mapa',          label: 'Mapa' },
+  { to: '/mapa',          label: 'Recogido' },
   { to: '/agricultores',  label: 'Agricultores' },
 ];
 

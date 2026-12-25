@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Icons } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
-import { labelPickupType, pickupOpenToday, pickupTodayLabel } from '../lib/pickup';
+import { formatPickupWhen, labelPickupType, pickupOpenToday, pickupTodayLabel } from '../lib/pickup';
 
 export function MapaPage() {
   const { pickupPoints } = useCatalog();
@@ -28,6 +28,7 @@ export function MapaPage() {
         <p className="lede">
           Iglesias, plazas comunitarias y centros donde se recoge el pedido y la
           cajita. Cada punto tiene su día y su horario. No hay delivery.
+          El dibujo es aproximado: la dirección y el horario son los que cuentan.
         </p>
       </section>
 
@@ -109,6 +110,9 @@ export function MapaPage() {
               <div style={{ fontSize: 14, color: 'var(--muted)', marginTop: 4 }}>
                 {active.street} · {active.town}
               </div>
+              <div style={{ fontSize: 14, color: 'var(--ink-soft)', marginTop: 6 }}>
+                Próximo recogido: {formatPickupWhen(active.schedule)}
+              </div>
             </div>
 
             <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
@@ -167,7 +171,7 @@ export function MapaPage() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 15, fontWeight: 600 }}>{p.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                  {p.town} · {p.schedule}
+                  {p.town} · {p.schedule} · próximo {formatPickupWhen(p.schedule)}
                 </div>
               </div>
               {pickupOpenToday(p.schedule) && <span className="badge badge-organic" style={{ flexShrink: 0 }}>Hoy</span>}

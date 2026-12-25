@@ -65,7 +65,7 @@ export function HomePage() {
             {profile && Icons.arrow(16, '#F7F1E3')}
           </Link>
           <Link to="/mapa" className="btn btn-ghost">
-            Ver mapa de recogidos
+            Ver puntos de recogido
           </Link>
         </div>
       </section>
