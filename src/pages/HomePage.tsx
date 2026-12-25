@@ -20,6 +20,10 @@ function readSort(value: string | null): MarketSort {
   return 'disponible';
 }
 
+function foldSearch(value: string): string {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 export function HomePage() {
   const [params, setParams] = useSearchParams();
   const [filter, setFilter] = useState<ProduceKind | 'all'>(() => readKind(params.get('cultivo')));
@@ -46,13 +50,13 @@ export function HomePage() {
     let list = products;
     if (filter !== 'all') list = list.filter(p => p.kind === filter);
     if (organicOnly) list = list.filter(p => p.organic);
-    const q = query.trim().toLowerCase();
+    const q = foldSearch(query.trim());
     if (q) {
       list = list.filter(p => {
         const farm = farms.find(f => f.slug === p.farmSlug);
-        return p.name.toLowerCase().includes(q)
-          || (farm?.name.toLowerCase().includes(q) ?? false)
-          || (farm?.farmer.toLowerCase().includes(q) ?? false);
+        return foldSearch(p.name).includes(q)
+          || (farm ? foldSearch(farm.name).includes(q) : false)
+          || (farm ? foldSearch(farm.farmer).includes(q) : false);
       });
     }
     const sorted = [...list];
