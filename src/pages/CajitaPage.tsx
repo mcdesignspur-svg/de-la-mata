@@ -6,6 +6,7 @@ import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { loginHref } from '../lib/returnTo';
 import { formatPickupWhen, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
+import { isValidPhone, PHONE_HINT } from '../lib/phone';
 import { Link, useSearchParams } from 'react-router-dom';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
@@ -109,9 +110,9 @@ export function CajitaPage() {
       setError('Solo una cuenta de consumidor puede reservar la cajita.');
       return;
     }
-    if (!profile.phone.trim()) {
-      if (!phone.trim()) {
-        setError('Escribe un teléfono para la reserva.');
+    if (!isValidPhone(profile.phone)) {
+      if (!isValidPhone(phone)) {
+        setError(PHONE_HINT);
         return;
       }
       try {
@@ -358,7 +359,7 @@ export function CajitaPage() {
                   <div>
                     <div style={{ fontSize: 15, fontWeight: 600 }}>{name || profile?.name}</div>
                     <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{email || profile?.email}</div>
-                    {profile?.type === 'consumidor' && profile.phone.trim() && (
+                    {profile?.type === 'consumidor' && isValidPhone(profile.phone) && (
                       <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{profile.phone}</div>
                     )}
                   </div>
@@ -368,7 +369,7 @@ export function CajitaPage() {
                   </p>
                 )}
 
-                {profile?.type === 'consumidor' && !profile.phone.trim() && (
+                {profile?.type === 'consumidor' && !isValidPhone(profile.phone) && (
                   <div className="field">
                     <label className="field-label" htmlFor="cajita-phone">Teléfono</label>
                     <input
@@ -381,6 +382,7 @@ export function CajitaPage() {
                       onChange={event => setPhone(event.target.value)}
                       placeholder="787-555-0100"
                     />
+                    <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--muted)' }}>{PHONE_HINT}</p>
                   </div>
                 )}
 

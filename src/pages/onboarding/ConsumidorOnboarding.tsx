@@ -7,6 +7,7 @@ import { useCatalog } from '../../catalog/CatalogContext';
 import { useProfile } from '../../auth/ProfileContext';
 import { authErrorMessage } from '../../lib/neon';
 import { safeReturnTo } from '../../lib/returnTo';
+import { isValidPhone, PHONE_HINT } from '../../lib/phone';
 
 const TOTAL_STEPS = 4;
 
@@ -45,7 +46,7 @@ export function ConsumidorOnboarding() {
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
 
   const stepValid = (() => {
-    if (step === 1) return draft.name.trim() && draft.email.includes('@') && draft.password.length >= 8 && draft.phone.trim();
+    if (step === 1) return draft.name.trim() && draft.email.includes('@') && draft.password.length >= 8 && isValidPhone(draft.phone);
     if (step === 2) return draft.town.trim() && Number(draft.householdSize) > 0;
     if (step === 3) return Boolean(draft.pickupId);
     return true;
@@ -150,6 +151,9 @@ export function ConsumidorOnboarding() {
             <input id="c-phone" className="field-input" type="tel" autoComplete="tel" inputMode="tel"
               value={draft.phone} onChange={e => update({ phone: e.target.value })}
               placeholder="787-555-0100"/>
+            {draft.phone.trim() && !isValidPhone(draft.phone) && (
+              <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--tierra)' }}>{PHONE_HINT}</p>
+            )}
           </div>
         </div>
       )}

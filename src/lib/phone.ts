@@ -1,0 +1,11 @@
+export const PHONE_HINT = 'Usa 10 dígitos, como 787-555-0100.';
+
+export function phoneDigits(value: string): string {
+  const digits = value.replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('1')) return digits.slice(1);
+  return digits;
+}
+
+export function isValidPhone(value: string): boolean {
+  return phoneDigits(value).length === 10;
+}
