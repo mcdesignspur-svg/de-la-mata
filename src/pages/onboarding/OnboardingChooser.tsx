@@ -8,7 +8,7 @@ const choices = [
     to: '/onboarding/bonafide',
     eyebrow: 'Tier 1 · Profesional',
     title: 'Soy Agricultor Bonafide',
-    description: 'Tengo finca registrada bajo la Ley Núm. 12-2026 y vendo regularmente.',
+    description: 'Tengo perfil Bonafide y vendo con regularidad.',
     bg: 'var(--savia)',
     fg: 'var(--crema)',
     accent: 'var(--maduro)',
