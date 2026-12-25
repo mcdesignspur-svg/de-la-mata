@@ -85,13 +85,13 @@ export function BonafideOnboarding() {
         step === 1 ? 'Empecemos por ti.'
         : step === 2 ? 'Háblanos de la finca.'
         : step === 3 ? 'Tu número Bonafide.'
-        : '¡Bienvenido al campo!'
+        : 'Revisa tus datos.'
       }
       subtitle={
-        step === 1 ? 'Necesitamos cómo contactarte. Solo tres campos.'
+        step === 1 ? 'Necesitamos cómo contactarte. Nombre, correo, contraseña y teléfono.'
         : step === 2 ? 'Esto aparece en tu perfil público de finca.'
-        : step === 3 ? 'Guardamos tu número Bonafide. La cuenta queda pendiente hasta que se revise.'
-        : <>Tu cuenta queda creada. El panel se abre cuando se apruebe la revisión.</>
+        : step === 3 ? 'Al crear la cuenta guardamos tu número Bonafide. Queda pendiente hasta que se revise.'
+        : <>Al crear la cuenta, queda pendiente de revisión. El panel se abre cuando se apruebe. No se envía un correo.</>
       }
       footer={
         step < TOTAL_STEPS ? (
@@ -113,7 +113,7 @@ export function BonafideOnboarding() {
           </>
         ) : (
           <button type="button" className="btn btn-primary" onClick={() => void finish()} style={{ width: '100%' }}>
-            Ir a mi panel
+            Crear cuenta
           </button>
         )
       }
@@ -218,7 +218,7 @@ export function BonafideOnboarding() {
             ['Bonafide', draft.bonafideId.toUpperCase()],
           ]}
           nextSteps={[
-            'Guardamos tu número Bonafide. Todavía no consultamos el registro externo.',
+            'Al crear la cuenta guardamos tu número Bonafide. Todavía no consultamos el registro externo.',
             'La cuenta queda pendiente de revisión. No se envía un correo.',
             'Cuando se apruebe, publicas tu primera cosecha desde el panel',
           ]}
@@ -238,7 +238,7 @@ export function ConfirmationCard({
         border: '1px solid rgba(76, 157, 47, 0.3)',
         padding: 20,
       }}>
-        <div className="eyebrow" style={{ color: 'var(--cosecha-deep)' }}>✓ Datos listos</div>
+        <div className="eyebrow" style={{ color: 'var(--cosecha-deep)' }}>Revisa antes de crear la cuenta</div>
         <div className="serif" style={{ fontSize: 22, fontWeight: 500, marginTop: 4 }}>
           Resumen de {tier}
         </div>

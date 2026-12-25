@@ -89,13 +89,13 @@ export function PatioOnboarding() {
         step === 1 ? 'Empecemos por ti.'
         : step === 2 ? 'Cuéntanos del solar.'
         : step === 3 ? '¿Quién te recomienda?'
-        : '¡Bienvenida al campo!'
+        : 'Revisa tus datos.'
       }
       subtitle={
         step === 1 ? 'Necesitamos cómo contactarte. Nombre, correo, contraseña y teléfono.'
         : step === 2 ? 'Esto nos ayuda a entender qué excedente vamos a manejar.'
-        : step === 3 ? 'Guardamos el nombre y el número de quien te recomienda. No se consulta un registro.'
-        : <>Guardamos la recomendación de {draft.vouchedByName || 'quien te recomienda'}. La cuenta queda pendiente de revisión. No se envía un correo.</>
+        : step === 3 ? 'Al crear la cuenta guardamos el nombre y el número de quien te recomienda. No se consulta un registro.'
+        : <>Al crear la cuenta guardamos la recomendación de {draft.vouchedByName || 'quien te recomienda'}. Queda pendiente de revisión. No se envía un correo.</>
       }
       footer={
         step < TOTAL_STEPS ? (
@@ -115,7 +115,7 @@ export function PatioOnboarding() {
           </>
         ) : (
           <button type="button" className="btn btn-primary" onClick={() => void finish()} style={{ width: '100%' }}>
-            Ir a mi panel
+            Crear cuenta
           </button>
         )
       }
@@ -199,7 +199,7 @@ export function PatioOnboarding() {
           }}>
             <strong>¿Por qué necesitamos esto?</strong> El Tier Patio existe para
             sumar al vecino con árboles del solar sin que tenga que registrarse formalmente.
-            Pedimos el nombre y el número de un Bonafide. Guardamos esos datos.
+            Pedimos el nombre y el número de un Bonafide. Al crear la cuenta guardamos esos datos.
             No comprobamos que esa persona esté cerca ni que el número esté en un registro.
           </div>
         </div>
@@ -218,7 +218,7 @@ export function PatioOnboarding() {
             ['Recomendado por', `${draft.vouchedByName} · ${draft.vouchedByBonafide.toUpperCase()}`],
           ]}
           nextSteps={[
-            `Guardamos la recomendación de ${draft.vouchedByName || 'tu recomendante'}. No se envía un correo.`,
+            `Al crear la cuenta guardamos la recomendación de ${draft.vouchedByName || 'tu recomendante'}. No se envía un correo.`,
             'La cuenta queda pendiente de revisión.',
             'Cuando se apruebe, listas tu primer producto desde el panel',
           ]}

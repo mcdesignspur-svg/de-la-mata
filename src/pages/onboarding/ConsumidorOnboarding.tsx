@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { OnboardingShell, scrollOnboardingTop } from './OnboardingShell';
 import { ConfirmationCard } from './BonafideOnboarding';
-import { Icons, ProduceGlyph, type ProduceKind } from '../../components/primitives';
-import { categories } from '../../data/products';
+import { Icons } from '../../components/primitives';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { useProfile } from '../../auth/ProfileContext';
 import { authErrorMessage } from '../../lib/neon';
@@ -19,7 +18,6 @@ type Draft = {
   householdSize: string;
   pickupId: string;
   cajitaInterested: boolean;
-  interests: ProduceKind[];
 };
 
 export function ConsumidorOnboarding() {
@@ -30,7 +28,6 @@ export function ConsumidorOnboarding() {
     householdSize: '2',
     pickupId: '',
     cajitaInterested: true,
-    interests: [],
   });
   const { signUp, saveProfile } = useProfile();
   const navigate = useNavigate();
@@ -45,13 +42,6 @@ export function ConsumidorOnboarding() {
   }, [draft.pickupId, pickupPoints]);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
-  const toggleInterest = (k: ProduceKind) =>
-    setDraft(d => ({
-      ...d,
-      interests: d.interests.includes(k)
-        ? d.interests.filter(x => x !== k)
-        : [...d.interests, k],
-    }));
 
   const stepValid = (() => {
     if (step === 1) return draft.name.trim() && draft.email.includes('@') && draft.password.length >= 8;
@@ -102,13 +92,13 @@ export function ConsumidorOnboarding() {
         step === 1 ? '¿Cómo te llamamos?'
         : step === 2 ? 'Tu hogar.'
         : step === 3 ? 'Cajita y recogido.'
-        : '¡Bienvenida!'
+        : 'Revisa tus datos.'
       }
       subtitle={
         step === 1 ? 'Solo nombre, correo y contraseña. Las reservas quedan en tu cuenta. Todavía no se envía un correo.'
         : step === 2 ? 'Esto nos ayuda a recomendar el tamaño de la cajita.'
         : step === 3 ? 'Escoge tu punto de recogido y decide si reservas la Cajita Local desde el principio.'
-        : <>Listo. Si quieres, te llevamos directo a {returnTo === '/checkout' ? <strong>tu reserva</strong> : returnTo?.startsWith('/cajita') || draft.cajitaInterested ? <strong>tu primera Cajita Local</strong> : <strong>el mercado</strong>}.</>
+        : <>La cuenta se crea al confirmar. Después te llevamos a {returnTo === '/checkout' ? <strong>tu reserva</strong> : returnTo?.startsWith('/cajita') || draft.cajitaInterested ? <strong>tu primera Cajita Local</strong> : <strong>el mercado</strong>}.</>
       }
       footer={
         step < TOTAL_STEPS ? (
@@ -128,7 +118,7 @@ export function ConsumidorOnboarding() {
           </>
         ) : (
           <button type="button" className="btn btn-primary" onClick={() => void finish()} style={{ width: '100%' }}>
-            {returnTo === '/checkout' ? 'Volver a la reserva' : returnTo?.startsWith('/cajita') || draft.cajitaInterested ? 'Reservar mi primera cajita' : 'Ir al mercado'}
+            Crear cuenta
           </button>
         )
       }
@@ -152,27 +142,6 @@ export function ConsumidorOnboarding() {
             <input id="c-password" className="field-input" type="password" autoComplete="new-password"
               value={draft.password} onChange={e => update({ password: e.target.value })}
               placeholder="Mínimo 8 caracteres"/>
-          </div>
-
-          <div>
-            <div className="field-label" style={{ marginBottom: 8 }}>Lo que más te interesa (opcional)</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {categories.map(c => {
-                const active = draft.interests.includes(c.kind);
-                return (
-                  <button
-                    key={c.kind}
-                    type="button"
-                    onClick={() => toggleInterest(c.kind)}
-                    className={`chip ${active ? 'active' : ''}`}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}
-                  >
-                    <ProduceGlyph kind={c.kind} size={20}/>
-                    {c.label}
-                  </button>
-                );
-              })}
-            </div>
           </div>
         </div>
       )}
@@ -265,14 +234,14 @@ export function ConsumidorOnboarding() {
           nextSteps={
             draft.cajitaInterested
               ? [
-                  'Te llevamos a escoger el tamaño de tu primera cajita',
+                  'Al crear la cuenta te llevamos a escoger el tamaño de tu primera cajita',
                   'Reservas la cajita ahora — el cobro se define después',
                   pickupSchedule
                     ? `Recoges ${pickupSchedule.toLowerCase()} en el punto que escogiste`
                     : 'Recoges en el punto que escogiste, el día y el horario de ese punto',
                 ]
               : [
-                  'Te llevamos al mercado para escoger producto',
+                  'Al crear la cuenta te llevamos al mercado para escoger producto',
                   'Añades productos al carrito y reservas el recogido',
                   pickupSchedule
                     ? `Recoges ${pickupSchedule.toLowerCase()} en ${pickupName}`
