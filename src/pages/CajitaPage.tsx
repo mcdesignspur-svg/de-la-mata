@@ -46,6 +46,7 @@ export function CajitaPage() {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loadingReservation, setLoadingReservation] = useState(Boolean(userId));
+  const [savingPhone, setSavingPhone] = useState(false);
   const sizeChosen = useRef(false);
 
   const profilePickup = profile?.type === 'consumidor' ? profile.pickupId : '';
@@ -150,6 +151,32 @@ export function CajitaPage() {
     setReservation(data as CajitaReservation);
     setEditing(false);
     window.scrollTo({ top: 0 });
+  };
+
+  const saveMissingPhone = async () => {
+    if (!profile || profile.type !== 'consumidor') return;
+    if (!isValidPhone(phone)) {
+      setError(PHONE_HINT);
+      return;
+    }
+    setSavingPhone(true);
+    setError(null);
+    try {
+      await saveProfile({
+        type: 'consumidor',
+        name: profile.name,
+        email: profile.email,
+        phone: phone.trim(),
+        town: profile.town,
+        householdSize: profile.householdSize,
+        pickupId: profile.pickupId,
+        cajitaInterested: profile.cajitaInterested,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo guardar el teléfono.');
+    } finally {
+      setSavingPhone(false);
+    }
   };
 
   const setReservationStatus = async (status: 'reservada' | 'pausada' | 'cancelada') => {
@@ -332,6 +359,27 @@ export function CajitaPage() {
                 {reservation.status !== 'pausada' && nextPickup && (
                   <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
                     Próximo recogido: {nextPickup}
+                  </div>
+                )}
+                {profile?.type === 'consumidor' && !isValidPhone(profile.phone) && (
+                  <div className="field" style={{ marginTop: 16 }}>
+                    <label className="field-label" htmlFor="cajita-phone-reserva">Teléfono</label>
+                    <input
+                      id="cajita-phone-reserva"
+                      className="field-input"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      value={phone}
+                      onChange={event => setPhone(event.target.value)}
+                      placeholder="787-555-0100"
+                    />
+                    <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--muted)' }}>
+                      La finca necesita este teléfono para el recogido. {PHONE_HINT}
+                    </p>
+                    <button type="button" className="btn btn-primary" style={{ marginTop: 12 }} disabled={savingPhone} onClick={() => void saveMissingPhone()}>
+                      {savingPhone ? 'Guardando…' : 'Guardar teléfono'}
+                    </button>
                   </div>
                 )}
                 {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
