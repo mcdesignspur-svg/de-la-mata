@@ -201,7 +201,10 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
               <button
                 type="button"
                 className="btn btn-ghost"
-                onClick={() => void saveRow(row, { active: !row.active })}
+                onClick={() => {
+                  if (row.active && !window.confirm('¿Ocultar esta cosecha del mercado?')) return;
+                  void saveRow(row, { active: !row.active });
+                }}
               >
                 {row.active ? 'Ocultar' : 'Mostrar'}
               </button>
