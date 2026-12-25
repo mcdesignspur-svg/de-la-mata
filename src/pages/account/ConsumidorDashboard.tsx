@@ -239,7 +239,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               <div style={{ fontSize: 15, fontWeight: 600 }}>{pickup?.name ?? 'Sin punto elegido'}</div>
               {pickup && (
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                  {pickup.street} · {pickup.town} · {pickup.schedule} · {pickupTodayLabel(pickup.schedule)}
+                  {pickup.street} · {pickup.town} · {pickup.schedule} · {pickupTodayLabel(pickup.schedule)} · próximo recogido {formatPickupWhen(pickup.schedule)}
                 </div>
               )}
               <button type="button" className="btn btn-ghost" style={{ marginTop: 14 }} onClick={() => {
@@ -281,6 +281,8 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                     {pickupPoints.find(point => point.id === pickupId)?.street}
                     {' · '}
                     {pickupPoints.find(point => point.id === pickupId)?.schedule}
+                    {' · próximo recogido '}
+                    {formatPickupWhen(pickupPoints.find(point => point.id === pickupId)?.schedule ?? '')}
                   </div>
                 )}
               </div>
@@ -323,6 +325,9 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                   <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
                     Pago pendiente · {orderPickup?.name ?? order.pickup_id}
                     {orderPickup ? ` · ${orderPickup.schedule}` : ''}
+                    {orderPickup && (order.status === 'reservado' || order.status === 'empacado')
+                      ? ` · próximo recogido ${formatPickupWhen(orderPickup.schedule)}`
+                      : ''}
                   </div>
                   {order.status !== 'cancelado' && (
                     <div className="order-steps" aria-label="Estado del pedido">

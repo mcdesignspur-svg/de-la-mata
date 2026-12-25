@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { neon } from '../lib/neon';
 import { useCatalog } from '../catalog/CatalogContext';
 import { formatOrderDate, labelOrderStatus } from '../lib/orderStatus';
+import { formatPickupWhen } from '../lib/pickup';
 
 type OrderRow = {
   id: string;
@@ -106,6 +107,9 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
                   Pago pendiente · {pickup?.name ?? order.pickup_id}
                   {pickup ? ` · ${pickup.schedule}` : ''}
+                  {pickup && (order.status === 'reservado' || order.status === 'empacado')
+                    ? ` · próximo recogido ${formatPickupWhen(pickup.schedule)}`
+                    : ''}
                 </div>
                 {order.status !== 'cancelado' && order.status !== 'recogido' && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
