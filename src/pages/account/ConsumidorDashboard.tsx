@@ -7,7 +7,7 @@ import { useProfile } from '../../auth/ProfileContext';
 import { effectivePrice } from '../../data/products';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { neon } from '../../lib/neon';
-import { formatOrderDate, labelOrderStatus, orderSteps } from '../../lib/orderStatus';
+import { formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../../lib/orderStatus';
 import { labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
 import { formatPickupWhen, pickupTodayLabel } from '../../lib/pickup';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
@@ -381,12 +381,14 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                     </div>
                   )}
                   <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                    {order.status === 'cancelado' ? '' : 'Pago pendiente · '}
-                    {orderPickup?.name ?? order.pickup_id}
-                    {orderPickup ? ` · ${orderPickup.schedule}` : ''}
-                    {orderPickup && (order.status === 'reservado' || order.status === 'empacado')
-                      ? ` · próximo recogido ${formatPickupWhen(orderPickup.schedule)}`
-                      : ''}
+                    {[
+                      orderChargeNote(order.status),
+                      orderPickup?.name ?? order.pickup_id,
+                      orderPickup?.schedule,
+                      orderPickup && (order.status === 'reservado' || order.status === 'empacado')
+                        ? `próximo recogido ${formatPickupWhen(orderPickup.schedule)}`
+                        : '',
+                    ].filter(Boolean).join(' · ')}
                   </div>
                   {order.status !== 'cancelado' && (
                     <div className="order-steps" aria-label="Estado del pedido">

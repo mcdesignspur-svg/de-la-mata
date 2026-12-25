@@ -13,6 +13,11 @@ export function labelOrderStatus(status: string): string {
 
 export const orderSteps: OrderStatus[] = ['reservado', 'empacado', 'recogido'];
 
+/** The app does not charge yet. Cancelled orders omit the note. */
+export function orderChargeNote(status: string): string {
+  return status === 'cancelado' ? '' : 'Sin cobro todavía';
+}
+
 export function formatOrderDate(value: string, withYear = false): string {
   return new Date(value).toLocaleDateString('es-PR', {
     day: 'numeric',
