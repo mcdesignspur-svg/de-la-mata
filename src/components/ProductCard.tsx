@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { effectivePrice, freshnessNote, isDiscounted, stepUnitPhrase, stockAvailabilityLabel, type Product } from '../data/products';
+import { effectivePrice, freshnessNote, isDiscounted, priceUnitLabel, stepUnitPhrase, stockAvailabilityLabel, type Product } from '../data/products';
 import { useCatalog } from '../catalog/CatalogContext';
 import { ProduceGlyph, Icons } from './primitives';
 import { FreshnessBadge } from './FreshnessBadge';
@@ -13,7 +13,7 @@ export function ProductCard({ product }: { product: Product }) {
   const inCart = lines.find(line => line.productId === product.id)?.qty ?? 0;
   const soldOut = stock != null && stock <= 0;
   const atLimit = stock != null && inCart >= stock;
-  const unitLabel = product.unit === 'lb' ? '/lb' : product.unit === 'u' ? '/u' : `/${product.unit}`;
+  const unitLabel = `/${priceUnitLabel(product.unit)}`;
   const price = effectivePrice(product);
   const discounted = isDiscounted(product);
   const discountPct = Math.round((1 - product.freshness.priceMultiplier) * 100);

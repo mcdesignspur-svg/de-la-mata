@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
 import { ProductCard } from '../components/ProductCard';
 import { useCatalog } from '../catalog/CatalogContext';
+import { unitDisplay } from '../data/products';
 import { CatalogStatus } from '../components/CatalogStatus';
 
 export function FincaPage() {
@@ -176,7 +177,7 @@ export function FincaPage() {
                   color: product.stock > 0 ? 'var(--cosecha)' : 'var(--tierra)',
                   marginTop: 2,
                 }}>
-                  {product.stock > 0 ? `${product.stock} ${product.unit}` : 'Agotado'}
+                  {product.stock > 0 ? `${product.stock} ${unitDisplay(product.unit, product.stock)}` : 'Agotado'}
                 </div>
               </div>
             ))}

@@ -79,13 +79,24 @@ export const products: Product[] = [
   },
 ];
 
+/** Visible unit. Pounds stay lb; a counted unit is unidad or unidades. */
+export function unitDisplay(unit: string, qty = 2): string {
+  if (unit === 'lb') return 'lb';
+  return unitNoun(unit, qty);
+}
+
+/** Price suffix. Counted units say unidad. */
+export function priceUnitLabel(unit: string): string {
+  return unit === 'u' ? 'unidad' : unit;
+}
+
 /** Market copy for how much of a listing is still available. */
 export function stockAvailabilityLabel(stock: number, unit: string, inCart = 0): string {
   if (stock <= 0) return 'Agotado';
-  if (inCart <= 0) return `${stock} ${unit} ${stock === 1 ? 'disponible' : 'disponibles'}`;
+  if (inCart <= 0) return `${stock} ${unitDisplay(unit, stock)} ${stock === 1 ? 'disponible' : 'disponibles'}`;
   const remaining = Math.max(0, stock - inCart);
   if (remaining === 0) return `${inCart} en el carrito · no queda más`;
-  return `${inCart} en el carrito · ${remaining === 1 ? 'queda' : 'quedan'} ${remaining} ${unit}`;
+  return `${inCart} en el carrito · ${remaining === 1 ? 'queda' : 'quedan'} ${remaining} ${unitDisplay(unit, remaining)}`;
 }
 
 function unitNoun(unit: string, qty: number): string {

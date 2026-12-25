@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
 import { useCart } from '../cart/CartContext';
-import { cartCountLabel, effectivePrice, formatQty, isDiscounted, stepUnitPhrase } from '../data/products';
+import { cartCountLabel, effectivePrice, formatQty, isDiscounted, priceUnitLabel, stepUnitPhrase } from '../data/products';
 import { FreshnessBadge } from '../components/FreshnessBadge';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
@@ -197,7 +197,7 @@ export function CheckoutPage() {
                           <FreshnessBadge grade={product.freshness.grade}/>
                         </div>
                         <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                          {farm?.name ?? product.farmSlug} · ${effectivePrice(product).toFixed(2)}/{product.unit}
+                          {farm?.name ?? product.farmSlug} · ${effectivePrice(product).toFixed(2)}/{priceUnitLabel(product.unit)}
                           {isDiscounted(product) && <> · <span style={{ color: 'var(--tierra)', fontWeight: 600 }}>Consumo inmediato</span></>}
                         </div>
                         <div className="checkout-line-actions">
