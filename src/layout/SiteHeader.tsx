@@ -3,6 +3,8 @@ import { NavLink, Link } from 'react-router-dom';
 import { LeafMark, Icons } from '../components/primitives';
 import { useCart } from '../cart/CartContext';
 import { useProfile, profileLabels } from '../auth/ProfileContext';
+import { useCatalog } from '../catalog/CatalogContext';
+import { cartCountLabel } from '../data/products';
 
 const nav = [
   { to: '/mercado',       label: 'Mercado' },
@@ -12,8 +14,10 @@ const nav = [
 ];
 
 export function SiteHeader() {
-  const { itemCount } = useCart();
+  const { lines, itemCount } = useCart();
+  const { getProductById } = useCatalog();
   const { profile, loading, clear } = useProfile();
+  const cartLabel = cartCountLabel(lines, id => getProductById(id)?.unit);
   const [open, setOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -125,7 +129,7 @@ export function SiteHeader() {
             </>
           )}
 
-          <Link to="/checkout" className="cart-btn" aria-label={itemCount > 0 ? `Carrito, ${itemCount} ${itemCount === 1 ? 'unidad' : 'unidades'}` : 'Carrito'}>
+          <Link to="/checkout" className="cart-btn" aria-label={itemCount > 0 ? `Carrito, ${cartLabel}` : 'Carrito'}>
             {Icons.bag(20, '#225A40')}
             {itemCount > 0 && <span className="cart-badge">{itemCount}</span>}
           </Link>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { effectivePrice, freshnessNote, isDiscounted, stockAvailabilityLabel, type Product } from '../data/products';
+import { effectivePrice, freshnessNote, isDiscounted, stepUnitPhrase, stockAvailabilityLabel, type Product } from '../data/products';
 import { useCatalog } from '../catalog/CatalogContext';
 import { ProduceGlyph, Icons } from './primitives';
 import { FreshnessBadge } from './FreshnessBadge';
@@ -71,7 +71,7 @@ export function ProductCard({ product }: { product: Product }) {
             <button
               type="button"
               className="qty-btn"
-              aria-label={`Quitar una unidad de ${product.name}`}
+              aria-label={`Quitar ${stepUnitPhrase(product.unit)} de ${product.name}`}
               onClick={() => setQty(product.id, inCart - 1)}
             >
               {Icons.minus(16, '#225A40')}
@@ -80,7 +80,7 @@ export function ProductCard({ product }: { product: Product }) {
             <button
               type="button"
               className="qty-btn"
-              aria-label={`Añadir una unidad de ${product.name}`}
+              aria-label={`Añadir ${stepUnitPhrase(product.unit)} de ${product.name}`}
               disabled={atLimit}
               onClick={() => add(product.id, 1)}
               style={{ opacity: atLimit ? 0.45 : 1 }}

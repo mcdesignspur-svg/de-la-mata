@@ -88,6 +88,37 @@ export function stockAvailabilityLabel(stock: number, unit: string, inCart = 0):
   return `${inCart} en el carrito · ${remaining === 1 ? 'queda' : 'quedan'} ${remaining} ${unit}`;
 }
 
+function unitNoun(unit: string, qty: number): string {
+  if (unit === 'lb') return qty === 1 ? 'libra' : 'libras';
+  if (unit === 'u') return qty === 1 ? 'unidad' : 'unidades';
+  if (unit === 'racimo') return qty === 1 ? 'racimo' : 'racimos';
+  if (unit === 'manojo') return qty === 1 ? 'manojo' : 'manojos';
+  return unit;
+}
+
+/** Spoken step for the plus and minus controls. */
+export function stepUnitPhrase(unit: string): string {
+  if (unit === 'lb') return 'una libra';
+  if (unit === 'racimo') return 'un racimo';
+  if (unit === 'manojo') return 'un manojo';
+  return 'una unidad';
+}
+
+/** Cart total named with the product unit when every line shares one. */
+export function cartCountLabel(
+  lines: { productId: string; qty: number }[],
+  unitOf: (productId: string) => string | undefined,
+): string {
+  const count = lines.reduce((sum, line) => sum + line.qty, 0);
+  const units = [...new Set(lines.map(line => unitOf(line.productId)).filter((unit): unit is string => Boolean(unit)))];
+  if (units.length === 1) {
+    const unit = units[0];
+    if (unit === 'lb') return `${count} lb`;
+    return `${count} ${unitNoun(unit, count)}`;
+  }
+  return `${count} en el carrito`;
+}
+
 /** The price the consumer pays — base times the grade multiplier, rounded to 2 decimals. */
 export function effectivePrice(product: Product): number {
   return Math.round(product.basePrice * product.freshness.priceMultiplier * 100) / 100;

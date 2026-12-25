@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
 import { useCart } from '../cart/CartContext';
-import { effectivePrice, isDiscounted } from '../data/products';
+import { cartCountLabel, effectivePrice, isDiscounted, stepUnitPhrase } from '../data/products';
 import { FreshnessBadge } from '../components/FreshnessBadge';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
@@ -13,7 +13,7 @@ import { formatPickupWhen, pickupTodayLabel, readPickupChoice, savePickupChoice 
 import { isValidPhone, PHONE_HINT } from '../lib/phone';
 
 export function CheckoutPage() {
-  const { lines, setQty, remove, subtotal, itemCount, clear } = useCart();
+  const { lines, setQty, remove, subtotal, clear } = useCart();
   const { getProductById, getFarmBySlug, pickupPoints, reload } = useCatalog();
   const { profile, userId, saveProfile } = useProfile();
   const [params, setParams] = useSearchParams();
@@ -170,7 +170,7 @@ export function CheckoutPage() {
           <section className="container" style={{ marginBottom: 80, display: 'grid', gap: 32, gridTemplateColumns: 'minmax(0, 1fr)' }}>
             <div>
               <div className="cart-heading">
-                <h2 className="section-title">Tu carrito · {itemCount} {itemCount === 1 ? 'unidad' : 'unidades'}</h2>
+                <h2 className="section-title">Tu carrito · {cartCountLabel(lines, id => getProductById(id)?.unit)}</h2>
                 <button
                   type="button"
                   className="btn btn-ghost cart-clear"
@@ -201,7 +201,7 @@ export function CheckoutPage() {
                           {isDiscounted(product) && <> · <span style={{ color: 'var(--tierra)', fontWeight: 600 }}>Consumo inmediato</span></>}
                         </div>
                         <div className="checkout-line-actions">
-                          <button type="button" className="qty-btn" onClick={() => setQty(line.productId, line.qty - 1)} aria-label="Reducir cantidad">
+                          <button type="button" className="qty-btn" onClick={() => setQty(line.productId, line.qty - 1)} aria-label={`Quitar ${stepUnitPhrase(product.unit)} de ${product.name}`}>
                             {Icons.minus(16, '#225A40')}
                           </button>
                           <span className="qty-value">{line.qty}</span>
@@ -209,7 +209,7 @@ export function CheckoutPage() {
                             type="button"
                             className="qty-btn"
                             onClick={() => setQty(line.productId, line.qty + 1)}
-                            aria-label="Aumentar cantidad"
+                            aria-label={`Añadir ${stepUnitPhrase(product.unit)} de ${product.name}`}
                             disabled={product.stock != null && line.qty >= product.stock}
                             style={{ opacity: product.stock != null && line.qty >= product.stock ? 0.45 : 1 }}
                           >
