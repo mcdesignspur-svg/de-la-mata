@@ -4,7 +4,7 @@ import { Icons } from '../../components/primitives';
 import type { ConsumidorProfile } from '../../auth/ProfileContext';
 import { useCart } from '../../cart/CartContext';
 import { useProfile } from '../../auth/ProfileContext';
-import { effectivePrice } from '../../data/products';
+import { effectivePrice, formatQty } from '../../data/products';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { neon } from '../../lib/neon';
 import { formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../../lib/orderStatus';
@@ -260,7 +260,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 14, fontWeight: 600 }}>{product.name}</div>
                       <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                        {farm?.name ?? product.farmSlug} · ×{line.qty}
+                        {farm?.name ?? product.farmSlug} · {formatQty(line.qty, product.unit)}
                       </div>
                     </div>
                     <div className="serif" style={{ fontSize: 15, fontWeight: 500, color: 'var(--savia)' }}>
@@ -408,7 +408,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                     <div style={{ fontSize: 13, marginTop: 8, display: 'grid', gap: 4 }}>
                       {orderItems.map(item => (
                         <div key={`${item.order_id}-${item.product_id}`}>
-                          {item.name} × {item.qty}
+                          {item.name} · {formatQty(Number(item.qty), getProductById(item.product_id)?.unit)}
                           {order.status !== 'cancelado' ? ` · ${getFarmBySlug(item.farm_slug)?.name ?? item.farm_slug} · ${labelOrderStatus(item.fulfillment_status)}` : ''}
                         </div>
                       ))}

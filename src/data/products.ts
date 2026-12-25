@@ -96,6 +96,13 @@ function unitNoun(unit: string, qty: number): string {
   return unit;
 }
 
+/** Quantity with its unit. Without a unit, the number stays bare. */
+export function formatQty(qty: number, unit?: string): string {
+  if (!unit) return String(qty);
+  if (unit === 'lb') return `${qty} lb`;
+  return `${qty} ${unitNoun(unit, qty)}`;
+}
+
 /** Spoken step for the plus and minus controls. */
 export function stepUnitPhrase(unit: string): string {
   if (unit === 'lb') return 'una libra';
