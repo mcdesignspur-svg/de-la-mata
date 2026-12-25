@@ -28,7 +28,10 @@ export function FincaPage() {
     );
   }
 
-  const products = getProductsByFarm(farm.slug);
+  const products = [...getProductsByFarm(farm.slug)].sort((a, b) => {
+    const available = Number(b.stock > 0) - Number(a.stock > 0);
+    return available || a.name.localeCompare(b.name, 'es');
+  });
 
   return (
     <>
