@@ -173,8 +173,27 @@ create table if not exists public.order_items (
   name text not null,
   qty numeric(10, 2) not null check (qty > 0),
   unit_price numeric(10, 2) not null check (unit_price >= 0),
-  line_total numeric(10, 2) not null check (line_total >= 0)
+  line_total numeric(10, 2) not null check (line_total >= 0),
+  fulfillment_status text not null default 'reservado' check (fulfillment_status in ('reservado', 'empacado', 'recogido'))
 );
+
+alter table public.order_items add column if not exists fulfillment_status text not null default 'reservado';
+
+do $$
+begin
+  alter table public.order_items
+    add constraint order_items_fulfillment_status_check
+    check (fulfillment_status in ('reservado', 'empacado', 'recogido'));
+exception
+  when duplicate_object then null;
+end $$;
+
+update public.order_items as oi
+set fulfillment_status = o.status
+from public.orders as o
+where o.id = oi.order_id
+  and o.status in ('empacado', 'recogido')
+  and oi.fulfillment_status = 'reservado';
 
 create table if not exists public.cajita_reservations (
   id uuid primary key default gen_random_uuid(),
@@ -453,23 +472,74 @@ begin
     if v_order.status <> 'reservado' then
       raise exception 'Solo se cancela un pedido reservado.';
     end if;
+    if exists (
+      select 1 from public.order_items
+      where order_id = p_order_id and fulfillment_status <> 'reservado'
+    ) then
+      raise exception 'Solo se cancela un pedido reservado.';
+    end if;
     update public.products p
     set stock = p.stock + oi.qty, updated_at = now()
     from public.order_items oi
     where oi.order_id = p_order_id and oi.product_id = p.id;
-  else
-    if not v_is_seller and not public.is_admin() then
-      raise exception 'Solo la finca puede actualizar este pedido.';
+    update public.orders set status = 'cancelado' where id = p_order_id;
+    return;
+  end if;
+
+  if not v_is_seller and not public.is_admin() then
+    raise exception 'Solo la finca puede actualizar este pedido.';
+  end if;
+  if v_order.status = 'cancelado' then
+    raise exception 'El pedido está cancelado.';
+  end if;
+
+  if public.is_admin() then
+    if p_status = 'empacado' then
+      update public.order_items
+      set fulfillment_status = 'empacado'
+      where order_id = p_order_id and fulfillment_status = 'reservado';
+    else
+      update public.order_items
+      set fulfillment_status = 'recogido'
+      where order_id = p_order_id and fulfillment_status in ('reservado', 'empacado');
     end if;
-    if p_status = 'empacado' and v_order.status <> 'reservado' then
+  elsif p_status = 'empacado' then
+    update public.order_items oi
+    set fulfillment_status = 'empacado'
+    from public.farms f
+    where oi.order_id = p_order_id
+      and oi.farm_slug = f.slug
+      and f.owner_user_id = v_user
+      and oi.fulfillment_status = 'reservado';
+    if not found then
       raise exception 'El pedido no está reservado.';
     end if;
-    if p_status = 'recogido' and v_order.status not in ('reservado', 'empacado') then
+  else
+    update public.order_items oi
+    set fulfillment_status = 'recogido'
+    from public.farms f
+    where oi.order_id = p_order_id
+      and oi.farm_slug = f.slug
+      and f.owner_user_id = v_user
+      and oi.fulfillment_status in ('reservado', 'empacado');
+    if not found then
       raise exception 'El pedido no se puede marcar recogido.';
     end if;
   end if;
 
-  update public.orders set status = p_status where id = p_order_id;
+  update public.orders
+  set status = case
+    when not exists (
+      select 1 from public.order_items
+      where order_id = p_order_id and fulfillment_status <> 'recogido'
+    ) then 'recogido'
+    when not exists (
+      select 1 from public.order_items
+      where order_id = p_order_id and fulfillment_status = 'reservado'
+    ) then 'empacado'
+    else 'reservado'
+  end
+  where id = p_order_id;
 end;
 $$;
 

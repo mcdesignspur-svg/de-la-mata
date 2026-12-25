@@ -25,6 +25,8 @@ type OrderItemRow = {
   product_id: string;
   name: string;
   qty: number;
+  farm_slug: string;
+  fulfillment_status: string;
 };
 
 type CajitaRow = {
@@ -82,12 +84,24 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
       setLoadingOrders(false);
       return;
     }
-    const { data: itemRows, error: itemError } = await neon
+    const withFarmStatus = await neon
       .from('order_items')
-      .select('order_id, product_id, name, qty')
+      .select('order_id, product_id, name, qty, farm_slug, fulfillment_status')
       .in('order_id', nextOrders.map(order => order.id));
-    if (itemError) setError('No se pudieron cargar los productos de tus reservas.');
-    else setItems((itemRows ?? []) as OrderItemRow[]);
+    const itemResult = withFarmStatus.error
+      ? await neon
+        .from('order_items')
+        .select('order_id, product_id, name, qty, farm_slug')
+        .in('order_id', nextOrders.map(order => order.id))
+      : withFarmStatus;
+    if (itemResult.error) setError('No se pudieron cargar los productos de tus reservas.');
+    else {
+      setItems(((itemResult.data ?? []) as Array<Omit<OrderItemRow, 'fulfillment_status' | 'farm_slug'> & { farm_slug?: string; fulfillment_status?: string }>).map(item => ({
+        ...item,
+        farm_slug: item.farm_slug ?? '',
+        fulfillment_status: item.fulfillment_status ?? 'reservado',
+      })));
+    }
     setLoadingOrders(false);
   };
 
@@ -346,8 +360,13 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                     </div>
                   )}
                   {orderItems.length > 0 && (
-                    <div style={{ fontSize: 13, marginTop: 8 }}>
-                      {orderItems.map(item => `${item.name} × ${item.qty}`).join(' · ')}
+                    <div style={{ fontSize: 13, marginTop: 8, display: 'grid', gap: 4 }}>
+                      {orderItems.map(item => (
+                        <div key={`${item.order_id}-${item.product_id}`}>
+                          {item.name} × {item.qty}
+                          {order.status !== 'cancelado' ? ` · ${getFarmBySlug(item.farm_slug)?.name ?? item.farm_slug} · ${labelOrderStatus(item.fulfillment_status)}` : ''}
+                        </div>
+                      ))}
                     </div>
                   )}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
