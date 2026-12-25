@@ -7,7 +7,7 @@ import { useCatalog } from '../../catalog/CatalogContext';
 import { useProfile } from '../../auth/ProfileContext';
 import { authErrorMessage } from '../../lib/neon';
 import { safeReturnTo } from '../../lib/returnTo';
-import { isValidPhone, PHONE_HINT } from '../../lib/phone';
+import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 
 const TOTAL_STEPS = 4;
 
@@ -238,7 +238,7 @@ export function ConsumidorOnboarding() {
           summary={[
             ['Nombre', draft.name],
             ['Correo', draft.email],
-            ['Teléfono', draft.phone],
+            ['Teléfono', formatPhone(draft.phone)],
             ['Pueblo', draft.town],
             ['Hogar', `${draft.householdSize} persona${Number(draft.householdSize) === 1 ? '' : 's'}`],
             ['Recogido', pickupName],

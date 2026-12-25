@@ -10,7 +10,7 @@ import { neon } from '../../lib/neon';
 import { formatOrderDate, labelOrderStatus, orderSteps } from '../../lib/orderStatus';
 import { labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
 import { formatPickupWhen, pickupTodayLabel } from '../../lib/pickup';
-import { isValidPhone, PHONE_HINT } from '../../lib/phone';
+import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 
 type OrderRow = {
   id: string;
@@ -267,7 +267,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               <div style={{ fontSize: 15, fontWeight: 600 }}>{profile.name}</div>
               <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{profile.email}</div>
               <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>
-                {isValidPhone(profile.phone) ? profile.phone : 'Sin teléfono de 10 dígitos. La finca lo necesita para el recogido.'}
+                {isValidPhone(profile.phone) ? formatPhone(profile.phone) : 'Sin teléfono de 10 dígitos. La finca lo necesita para el recogido.'}
               </div>
               <div style={{ fontSize: 15, fontWeight: 600, marginTop: 12 }}>{pickup?.name ?? 'Sin punto elegido'}</div>
               {pickup && (
@@ -277,7 +277,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               )}
               <button type="button" className="btn btn-ghost" style={{ marginTop: 14 }} onClick={() => {
                 setName(profile.name);
-                setPhone(profile.phone);
+                setPhone(formatPhone(profile.phone));
                 setTown(profile.town);
                 setHousehold(String(profile.householdSize));
                 setPickupId(profile.pickupId || pickupPoints[0]?.id || '');

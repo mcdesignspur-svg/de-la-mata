@@ -6,7 +6,7 @@ import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { loginHref } from '../lib/returnTo';
 import { formatPickupWhen, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
-import { isValidPhone, PHONE_HINT } from '../lib/phone';
+import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
 import { Link, useSearchParams } from 'react-router-dom';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
@@ -360,7 +360,7 @@ export function CajitaPage() {
                     <div style={{ fontSize: 15, fontWeight: 600 }}>{name || profile?.name}</div>
                     <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{email || profile?.email}</div>
                     {profile?.type === 'consumidor' && isValidPhone(profile.phone) && (
-                      <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{profile.phone}</div>
+                      <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{formatPhone(profile.phone)}</div>
                     )}
                   </div>
                 ) : (

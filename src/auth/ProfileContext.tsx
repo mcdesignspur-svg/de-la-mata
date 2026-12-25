@@ -3,7 +3,7 @@ import {
   type ReactNode,
 } from 'react';
 import { authErrorMessage, neon, neonConfigured } from '../lib/neon';
-import { isValidPhone, PHONE_HINT } from '../lib/phone';
+import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
 
 export type ProfileType = 'bonafide' | 'patio' | 'consumidor';
 export type ProfileStatus = 'pending' | 'active' | 'rejected';
@@ -260,7 +260,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     const sessionEmail = data?.user?.email;
     if (!id || !sessionEmail) throw new Error('Necesitas crear la cuenta primero.');
     if (!isValidPhone(draft.phone)) throw new Error(PHONE_HINT);
-    const row = draftToRow({ ...draft, phone: draft.phone.trim() }, id, sessionEmail);
+    const row = draftToRow({ ...draft, phone: formatPhone(draft.phone) }, id, sessionEmail);
     const { data: saved, error } = await neon.from('profiles').upsert(row).select('*').single();
     if (error) throw new Error(error.message);
     const mapped = mapProfile(saved as ProfileRow);
