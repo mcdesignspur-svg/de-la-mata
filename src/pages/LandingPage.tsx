@@ -241,7 +241,7 @@ export function LandingPage() {
             Un perfil para cada rol en el campo.
           </h2>
           <p className="landing-purpose-copy" style={{ marginBottom: 28 }}>
-            Bonafide para fincas profesionales bajo la Ley Núm. 12-2026.
+            Bonafide para fincas profesionales.
             Patio para el vecino con quenepas de sobra.
             Consumidor para quien quiere comer local y recoger en comunidad.
           </p>
