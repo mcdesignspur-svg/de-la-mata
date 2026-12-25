@@ -200,6 +200,72 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const cartProducts = lines
     .map(l => ({ line: l, product: getProductById(l.productId) }))
     .filter((x): x is { line: typeof lines[number]; product: NonNullable<ReturnType<typeof getProductById>> } => Boolean(x.product));
+  const openOrders = orders.filter(order => order.status === 'reservado' || order.status === 'empacado');
+  const pastOrders = orders.filter(order => order.status !== 'reservado' && order.status !== 'empacado');
+
+  const renderOrder = (order: OrderRow) => {
+    const orderPickup = getPickupById(order.pickup_id);
+    const orderItems = items.filter(item => item.order_id === order.id);
+    return (
+      <div key={order.id} className="card card-pad" style={{ padding: 14 }}>
+        <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
+          {order.id.slice(0, 8)} · {formatOrderDate(order.created_at, true)}
+        </div>
+        <div style={{ marginTop: 4 }}>${Number(order.total).toFixed(2)} · {labelOrderStatus(order.status)}</div>
+        {Number(order.tip) > 0 && (
+          <div style={{ fontSize: 12, color: 'var(--ink-soft)', marginTop: 2 }}>
+            Incluye ${Number(order.tip).toFixed(2)} de aporte al agricultor
+          </div>
+        )}
+        <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
+          {[
+            orderChargeNote(order.status),
+            orderPickup?.name ?? order.pickup_id,
+            orderPickup?.schedule,
+            orderPickup && (order.status === 'reservado' || order.status === 'empacado')
+              ? `próximo recogido ${formatPickupWhen(orderPickup.schedule)}`
+              : '',
+          ].filter(Boolean).join(' · ')}
+        </div>
+        {order.status !== 'cancelado' && (
+          <div className="order-steps" aria-label="Estado del pedido">
+            {orderSteps.map(step => {
+              const currentIndex = orderSteps.indexOf(order.status as typeof orderSteps[number]);
+              const stepIndex = orderSteps.indexOf(step);
+              const state = stepIndex < currentIndex ? 'is-done' : stepIndex === currentIndex ? 'is-current' : '';
+              return (
+                <span key={step} className={`order-step ${state}`.trim()}>
+                  {labelOrderStatus(step)}
+                </span>
+              );
+            })}
+          </div>
+        )}
+        {orderItems.length > 0 && (
+          <div style={{ fontSize: 13, marginTop: 8, display: 'grid', gap: 4 }}>
+            {orderItems.map(item => (
+              <div key={`${item.order_id}-${item.product_id}`}>
+                {item.name} · {formatQty(Number(item.qty), getProductById(item.product_id)?.unit)}
+                {order.status !== 'cancelado' ? ` · ${getFarmBySlug(item.farm_slug)?.name ?? item.farm_slug} · ${labelOrderStatus(item.fulfillment_status)}` : ''}
+              </div>
+            ))}
+          </div>
+        )}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+          {orderItems.length > 0 && (
+            <button type="button" className="btn btn-primary" onClick={() => reorder(order.id)}>
+              Pedir otra vez
+            </button>
+          )}
+          {order.status === 'reservado' && (
+            <button type="button" className="btn btn-ghost" onClick={() => void cancelOrder(order.id)}>
+              Cancelar reserva
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <>
@@ -365,70 +431,18 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
             Aún no tienes reservas. Visita el mercado para comenzar.
           </div>
         ) : (
-          <div style={{ display: 'grid', gap: 10 }}>
-            {orders.map(order => {
-              const orderPickup = getPickupById(order.pickup_id);
-              const orderItems = items.filter(item => item.order_id === order.id);
-              return (
-                <div key={order.id} className="card card-pad" style={{ padding: 14 }}>
-                  <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
-                    {order.id.slice(0, 8)} · {formatOrderDate(order.created_at, true)}
-                  </div>
-                  <div style={{ marginTop: 4 }}>${Number(order.total).toFixed(2)} · {labelOrderStatus(order.status)}</div>
-                  {Number(order.tip) > 0 && (
-                    <div style={{ fontSize: 12, color: 'var(--ink-soft)', marginTop: 2 }}>
-                      Incluye ${Number(order.tip).toFixed(2)} de aporte al agricultor
-                    </div>
-                  )}
-                  <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                    {[
-                      orderChargeNote(order.status),
-                      orderPickup?.name ?? order.pickup_id,
-                      orderPickup?.schedule,
-                      orderPickup && (order.status === 'reservado' || order.status === 'empacado')
-                        ? `próximo recogido ${formatPickupWhen(orderPickup.schedule)}`
-                        : '',
-                    ].filter(Boolean).join(' · ')}
-                  </div>
-                  {order.status !== 'cancelado' && (
-                    <div className="order-steps" aria-label="Estado del pedido">
-                      {orderSteps.map(step => {
-                        const currentIndex = orderSteps.indexOf(order.status as typeof orderSteps[number]);
-                        const stepIndex = orderSteps.indexOf(step);
-                        const state = stepIndex < currentIndex ? 'is-done' : stepIndex === currentIndex ? 'is-current' : '';
-                        return (
-                          <span key={step} className={`order-step ${state}`.trim()}>
-                            {labelOrderStatus(step)}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {orderItems.length > 0 && (
-                    <div style={{ fontSize: 13, marginTop: 8, display: 'grid', gap: 4 }}>
-                      {orderItems.map(item => (
-                        <div key={`${item.order_id}-${item.product_id}`}>
-                          {item.name} · {formatQty(Number(item.qty), getProductById(item.product_id)?.unit)}
-                          {order.status !== 'cancelado' ? ` · ${getFarmBySlug(item.farm_slug)?.name ?? item.farm_slug} · ${labelOrderStatus(item.fulfillment_status)}` : ''}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-                    {orderItems.length > 0 && (
-                      <button type="button" className="btn btn-primary" onClick={() => reorder(order.id)}>
-                        Pedir otra vez
-                      </button>
-                    )}
-                    {order.status === 'reservado' && (
-                      <button type="button" className="btn btn-ghost" onClick={() => void cancelOrder(order.id)}>
-                        Cancelar reserva
-                      </button>
-                    )}
-                  </div>
+          <div style={{ display: 'grid', gap: 20 }}>
+            {([
+              ['Por recoger', openOrders],
+              ['Anteriores', pastOrders],
+            ] as const).map(([title, group]) => group.length === 0 ? null : (
+              <div key={title}>
+                <div className="eyebrow" style={{ marginBottom: 10 }}>{title}</div>
+                <div style={{ display: 'grid', gap: 10 }}>
+                  {group.map(renderOrder)}
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
         )}
       </section>
