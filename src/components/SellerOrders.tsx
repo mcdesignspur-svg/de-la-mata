@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { neon } from '../lib/neon';
 import { useCatalog } from '../catalog/CatalogContext';
-import { formatOrderDate, labelOrderStatus } from '../lib/orderStatus';
+import { formatOrderDate, labelOrderStatus, orderChargeNote } from '../lib/orderStatus';
 import { formatPhone } from '../lib/phone';
 import { formatPickupWhen } from '../lib/pickup';
 
@@ -164,12 +164,14 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
                   {orderItems.map(item => `${item.name} × ${item.qty}`).join(' · ')}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
-                  {status === 'cancelado' ? '' : 'Pago pendiente · '}
-                  {pickup?.name ?? order.pickup_id}
-                  {pickup ? ` · ${pickup.schedule}` : ''}
-                  {pickup && (status === 'reservado' || status === 'empacado')
-                    ? ` · próximo recogido ${formatPickupWhen(pickup.schedule)}`
-                    : ''}
+                  {[
+                    orderChargeNote(status),
+                    pickup?.name ?? order.pickup_id,
+                    pickup?.schedule,
+                    pickup && (status === 'reservado' || status === 'empacado')
+                      ? `próximo recogido ${formatPickupWhen(pickup.schedule)}`
+                      : '',
+                  ].filter(Boolean).join(' · ')}
                 </div>
                 {status !== 'cancelado' && status !== 'recogido' && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
