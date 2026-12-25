@@ -1289,8 +1289,12 @@ button { font-family: inherit; }
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   margin-top: 10px;
+}
+.checkout-line-actions .qty-value {
+  min-width: 0;
+  white-space: nowrap;
 }
 .checkout-remove {
   margin-left: 4px;
