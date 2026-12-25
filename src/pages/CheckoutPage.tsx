@@ -9,6 +9,7 @@ import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { loginHref } from '../lib/returnTo';
+import { pickupTodayLabel } from '../lib/pickup';
 
 export function CheckoutPage() {
   const { lines, setQty, remove, subtotal, itemCount, clear } = useCart();
@@ -65,7 +66,7 @@ export function CheckoutPage() {
           <h1>Tu pedido quedó reservado.</h1>
           <p className="lede">
             Reserva {confirmedId.slice(0, 8)}. Recoges en {pickupPoint?.name}
-            {pickupPoint ? ` · ${pickupPoint.street} · ${pickupPoint.schedule}` : ''}.
+            {pickupPoint ? ` · ${pickupPoint.street} · ${pickupPoint.schedule} · ${pickupTodayLabel(pickupPoint.schedule)}` : ''}.
             El cobro todavía no se hace en la app. El estado queda en tu cuenta.
           </p>
           {confirmedSummary && (
@@ -186,7 +187,7 @@ export function CheckoutPage() {
                     marginTop: 14, padding: 12, borderRadius: 12, background: 'var(--crema)',
                     fontSize: 13, color: 'var(--ink-soft)',
                   }}>
-                    {pickupPoint.town} · {pickupPoint.street} · {pickupPoint.schedule} · Recogido gratis
+                    {pickupPoint.town} · {pickupPoint.street} · {pickupPoint.schedule} · {pickupTodayLabel(pickupPoint.schedule)} · Recogido gratis
                   </div>
                 )}
               </div>

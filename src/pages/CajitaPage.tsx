@@ -6,6 +6,7 @@ import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { formatCajitaSaturday } from '../lib/cajita';
 import { loginHref } from '../lib/returnTo';
+import { pickupTodayLabel } from '../lib/pickup';
 import { Link, useSearchParams } from 'react-router-dom';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
@@ -275,6 +276,9 @@ export function CajitaPage() {
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
                   Recogido en {pickupPoints.find(p => p.id === selectedPickup)?.name}
+                  {pickupPoints.find(p => p.id === selectedPickup)?.schedule
+                    ? ` · ${pickupTodayLabel(pickupPoints.find(p => p.id === selectedPickup)?.schedule ?? '')}`
+                    : ''}
                 </div>
                 {reservation.status !== 'pausada' && (
                   <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
@@ -360,6 +364,8 @@ export function CajitaPage() {
                       {pickupPoints.find(p => p.id === selectedPickup)?.street}
                       {' · '}
                       {pickupPoints.find(p => p.id === selectedPickup)?.schedule}
+                      {' · '}
+                      {pickupTodayLabel(pickupPoints.find(p => p.id === selectedPickup)?.schedule ?? '')}
                     </div>
                   )}
                 </div>
