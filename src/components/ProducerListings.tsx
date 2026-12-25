@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { categories } from '../data/products';
+import { categories, freshnessNote } from '../data/products';
 import type { FreshnessGrade } from '../data/products';
 import type { ProduceKind } from './primitives';
 import { neon } from '../lib/neon';
@@ -81,7 +81,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
       unit,
       stock: nextStock,
       freshness_grade: grade,
-      freshness_note: grade === 'A' ? 'recién cortado' : grade === 'B' ? 'esta semana' : 'consumo inmediato',
+      freshness_note: freshnessNote(grade),
       harvested_hours_ago: grade === 'A' ? 4 : grade === 'B' ? 24 : 72,
       price_multiplier: multiplier,
       active: true,

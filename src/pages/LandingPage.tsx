@@ -21,7 +21,7 @@ const features = [
   {
     icon: Icons.bag(22, '#225A40'),
     title: 'Mercado directo',
-    description: 'Compra yautía, café y mangó cortado esta semana — sin cadenas de supermercado ni viajes de 4,000 millas.',
+    description: 'Compra lo que las fincas publican, con el grado que marca el agricultor.',
     to: '/mercado',
   },
   {
@@ -33,7 +33,7 @@ const features = [
   {
     icon: <LeafMark size={22} color="#225A40" />,
     title: 'Cajita Local',
-    description: 'Suscripción semanal tipo CSA: cosecha sorpresa de fincas de tu zona, recogida en punto comunitario.',
+    description: 'Reserva una cajita semanal y recógela en un punto comunitario. Todavía no se cobra.',
     to: '/cajita',
   },
   {

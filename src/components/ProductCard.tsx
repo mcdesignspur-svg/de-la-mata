@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { effectivePrice, isDiscounted, type Product } from '../data/products';
+import { effectivePrice, freshnessNote, isDiscounted, type Product } from '../data/products';
 import { useCatalog } from '../catalog/CatalogContext';
 import { ProduceGlyph, Icons } from './primitives';
 import { FreshnessBadge } from './FreshnessBadge';
@@ -23,7 +23,7 @@ export function ProductCard({ product }: { product: Product }) {
     <article className="product-card">
       <div className="thumb">
         <ProduceGlyph kind={product.kind} size={84}/>
-        <span className="freshness">{product.freshness.note.toUpperCase()}</span>
+        <span className="freshness">{freshnessNote(product.freshness.grade).toUpperCase()}</span>
         <div style={{ position: 'absolute', top: 10, right: 10 }}>
           <FreshnessBadge grade={product.freshness.grade}/>
         </div>

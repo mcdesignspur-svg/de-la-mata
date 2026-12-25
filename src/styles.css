@@ -581,6 +581,31 @@ button { font-family: inherit; }
     ),
     #E9F0DD;
 }
+.farm-mark {
+  height: 72px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  background: #E9F0DD;
+  color: var(--savia);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  min-width: 0;
+}
+.farm-mark span {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1;
+}
+.farm-mark small {
+  font-size: 13px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
 
 .noscroll::-webkit-scrollbar { display: none; }
 .noscroll { scrollbar-width: none; }

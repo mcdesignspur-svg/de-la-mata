@@ -51,7 +51,7 @@ export function HomePage() {
         <div className="eyebrow">Cosecha · {formatTodayPR()}</div>
         <h1>{greeting}<br/>Hoy hay {farms.length} finca{farms.length === 1 ? '' : 's'} en el mercado.</h1>
         <p className="lede">
-          Producto puertorriqueño cortado esta semana, directo del agricultor.
+          Producto publicado por las fincas, directo del agricultor.
           Sin cadenas de supermercado, sin viajes de 4,000 millas, sin intermediarios.
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 24 }}>
@@ -149,8 +149,8 @@ export function HomePage() {
             <div className="eyebrow" style={{ color: 'var(--maduro)' }}>Cajita Local · CSA</div>
             <h2>Comparte la cosecha</h2>
             <p>
-              Suscríbete a una cajita semanal y apoya al agricultor antes de la siembra.
-              Recoges en tu iglesia o centro comunitario más cercano.
+              Reserva una cajita semanal y recógela en el punto que escojas.
+              Todavía no se cobra.
             </p>
             <Link to="/cajita" className="btn btn-accent" style={{ marginTop: 20 }}>
               Desde $28/semana
@@ -166,8 +166,8 @@ export function HomePage() {
       <section className="container" style={{ marginBottom: 56 }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
           <div>
-            <div className="eyebrow">Fresco hoy</div>
-            <h2 className="section-title">Lo que está cortando el campo</h2>
+            <div className="eyebrow">En el mercado</div>
+            <h2 className="section-title">Lo que publicaron las fincas</h2>
           </div>
           <span className="mono market-count" style={{ fontSize: 12, color: 'var(--muted)' }}>
             {filtered.length} producto{filtered.length === 1 ? '' : 's'}
@@ -221,13 +221,16 @@ export function HomePage() {
         }}>
           {farms.map(f => (
             <Link key={f.slug} to={`/finca/${f.slug}`} className="card card-pad" style={{ display: 'block' }}>
-              <div className="img-placeholder green" style={{ height: 100, borderRadius: 12, marginBottom: 12 }}/>
+              <div className="farm-mark" aria-hidden="true">
+                <span>{f.name.trim().charAt(0)}</span>
+                <small>{f.region}</small>
+              </div>
               <div className="eyebrow">{f.region} · {f.barrio}</div>
               <div className="serif" style={{ fontSize: 22, fontWeight: 500, color: 'var(--ink)', margin: '6px 0 4px' }}>
                 {f.name}
               </div>
               <div style={{ fontSize: 13, color: 'var(--muted)' }}>
-                {f.farmer} · {f.generation}ª generación
+                {f.generation > 0 ? `${f.farmer} · ${f.generation}ª generación` : f.farmer}
               </div>
               <div style={{ display: 'flex', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
                 {f.tier === 'bonafide'
