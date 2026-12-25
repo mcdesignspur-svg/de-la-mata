@@ -163,7 +163,8 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
                   {orderItems.map(item => `${item.name} × ${item.qty}`).join(' · ')}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
-                  Pago pendiente · {pickup?.name ?? order.pickup_id}
+                  {status === 'cancelado' ? '' : 'Pago pendiente · '}
+                  {pickup?.name ?? order.pickup_id}
                   {pickup ? ` · ${pickup.schedule}` : ''}
                   {pickup && (status === 'reservado' || status === 'empacado')
                     ? ` · próximo recogido ${formatPickupWhen(pickup.schedule)}`
