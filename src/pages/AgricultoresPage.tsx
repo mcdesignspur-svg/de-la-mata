@@ -1,13 +1,9 @@
 import { Link } from 'react-router-dom';
-import { Icons, ProduceGlyph, type ProduceKind } from '../components/primitives';
+import { Icons, ProduceGlyph } from '../components/primitives';
 import type { FarmTier } from '../data/farms';
-
-const harvests: { kind: ProduceKind; n: string; q: string; t: string; p: string; sync: 'pending' | 'synced' }[] = [
-  { kind: 'platano',  n: 'Plátano maduro',   q: '42 racimos', t: '6:15 am', p: '$31.50', sync: 'pending' },
-  { kind: 'aguacate', n: 'Aguacate criollo', q: '18 lb',      t: '7:02 am', p: '$63.00', sync: 'pending' },
-  { kind: 'yautia',   n: 'Yautía blanca',    q: '8 lb',       t: '7:48 am', p: '$22.40', sync: 'pending' },
-  { kind: 'cafe',     n: 'Café pilón',       q: '4 lb',       t: 'ayer',    p: '$72.00', sync: 'synced' },
-];
+import { effectivePrice } from '../data/products';
+import { useCatalog } from '../catalog/CatalogContext';
+import { CatalogStatus } from '../components/CatalogStatus';
 
 const tiers: {
   id: FarmTier;
@@ -49,7 +45,12 @@ const tiers: {
 ];
 
 export function AgricultoresPage() {
+  const { farms, products, pickupPoints } = useCatalog();
+  const available = products.filter(product => product.stock > 0);
+  const preview = [...available].sort((a, b) => a.name.localeCompare(b.name, 'es')).slice(0, 4);
+
   return (
+    <CatalogStatus eyebrow="Agricultores">
     <>
       <section className="page-hero-dark deeper">
         <div className="agri-banner">
@@ -143,12 +144,12 @@ export function AgricultoresPage() {
       </section>
 
       <section className="container" style={{ marginBottom: 64 }}>
-        <div className="eyebrow">Vista previa · panel del agricultor</div>
+        <div className="eyebrow">Ahora en el mercado</div>
         <h2 className="section-title" style={{ marginTop: 6, marginBottom: 8 }}>
-          Cómo se ve un día normal
+          Lo que ya está publicado
         </h2>
         <p style={{ margin: '0 0 24px', color: 'var(--muted)', fontSize: 14 }}>
-          Estos números son un ejemplo. Tu panel muestra las reservas y la cosecha de tu cuenta.
+          Estos números salen del mercado. Tu panel muestra las reservas y la cosecha de tu cuenta.
         </p>
 
         <div style={{
@@ -157,9 +158,9 @@ export function AgricultoresPage() {
           marginBottom: 24,
         }}>
           {[
-            { v: '$847', u: 'esta semana', c: 'var(--maduro)' },
-            { v: '23',   u: 'pedidos',     c: 'var(--cosecha)' },
-            { v: '12',   u: 'en cosecha',  c: 'var(--savia)' },
+            { v: String(farms.length), u: farms.length === 1 ? 'finca' : 'fincas', c: 'var(--maduro)' },
+            { v: String(available.length), u: available.length === 1 ? 'producto' : 'productos', c: 'var(--cosecha)' },
+            { v: String(pickupPoints.length), u: pickupPoints.length === 1 ? 'recogido' : 'recogidos', c: 'var(--savia)' },
           ].map((s, i) => (
             <div key={i} className="card card-pad kpi-card">
               <div className="serif kpi-value" style={{ color: s.c }}>{s.v}</div>
@@ -191,35 +192,29 @@ export function AgricultoresPage() {
 
           <div>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
-              <div className="eyebrow">Ejemplo del panel</div>
-              <span style={{
-                fontSize: 11, color: 'var(--muted)', fontWeight: 600,
-              }}>
-                Vista del panel
-              </span>
+              <div className="eyebrow">En el mercado ahora</div>
+              <Link to="/mercado" style={{ fontSize: 13, color: 'var(--savia)', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Ver mercado</Link>
             </div>
-            <div style={{ display: 'grid', gap: 8 }}>
-              {harvests.map((it, i) => (
-                <div key={i} className="card" style={{
-                  padding: 14, display: 'flex', alignItems: 'center', gap: 14,
-                }}>
-                  <ProduceGlyph kind={it.kind} size={48}/>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 14, fontWeight: 600 }}>{it.n}</div>
-                    <div style={{ fontSize: 12, color: 'var(--muted)' }}>{it.q} · {it.t}</div>
-                  </div>
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div className="serif" style={{ fontSize: 17, fontWeight: 500, color: 'var(--savia)' }}>{it.p}</div>
-                    <div style={{
-                      fontSize: 10, fontWeight: 600,
-                      color: it.sync === 'pending' ? 'var(--tierra)' : 'var(--cosecha)',
-                    }}>
-                      En el mercado
+            {preview.length === 0 ? (
+              <p style={{ margin: 0, color: 'var(--muted)' }}>Ahora mismo no hay producto disponible.</p>
+            ) : (
+              <div style={{ display: 'grid', gap: 8 }}>
+                {preview.map(product => (
+                  <div key={product.id} className="card" style={{
+                    padding: 14, display: 'flex', alignItems: 'center', gap: 14,
+                  }}>
+                    <ProduceGlyph kind={product.kind} size={48}/>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 14, fontWeight: 600 }}>{product.name}</div>
+                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>{product.stock} {product.unit} disponibles</div>
+                    </div>
+                    <div className="serif" style={{ fontSize: 17, fontWeight: 500, color: 'var(--savia)', flexShrink: 0 }}>
+                      ${effectivePrice(product).toFixed(2)}
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -302,5 +297,6 @@ export function AgricultoresPage() {
         </div>
       </section>
     </>
+    </CatalogStatus>
   );
 }

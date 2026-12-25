@@ -104,7 +104,7 @@ export function ConsumidorOnboarding() {
       }
       subtitle={
         step === 1 ? 'Solo nombre, correo y contraseña. Las reservas quedan en tu cuenta. Todavía no se envía un correo.'
-        : step === 2 ? 'Esto nos ayuda a recomendar la cantidad correcta de cajita y mostrarte fincas cerca.'
+        : step === 2 ? 'Esto nos ayuda a recomendar el tamaño de la cajita.'
         : step === 3 ? 'Escoge tu punto de recogido y decide si te suscribes a la Cajita Local desde el principio.'
         : <>Listo. Si quieres, te llevamos directo a {returnTo === '/checkout' ? <strong>tu reserva</strong> : returnTo?.startsWith('/cajita') || draft.cajitaInterested ? <strong>tu primera Cajita Local</strong> : <strong>el mercado</strong>}.</>
       }
