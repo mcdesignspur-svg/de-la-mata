@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
+import { formatPhone } from '../lib/phone';
 
 type PendingRow = {
   user_id: string;
@@ -86,7 +87,7 @@ export function AdminPage() {
               <div style={{ fontWeight: 600 }}>{row.name}</div>
               <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>
                 {labelRole(row.role)} · {row.email}
-                {row.phone ? ` · ${row.phone}` : ''}
+                {row.phone ? ` · ${formatPhone(row.phone)}` : ''}
                 {row.town ? ` · ${row.town}` : ''}
                 {row.farm_name ? ` · ${row.farm_name}` : ''}
                 {row.bonafide_id ? ` · ${row.bonafide_id}` : ''}

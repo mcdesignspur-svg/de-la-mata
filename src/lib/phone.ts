@@ -9,3 +9,9 @@ export function phoneDigits(value: string): string {
 export function isValidPhone(value: string): boolean {
   return phoneDigits(value).length === 10;
 }
+
+export function formatPhone(value: string): string {
+  const digits = phoneDigits(value);
+  if (digits.length !== 10) return value.trim();
+  return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+}

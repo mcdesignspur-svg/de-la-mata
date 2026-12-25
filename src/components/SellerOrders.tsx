@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { neon } from '../lib/neon';
 import { useCatalog } from '../catalog/CatalogContext';
 import { formatOrderDate, labelOrderStatus } from '../lib/orderStatus';
+import { formatPhone } from '../lib/phone';
 import { formatPickupWhen } from '../lib/pickup';
 
 type OrderRow = {
@@ -156,7 +157,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
                     className="text-link"
                     style={{ justifyContent: 'flex-start', marginTop: 2 }}
                   >
-                    {order.buyer_phone}
+                    {formatPhone(order.buyer_phone)}
                   </a>
                 )}
                 <div style={{ fontSize: 13, marginTop: 8 }}>

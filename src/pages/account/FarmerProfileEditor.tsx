@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useProfile, type BonafideProfile, type PatioProfile } from '../../auth/ProfileContext';
 import { useCatalog } from '../../catalog/CatalogContext';
-import { isValidPhone, PHONE_HINT } from '../../lib/phone';
+import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 
 type FarmerProfile = BonafideProfile | PatioProfile;
 
@@ -10,7 +10,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
   const { reload } = useCatalog();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
-  const [phone, setPhone] = useState(profile.phone);
+  const [phone, setPhone] = useState(formatPhone(profile.phone));
   const [town, setTown] = useState(profile.town);
   const [farmName, setFarmName] = useState(profile.type === 'bonafide' ? profile.farmName : '');
   const [cuerdas, setCuerdas] = useState(profile.type === 'bonafide' ? String(profile.cuerdas) : '');
@@ -21,7 +21,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
 
   const startEdit = () => {
     setName(profile.name);
-    setPhone(profile.phone);
+    setPhone(formatPhone(profile.phone));
     setTown(profile.town);
     if (profile.type === 'bonafide') {
       setFarmName(profile.farmName);
@@ -106,7 +106,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
             <div style={{ fontSize: 15, fontWeight: 600 }}>{profile.name}</div>
             <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{profile.email}</div>
             <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>
-              {profile.phone} · {profile.town}
+              {formatPhone(profile.phone)} · {profile.town}
             </div>
             {profile.type === 'bonafide' ? (
               <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>
