@@ -122,7 +122,18 @@ export function CheckoutPage() {
 
           <section className="container" style={{ marginBottom: 80, display: 'grid', gap: 32, gridTemplateColumns: 'minmax(0, 1fr)' }}>
             <div>
-              <h2 className="section-title" style={{ marginBottom: 16 }}>Tu carrito · {itemCount} {itemCount === 1 ? 'unidad' : 'unidades'}</h2>
+              <div className="cart-heading">
+                <h2 className="section-title">Tu carrito · {itemCount} {itemCount === 1 ? 'unidad' : 'unidades'}</h2>
+                <button
+                  type="button"
+                  className="btn btn-ghost cart-clear"
+                  onClick={() => {
+                    if (window.confirm('¿Vaciar el carrito?')) clear();
+                  }}
+                >
+                  Vaciar carrito
+                </button>
+              </div>
               <div className="card" style={{ padding: 4 }}>
                 {lineItems.map(({ line, product }, i, arr) => {
                   const farm = getFarmBySlug(product.farmSlug);
