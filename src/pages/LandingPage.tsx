@@ -50,7 +50,7 @@ const features = [
   },
   {
     icon: Icons.check(22, '#225A40'),
-    title: 'ATH Móvil + QR',
+    title: 'Reserva y recogido',
     description: 'Reservas el pedido y el recogido. El cobro con ATH Móvil se conecta después.',
     to: '/checkout',
   },
@@ -90,7 +90,7 @@ const roles = [
   {
     tier: 'Cliente',
     title: 'Consumidor',
-    description: 'Busca fincas cercanas, suscríbete a Cajita Local y recoge en iglesias o centros comunales.',
+    description: 'Busca fincas del mercado, reserva la Cajita Local y recoge en iglesias o centros comunales.',
     to: '/onboarding/consumidor',
     bg: '#fff',
     fg: 'var(--ink)',

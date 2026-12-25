@@ -30,7 +30,7 @@ const choices = [
     to: '/onboarding/consumidor',
     eyebrow: 'Cliente',
     title: 'Quiero comprar producto local',
-    description: 'Busco fincas cercanas, suscripción a Cajita Local, y recogido comunitario.',
+    description: 'Busco fincas del mercado, Cajita Local y recogido comunitario.',
     bg: '#fff',
     fg: 'var(--ink)',
     accent: 'var(--savia)',

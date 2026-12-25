@@ -160,7 +160,7 @@ export function CajitaPage() {
         </div>
         <div className="container" style={{ position: 'relative' }}>
           <div className="eyebrow" style={{ color: 'var(--maduro)' }}>CSA · Cajita Local</div>
-          <h1>Comparte la cosecha,<br/>compromete la siembra.</h1>
+          <h1>Reserva la cajita<br/>de la semana.</h1>
           <p>
             Reservas una cajita semanal. El contenido depende de lo que hayan publicado las fincas,
             y todavía no armamos la cajita con productos de fincas específicas.
