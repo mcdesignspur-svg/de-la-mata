@@ -354,9 +354,12 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
       </section>
 
       <section className="container" style={{ marginBottom: 80 }}>
-        <h2 className="section-title" style={{ marginBottom: 16 }}>Fincas en el mercado</h2>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
+          <h2 className="section-title" style={{ margin: 0 }}>Fincas en el mercado</h2>
+          <Link to="/mercado" style={{ fontSize: 13, color: 'var(--savia)', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Ver todas</Link>
+        </div>
         <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
-          {farms.slice(0, 3).map(f => (
+          {farms.map(f => (
             <Link key={f.slug} to={`/finca/${f.slug}`} className="card card-pad" style={{ display: 'block', padding: 16 }}>
               <div className="eyebrow">{f.region}</div>
               <div className="serif" style={{ fontSize: 18, fontWeight: 500, margin: '4px 0 2px' }}>{f.name}</div>

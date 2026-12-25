@@ -138,21 +138,22 @@ export function FincaPage() {
         </div>
       </section>
 
-      {/* story */}
-      <section className="container" style={{ marginTop: 32 }}>
-        <div className="card card-pad" style={{ padding: 24 }}>
-          <div className="eyebrow">Cuaderno de campo</div>
-          <p className="serif" style={{
-            fontSize: 'clamp(18px, 2vw, 22px)',
-            lineHeight: 1.5,
-            margin: '8px 0 0',
-            color: 'var(--ink-soft)',
-            fontWeight: 400,
-          }}>
-            {farm.story}
-          </p>
-        </div>
-      </section>
+      {farm.story.trim() && (
+        <section className="container" style={{ marginTop: 32 }}>
+          <div className="card card-pad" style={{ padding: 24 }}>
+            <div className="eyebrow">Cuaderno de campo</div>
+            <p className="serif" style={{
+              fontSize: 'clamp(18px, 2vw, 22px)',
+              lineHeight: 1.5,
+              margin: '8px 0 0',
+              color: 'var(--ink-soft)',
+              fontWeight: 400,
+            }}>
+              {farm.story}
+            </p>
+          </div>
+        </section>
+      )}
 
       {/* in harvest strip */}
       <section className="container" style={{ marginTop: 32 }}>
