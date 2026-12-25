@@ -134,7 +134,7 @@ export function MapaPage() {
             }}>
               {[
                 [active.town, 'pueblo'],
-                [pickupOpenToday(active.schedule) ? 'Sí' : 'No', 'abre hoy'],
+                [pickupOpenToday(active.schedule) ? 'Abierto' : 'Cerrado', 'hoy'],
                 [labelPickupType(active.type), 'tipo'],
               ].map(([v, u], i) => (
                 <div key={i} className="card card-pad" style={{ textAlign: 'center', padding: 12 }}>
