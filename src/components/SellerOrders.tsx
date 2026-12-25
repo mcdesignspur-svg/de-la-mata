@@ -11,6 +11,7 @@ type OrderRow = {
   created_at: string;
   pickup_id: string;
   buyer_name: string;
+  buyer_phone: string;
 };
 
 type OrderItemRow = {
@@ -70,7 +71,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
     }
     const withName = await neon
       .from('orders')
-      .select('id, status, total, created_at, pickup_id, buyer_name')
+      .select('id, status, total, created_at, pickup_id, buyer_name, buyer_phone')
       .in('id', ids)
       .order('created_at', { ascending: false });
     const orderResult = withName.error
@@ -82,9 +83,10 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
       : withName;
     if (orderResult.error) setError('No se pudieron cargar los pedidos.');
     else {
-      const nextOrders = ((orderResult.data ?? []) as Array<Omit<OrderRow, 'buyer_name'> & { buyer_name?: string }>).map(order => ({
+      const nextOrders = ((orderResult.data ?? []) as Array<Omit<OrderRow, 'buyer_name' | 'buyer_phone'> & { buyer_name?: string; buyer_phone?: string }>).map(order => ({
         ...order,
         buyer_name: order.buyer_name ?? '',
+        buyer_phone: order.buyer_phone ?? '',
       }));
       const statusByOrder = new Map(nextOrders.map(order => [order.id, order.status]));
       setItems(rawItems.map(item => ({
@@ -147,6 +149,15 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
                   <div style={{ fontSize: 14, fontWeight: 600, marginTop: 4 }}>
                     Reserva de {order.buyer_name}
                   </div>
+                )}
+                {order.buyer_phone.trim() && (
+                  <a
+                    href={`tel:${order.buyer_phone.replace(/[^\d+]/g, '')}`}
+                    className="text-link"
+                    style={{ justifyContent: 'flex-start', marginTop: 2 }}
+                  >
+                    {order.buyer_phone}
+                  </a>
                 )}
                 <div style={{ fontSize: 13, marginTop: 8 }}>
                   {orderItems.map(item => `${item.name} × ${item.qty}`).join(' · ')}

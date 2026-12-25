@@ -39,6 +39,7 @@ export type PatioProfile = ProfileBase & {
 
 export type ConsumidorProfile = ProfileBase & {
   type: 'consumidor';
+  phone: string;
   town: string;
   householdSize: number;
   pickupId: string;
@@ -134,6 +135,7 @@ function mapProfile(row: ProfileRow): Profile {
   return {
     ...base,
     type: 'consumidor',
+    phone: row.phone ?? '',
     town: row.town ?? '',
     householdSize: row.household_size ?? 1,
     pickupId: row.pickup_id ?? '',
@@ -170,6 +172,7 @@ function draftToRow(draft: ProfileDraft, userId: string, email: string) {
   }
   return {
     ...common,
+    phone: draft.phone,
     household_size: draft.householdSize,
     pickup_id: draft.pickupId,
     cajita_interested: draft.cajitaInterested,
