@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
 import type { FarmTier } from '../data/farms';
-import { effectivePrice } from '../data/products';
+import { effectivePrice, stockAvailabilityLabel } from '../data/products';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 
@@ -206,7 +206,7 @@ export function AgricultoresPage() {
                     <ProduceGlyph kind={product.kind} size={48}/>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 14, fontWeight: 600 }}>{product.name}</div>
-                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>{product.stock} {product.unit} disponibles</div>
+                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>{stockAvailabilityLabel(product.stock, product.unit)}</div>
                     </div>
                     <div className="serif" style={{ fontSize: 17, fontWeight: 500, color: 'var(--savia)', flexShrink: 0 }}>
                       ${effectivePrice(product).toFixed(2)}

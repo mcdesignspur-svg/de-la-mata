@@ -113,9 +113,9 @@ export function CheckoutPage() {
     }
     setConfirmedSummary(lineItems.map(({ line, product }) => `${product.name} × ${line.qty}`).join(' · '));
     setConfirmedTip(tip);
+    setConfirmedId(typeof data === 'string' ? data : String(data));
     clear();
     await reload();
-    setConfirmedId(typeof data === 'string' ? data : String(data));
   };
 
   return (
@@ -127,7 +127,7 @@ export function CheckoutPage() {
           <p className="lede">
             Reserva {confirmedId.slice(0, 8)}. Recoges en {pickupPoint?.name}
             {pickupPoint ? ` · ${pickupPoint.street} · ${pickupPoint.schedule} · ${pickupTodayLabel(pickupPoint.schedule)}` : ''}.
-            {pickupPoint ? ` Próximo recogido: ${formatPickupWhen(pickupPoint.schedule)}.` : ''}
+            {pickupPoint ? ` Próximo recogido: ${formatPickupWhen(pickupPoint.schedule)}. ` : ' '}
             El cobro todavía no se hace en la app. El estado queda en tu cuenta.
           </p>
           {confirmedSummary && (
@@ -140,7 +140,7 @@ export function CheckoutPage() {
           )}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 24 }}>
             <Link to="/mercado" className="btn btn-primary">Volver al mercado</Link>
-            <Link to="/cuenta" className="btn btn-ghost">Ver mis pedidos</Link>
+            <Link to="/cuenta" className="btn btn-ghost">Ver mis reservas</Link>
           </div>
         </section>
       ) : lineItems.length === 0 ? (
