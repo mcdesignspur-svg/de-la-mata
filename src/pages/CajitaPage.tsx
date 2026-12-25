@@ -33,13 +33,14 @@ export function CajitaPage() {
     .filter(product => product.stock > 0)
     .sort((a, b) => a.name.localeCompare(b.name, 'es'))
     .slice(0, 6);
-  const { profile, userId } = useProfile();
+  const { profile, userId, saveProfile } = useProfile();
   const [params] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
   const [size, setSize] = useState<'pareja' | 'familia' | 'comunidad'>('familia');
   const [pickup, setPickup] = useState('');
   const [email, setEmail] = useState(profile?.email ?? '');
   const [name, setName] = useState(profile?.name ?? '');
+  const [phone, setPhone] = useState(profile?.type === 'consumidor' ? profile.phone : '');
   const [reservation, setReservation] = useState<CajitaReservation | null>(null);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,6 +103,27 @@ export function CajitaPage() {
     if (profile?.type !== 'consumidor') {
       setError('Solo una cuenta de consumidor puede reservar la cajita.');
       return;
+    }
+    if (!profile.phone.trim()) {
+      if (!phone.trim()) {
+        setError('Escribe un teléfono para la reserva.');
+        return;
+      }
+      try {
+        await saveProfile({
+          type: 'consumidor',
+          name: profile.name,
+          email: profile.email,
+          phone: phone.trim(),
+          town: profile.town,
+          householdSize: profile.householdSize,
+          pickupId: profile.pickupId,
+          cajitaInterested: profile.cajitaInterested,
+        });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'No se pudo guardar el teléfono.');
+        return;
+      }
     }
     const payload = {
       user_id: userId,
@@ -331,11 +353,30 @@ export function CajitaPage() {
                   <div>
                     <div style={{ fontSize: 15, fontWeight: 600 }}>{name || profile?.name}</div>
                     <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{email || profile?.email}</div>
+                    {profile?.type === 'consumidor' && profile.phone.trim() && (
+                      <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{profile.phone}</div>
+                    )}
                   </div>
                 ) : (
                   <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-soft)' }}>
                     Entra a tu cuenta para reservar. El nombre y el correo salen de esa cuenta.
                   </p>
+                )}
+
+                {profile?.type === 'consumidor' && !profile.phone.trim() && (
+                  <div className="field">
+                    <label className="field-label" htmlFor="cajita-phone">Teléfono</label>
+                    <input
+                      id="cajita-phone"
+                      className="field-input"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      value={phone}
+                      onChange={event => setPhone(event.target.value)}
+                      placeholder="787-555-0100"
+                    />
+                  </div>
                 )}
 
                 <div className="field">
