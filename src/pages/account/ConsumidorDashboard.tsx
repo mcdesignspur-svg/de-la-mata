@@ -221,6 +221,8 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
           {[
             orderChargeNote(order.status),
             orderPickup?.name ?? order.pickup_id,
+            orderPickup?.street ?? '',
+            orderPickup?.town ?? '',
             orderPickup ? formatSchedule(orderPickup.schedule) : '',
             orderPickup && (order.status === 'reservado' || order.status === 'empacado')
               ? `próximo recogido ${formatPickupWhen(orderPickup.schedule)}`
@@ -300,7 +302,8 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
             <div className="eyebrow">Cajita Local</div>
             {cajita ? (
               <p style={{ margin: '8px 0 12px' }}>
-                Cajita {labelCajitaSize(cajita.size)} · {labelCajitaStatus(cajita.status)} · {getPickupById(cajita.pickup_id)?.name ?? cajita.pickup_id}.
+                Cajita {labelCajitaSize(cajita.size)} · {labelCajitaStatus(cajita.status)} · {getPickupById(cajita.pickup_id)?.name ?? cajita.pickup_id}
+                {getPickupById(cajita.pickup_id) ? ` · ${getPickupById(cajita.pickup_id)?.street} · ${getPickupById(cajita.pickup_id)?.town}` : ''}.
                 {cajita.status === 'pausada'
                   ? ' Está pausada.'
                   : ` Próximo recogido: ${formatPickupWhen(getPickupById(cajita.pickup_id)?.schedule ?? '')}.`}
