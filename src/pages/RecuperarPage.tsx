@@ -58,7 +58,7 @@ export function RecuperarPage() {
             {busy ? 'Enviando…' : 'Enviar enlace'}
           </button>
           <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
-            ¿Ya la recordaste? <Link to="/entrar">Entrar</Link>
+            ¿Ya la recordaste? <Link to="/entrar" className="text-link">Entrar</Link>
           </p>
         </form>
       )}

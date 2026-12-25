@@ -77,10 +77,10 @@ export function LoginPage() {
           {busy ? 'Entrando…' : 'Entrar'}
         </button>
         <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
-          <Link to="/recuperar">Olvidé mi contraseña</Link>
+          <Link to="/recuperar" className="text-link">Olvidé mi contraseña</Link>
         </p>
         <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
-          ¿No tienes cuenta? <Link to={createTo}>Crear una</Link>
+          ¿No tienes cuenta? <Link to={createTo} className="text-link">Crear una</Link>
         </p>
       </form>
     </OnboardingShell>
