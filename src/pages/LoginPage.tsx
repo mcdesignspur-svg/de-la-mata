@@ -16,8 +16,8 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (loading || !userId) return;
-    navigate(next ?? (profile?.isAdmin ? '/admin' : '/cuenta'), { replace: true });
+    if (loading || !userId || !profile) return;
+    navigate(next ?? (profile.isAdmin ? '/admin' : '/cuenta'), { replace: true });
   }, [loading, userId, profile?.isAdmin, next, navigate]);
 
   const onSubmit = async (event: FormEvent) => {

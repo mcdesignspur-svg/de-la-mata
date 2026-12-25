@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Icons } from '../../components/primitives';
 import type { BonafideProfile } from '../../auth/ProfileContext';
 import { ProducerListings } from '../../components/ProducerListings';
@@ -19,6 +20,11 @@ export function BonafideDashboard({ profile }: { profile: BonafideProfile }) {
           <span className="badge badge-bonafide">{Icons.check(11, '#E8A33D')} Bonafide · {profile.bonafideId}</span>
           <span className="badge badge-soft">{profile.status === 'active' ? 'Cuenta activa' : 'Pendiente de revisión'}</span>
         </div>
+        {profile.farmSlug && profile.status === 'active' && (
+          <Link to={`/finca/${profile.farmSlug}`} className="btn btn-ghost" style={{ marginTop: 16 }}>
+            Ver mi ficha pública
+          </Link>
+        )}
       </section>
       <FarmerProfileEditor profile={profile} />
       <ProducerListings farmSlug={profile.farmSlug} pending={profile.status !== 'active'} />

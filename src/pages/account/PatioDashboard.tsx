@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { PatioProfile } from '../../auth/ProfileContext';
 import { ProducerListings } from '../../components/ProducerListings';
 import { SellerOrders } from '../../components/SellerOrders';
@@ -78,6 +79,11 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
           </span>
           <span className="badge badge-soft">{profile.status === 'active' ? 'Cuenta activa' : 'Pendiente de revisión'}</span>
         </div>
+        {profile.farmSlug && profile.status === 'active' && (
+          <Link to={`/finca/${profile.farmSlug}`} className="btn btn-ghost" style={{ marginTop: 16 }}>
+            Ver mi ficha pública
+          </Link>
+        )}
       </section>
 
       <section className="container" style={{ marginBottom: 32 }}>

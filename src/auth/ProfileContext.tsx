@@ -196,6 +196,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refresh = useCallback(async () => {
+    setLoading(true);
     if (!neonConfigured) {
       setUserId(null);
       setProfile(null);
@@ -209,13 +210,15 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       ({ data } = await neon.auth.getSession());
       sessionEmail = data?.user?.email ?? '';
     }
-    const id = sessionEmail ? (data?.user?.id ?? null) : null;
-    userIdRef.current = id;
-    setUserId(id);
-    setEmail(sessionEmail);
-    const next = await loadProfile(id);
-    setLoading(false);
-    return next;
+    try {
+      const id = sessionEmail ? (data?.user?.id ?? null) : null;
+      userIdRef.current = id;
+      setUserId(id);
+      setEmail(sessionEmail);
+      return await loadProfile(id);
+    } finally {
+      setLoading(false);
+    }
   }, [loadProfile]);
 
   useEffect(() => {

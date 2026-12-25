@@ -51,7 +51,7 @@ export function FincaPage() {
             alignItems: 'end',
           }}>
             <div>
-              <div className="eyebrow">{farm.region} · {farm.barrio}</div>
+              <div className="eyebrow">{farm.barrio.trim() ? `${farm.region} · ${farm.barrio}` : farm.region}</div>
               <h1 className="serif" style={{
                 fontSize: 'clamp(36px, 5vw, 56px)',
                 fontWeight: 500,

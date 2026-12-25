@@ -1399,7 +1399,7 @@ button { font-family: inherit; }
   .listing-edit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 @media (min-width: 720px) {
-  .listing-edit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; }
+  .listing-edit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) auto auto; }
   .listing-edit .btn { width: auto; }
 }
 
