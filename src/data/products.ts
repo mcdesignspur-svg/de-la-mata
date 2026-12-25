@@ -79,6 +79,15 @@ export const products: Product[] = [
   },
 ];
 
+/** Market copy for how much of a listing is still available. */
+export function stockAvailabilityLabel(stock: number, unit: string, inCart = 0): string {
+  if (stock <= 0) return 'Agotado';
+  if (inCart <= 0) return `${stock} ${unit} ${stock === 1 ? 'disponible' : 'disponibles'}`;
+  const remaining = Math.max(0, stock - inCart);
+  if (remaining === 0) return `${inCart} en el carrito · no queda más`;
+  return `${inCart} en el carrito · ${remaining === 1 ? 'queda' : 'quedan'} ${remaining} ${unit}`;
+}
+
 /** The price the consumer pays — base times the grade multiplier, rounded to 2 decimals. */
 export function effectivePrice(product: Product): number {
   return Math.round(product.basePrice * product.freshness.priceMultiplier * 100) / 100;
