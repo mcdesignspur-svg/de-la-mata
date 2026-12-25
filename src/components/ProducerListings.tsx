@@ -41,7 +41,18 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
 
   useEffect(() => { void load(); }, [farmSlug]);
 
-  const saveRow = async (row: Listing, patch: Partial<Listing>) => {
+  const gradeFields = (nextGrade: FreshnessGrade) => ({
+    freshness_grade: nextGrade,
+    freshness_note: freshnessNote(nextGrade),
+    price_multiplier: nextGrade === 'C' ? 0.7 : 1,
+    harvested_hours_ago: nextGrade === 'A' ? 4 : nextGrade === 'B' ? 24 : 72,
+  });
+
+  const saveRow = async (row: Listing, patch: Partial<Listing> & {
+    freshness_note?: string;
+    price_multiplier?: number;
+    harvested_hours_ago?: number;
+  }) => {
     setError(null);
     if (patch.base_price != null && (!Number.isFinite(patch.base_price) || patch.base_price <= 0)) {
       setError('El precio tiene que ser mayor que cero.');
@@ -71,7 +82,6 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
       return;
     }
     const id = `${kind}-${farmSlug}-${Date.now()}`;
-    const multiplier = grade === 'C' ? 0.7 : 1;
     const { error: insertError } = await neon.from('products').insert({
       id,
       farm_slug: farmSlug,
@@ -80,10 +90,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
       base_price: nextPrice,
       unit,
       stock: nextStock,
-      freshness_grade: grade,
-      freshness_note: freshnessNote(grade),
-      harvested_hours_ago: grade === 'A' ? 4 : grade === 'B' ? 24 : 72,
-      price_multiplier: multiplier,
+      ...gradeFields(grade),
       active: true,
       organic: getFarmBySlug(farmSlug)?.organic ?? false,
     });
@@ -168,6 +175,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
               <label className="field" style={{ margin: 0 }}>
                 <span className="field-label">Precio</span>
                 <input
+                  key={`price-${row.id}-${row.base_price}`}
                   className="field-input"
                   type="number"
                   min="0"
@@ -179,6 +187,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
               <label className="field" style={{ margin: 0 }}>
                 <span className="field-label">Cantidad</span>
                 <input
+                  key={`stock-${row.id}-${row.stock}`}
                   className="field-input"
                   type="number"
                   min="0"
@@ -186,6 +195,22 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
                   defaultValue={Number(row.stock)}
                   id={`stock-${row.id}`}
                 />
+              </label>
+              <label className="field" style={{ margin: 0 }}>
+                <span className="field-label">Frescura</span>
+                <select
+                  className="field-select"
+                  value={row.freshness_grade}
+                  aria-label={`Frescura de ${row.name}`}
+                  onChange={event => {
+                    const nextGrade = event.target.value as FreshnessGrade;
+                    void saveRow(row, gradeFields(nextGrade));
+                  }}
+                >
+                  <option value="A">Grado A</option>
+                  <option value="B">Grado B</option>
+                  <option value="C">Consumo inmediato</option>
+                </select>
               </label>
               <button
                 type="button"

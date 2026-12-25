@@ -225,7 +225,7 @@ export function HomePage() {
                 <span>{f.name.trim().charAt(0)}</span>
                 <small>{f.region}</small>
               </div>
-              <div className="eyebrow">{f.region} · {f.barrio}</div>
+              <div className="eyebrow">{f.barrio.trim() ? `${f.region} · ${f.barrio}` : f.region}</div>
               <div className="serif" style={{ fontSize: 22, fontWeight: 500, color: 'var(--ink)', margin: '6px 0 4px' }}>
                 {f.name}
               </div>
