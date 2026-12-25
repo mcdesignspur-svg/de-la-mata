@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { categories, freshnessNote } from '../data/products';
+import { categories, freshnessNote, unitDisplay } from '../data/products';
 import type { FreshnessGrade } from '../data/products';
 import type { ProduceKind } from './primitives';
 import { neon } from '../lib/neon';
@@ -166,7 +166,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
               <div>
                 <div style={{ fontWeight: 600 }}>{row.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                  {row.active ? 'En el mercado' : 'Oculto'} · {row.stock} {row.unit}
+                  {row.active ? 'En el mercado' : 'Oculto'} · {row.stock} {unitDisplay(row.unit, row.stock)}
                 </div>
               </div>
               <FreshnessBadge grade={row.freshness_grade} />

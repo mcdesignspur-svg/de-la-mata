@@ -7,6 +7,7 @@ import { neon } from '../lib/neon';
 import { loginHref } from '../lib/returnTo';
 import { formatPickupWhen, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
+import { unitDisplay } from '../data/products';
 import { Link, useSearchParams } from 'react-router-dom';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
@@ -245,7 +246,7 @@ export function CajitaPage() {
                   <ProduceGlyph kind={product.kind} size={72}/>
                   <div style={{ fontSize: 14, fontWeight: 600, marginTop: 10 }}>{product.name}</div>
                   <div className="mono" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
-                    {product.stock} {product.unit}
+                    {product.stock} {unitDisplay(product.unit, product.stock)}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
                     {farm?.name ?? product.farmSlug}
