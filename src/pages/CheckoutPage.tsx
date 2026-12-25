@@ -17,7 +17,8 @@ export function CheckoutPage() {
   const { profile, userId } = useProfile();
   const [params, setParams] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
-  const [tip, setTip] = useState(0);
+  const requestedTip = Number(params.get('aporte') ?? '0');
+  const tip = [0, 2, 5, 10].includes(requestedTip) ? requestedTip : 0;
   const [confirmedId, setConfirmedId] = useState<string | null>(null);
   const [confirmedSummary, setConfirmedSummary] = useState('');
   const [confirmedTip, setConfirmedTip] = useState(0);
@@ -33,7 +34,18 @@ export function CheckoutPage() {
   const profilePickup = profile?.type === 'consumidor' ? profile.pickupId : '';
   const pickupFromQuery = pickupPoints.some(point => point.id === requestedPickup) ? requestedPickup : '';
   const selectedPickup = pickupFromQuery || profilePickup || pickupPoints[0]?.id || '';
-  const checkoutReturn = selectedPickup ? `/checkout?punto=${selectedPickup}` : '/checkout';
+  const checkoutQuery = new URLSearchParams();
+  if (selectedPickup) checkoutQuery.set('punto', selectedPickup);
+  if (tip > 0) checkoutQuery.set('aporte', String(tip));
+  const checkoutReturn = checkoutQuery.toString() ? `/checkout?${checkoutQuery}` : '/checkout';
+  const setCheckoutChoice = (next: { punto?: string; aporte?: number }) => {
+    const query = new URLSearchParams();
+    const punto = next.punto ?? selectedPickup;
+    const aporte = next.aporte ?? tip;
+    if (punto) query.set('punto', punto);
+    if (aporte > 0) query.set('aporte', String(aporte));
+    setParams(query, { replace: true });
+  };
   const total = subtotal + tip;
   const pickupPoint = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
 
@@ -177,7 +189,7 @@ export function CheckoutPage() {
                     id="checkout-pickup"
                     className="field-select"
                     value={selectedPickup}
-                    onChange={e => setParams({ punto: e.target.value }, { replace: true })}
+                    onChange={e => setCheckoutChoice({ punto: e.target.value })}
                   >
                     {pickupPoints.map(p => (
                       <option key={p.id} value={p.id}>
@@ -208,7 +220,7 @@ export function CheckoutPage() {
                     <button
                       key={t}
                       type="button"
-                      onClick={() => setTip(t)}
+                      onClick={() => setCheckoutChoice({ aporte: t })}
                       className={`chip ${tip === t ? 'active' : ''}`}
                       style={{ cursor: 'pointer' }}
                     >
