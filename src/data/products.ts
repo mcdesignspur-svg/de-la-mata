@@ -153,6 +153,14 @@ export function freshnessNote(grade: FreshnessGrade): string {
   return 'consumo inmediato';
 }
 
+/** Harvest note, unless it only repeats the grade already on the card. */
+export function visibleFreshnessNote(product: Product): string {
+  const note = product.freshness.note.trim();
+  if (!note) return '';
+  if (note.toLowerCase() === freshnessNote(product.freshness.grade)) return '';
+  return note.charAt(0).toUpperCase() + note.slice(1);
+}
+
 export function getProductById(id: string): Product | undefined {
   return products.find(p => p.id === id);
 }

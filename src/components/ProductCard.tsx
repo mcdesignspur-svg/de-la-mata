@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { effectivePrice, freshnessNote, isDiscounted, priceUnitLabel, stepUnitPhrase, stockAvailabilityLabel, type Product } from '../data/products';
+import { effectivePrice, freshnessNote, isDiscounted, priceUnitLabel, stepUnitPhrase, stockAvailabilityLabel, visibleFreshnessNote, type Product } from '../data/products';
 import { useCatalog } from '../catalog/CatalogContext';
 import { ProduceGlyph, Icons } from './primitives';
 import { FreshnessBadge } from './FreshnessBadge';
@@ -17,6 +17,7 @@ export function ProductCard({ product }: { product: Product }) {
   const price = effectivePrice(product);
   const discounted = isDiscounted(product);
   const discountPct = Math.round((1 - product.freshness.priceMultiplier) * 100);
+  const harvestNote = visibleFreshnessNote(product);
 
   return (
     <article className="product-card">
@@ -35,6 +36,7 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="body">
         <div className="name">{product.name}</div>
         {product.organic && <div className="product-organic">Marcada orgánica</div>}
+        {harvestNote && <div className="product-note">{harvestNote}</div>}
         <div className="farm">
           {Icons.pin(11, '#6b7a6b')}
           <span className="farm-meta">
