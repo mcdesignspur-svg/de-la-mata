@@ -122,11 +122,11 @@ export function CheckoutPage() {
 
           <section className="container" style={{ marginBottom: 80, display: 'grid', gap: 32, gridTemplateColumns: 'minmax(0, 1fr)' }}>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
-                <h2 className="section-title" style={{ margin: 0 }}>Tu carrito · {itemCount} {itemCount === 1 ? 'unidad' : 'unidades'}</h2>
+              <div className="cart-heading">
+                <h2 className="section-title">Tu carrito · {itemCount} {itemCount === 1 ? 'unidad' : 'unidades'}</h2>
                 <button
                   type="button"
-                  className="btn btn-ghost"
+                  className="btn btn-ghost cart-clear"
                   onClick={() => {
                     if (window.confirm('¿Vaciar el carrito?')) clear();
                   }}

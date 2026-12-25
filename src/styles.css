@@ -535,6 +535,20 @@ button { font-family: inherit; }
   border-color: transparent;
 }
 
+.cart-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.cart-heading .section-title { margin: 0; }
+.cart-clear { white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 430px) {
+  .cart-heading { flex-wrap: wrap; }
+  .cart-clear { width: 100%; }
+}
+
 /* ─────────────────────────────────────────────────────
    Cards
    ───────────────────────────────────────────────────── */
