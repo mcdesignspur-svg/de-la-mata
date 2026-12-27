@@ -191,6 +191,14 @@ function announceSignedOut() {
   }
 }
 
+function announceSignedIn() {
+  try {
+    window.localStorage.setItem(SESSION_KEY, `in:${Date.now()}`);
+  } catch {
+    // storage may be unavailable; the other tab picks up the session on the next reload
+  }
+}
+
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -210,12 +218,12 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     return next;
   }, []);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
+  const refresh = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     if (!neonConfigured) {
       setUserId(null);
       setProfile(null);
-      setLoading(false);
+      if (!quiet) setLoading(false);
       return null;
     }
     let { data } = await neon.auth.getSession();
@@ -232,7 +240,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setEmail(sessionEmail);
       return await loadProfile(id);
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
   }, [loadProfile]);
 
@@ -242,13 +250,20 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const sync = (event: StorageEvent) => {
-      if (event.key !== SESSION_KEY || !event.newValue?.startsWith('out:')) return;
-      // The other tab still holds the session in memory. Reload so it cannot keep reserving.
-      window.location.reload();
+      if (event.key !== SESSION_KEY || !event.newValue) return;
+      if (event.newValue.startsWith('out:')) {
+        // The other tab still holds the session in memory. Reload so it cannot keep reserving.
+        window.location.reload();
+        return;
+      }
+      if (event.newValue.startsWith('in:')) {
+        // The session cookie is already shared. Read it without blanking the page.
+        void refresh(true).catch(() => undefined);
+      }
     };
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
-  }, []);
+  }, [refresh]);
 
   const signUp = useCallback(async (nextEmail: string, password: string, name: string) => {
     const { error } = await neon.auth.signUp.email({ email: nextEmail, password, name });
@@ -259,6 +274,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (nextEmail: string, password: string) => {
     const { error } = await neon.auth.signIn.email({ email: nextEmail, password });
     if (error) throw new Error(authErrorMessage(error));
+    announceSignedIn();
     return refresh();
   }, [refresh]);
 
@@ -301,6 +317,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setProfile(mapped);
     setUserId(id);
     setEmail(sessionEmail);
+    announceSignedIn();
     return mapped;
   }, []);
 
