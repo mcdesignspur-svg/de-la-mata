@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Icons } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
@@ -9,15 +9,34 @@ import { formatPickupDate, formatSchedule, labelPickupType, pickupHours, pickupM
 export function MapaPage() {
   const { pickupPoints } = useCatalog();
   const { itemCount } = useCart();
+  const [params, setParams] = useSearchParams();
+  const requestedPickup = params.get('punto') ?? '';
   const [selectedPickup, setSelectedPickup] = useState('');
   const detailRef = useRef<HTMLDivElement>(null);
-  const active = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
+  const active = pickupPoints.find(p => p.id === selectedPickup)
+    ?? pickupPoints.find(p => p.id === requestedPickup)
+    ?? pickupPoints[0];
   const shownId = active?.id ?? '';
   const pinPositions = useMemo(() => spreadPins(pickupPoints), [pickupPoints]);
+  const pickupIds = pickupPoints.map(point => point.id).join(',');
+
+  useEffect(() => {
+    if (!requestedPickup || !pickupIds.split(',').includes(requestedPickup)) return;
+    setSelectedPickup(requestedPickup);
+    savePickupChoice(requestedPickup);
+    requestAnimationFrame(() => {
+      detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, [requestedPickup, pickupIds]);
 
   const choosePickup = (id: string) => {
     setSelectedPickup(id);
     savePickupChoice(id);
+    setParams(current => {
+      const next = new URLSearchParams(current);
+      next.set('punto', id);
+      return next;
+    }, { replace: true });
     requestAnimationFrame(() => {
       detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
