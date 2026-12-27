@@ -9,6 +9,10 @@ const STORAGE_KEY = 'dlm:cart:v1';
 
 export type CartLine = { productId: string; qty: number };
 
+export function readStoredCart(): CartLine[] {
+  return readInitial();
+}
+
 type CartState = {
   lines: CartLine[];
   add: (productId: string, qty?: number) => void;
@@ -41,6 +45,15 @@ function readInitial(): CartLine[] {
   }
 }
 
+function persist(lines: CartLine[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+  } catch {
+    // storage may be unavailable (private mode); fail silently
+  }
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const { getProductById, products, loading, error } = useCatalog();
   const [lines, setLines] = useState<CartLine[]>(readInitial);
@@ -56,6 +69,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const remember = (next: CartLine[]) => {
     linesRef.current = next;
+    persist(next);
     setLines(next);
   };
 
@@ -67,12 +81,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
-    } catch {
-      // storage may be unavailable (private mode); fail silently
-    }
+    persist(lines);
   }, [lines]);
+
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY) return;
+      const next = readInitial();
+      linesRef.current = next;
+      setLines(next);
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
 
   const add = useCallback((productId: string, qty: number = 1) => {
     const product = getProductById(productId);
