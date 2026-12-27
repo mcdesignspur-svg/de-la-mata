@@ -242,7 +242,7 @@ export function CajitaPage() {
               return (
                 <Link
                   key={product.id}
-                  to={`/finca/${product.farmSlug}`}
+                  to={`/finca/${product.farmSlug}#producto-${product.id}`}
                   className="card card-pad"
                   style={{ textAlign: 'center', padding: '16px 12px', display: 'block' }}
                 >
