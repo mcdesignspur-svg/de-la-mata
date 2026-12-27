@@ -82,7 +82,8 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         .limit(1),
     ]);
     if (orderError) {
-      setError('No se pudieron cargar tus reservas.');
+      const message = authErrorMessage(orderError);
+      setError(message !== orderError.message ? message : 'No se pudieron cargar tus reservas.');
       setLoadingOrders(false);
       return;
     }
@@ -91,6 +92,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     setCajita(((cajitaRows ?? []) as CajitaRow[])[0] ?? null);
     if (nextOrders.length === 0) {
       setItems([]);
+      setError(null);
       setLoadingOrders(false);
       return;
     }
@@ -104,8 +106,11 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         .select('order_id, product_id, name, qty, farm_slug')
         .in('order_id', nextOrders.map(order => order.id))
       : withFarmStatus;
-    if (itemResult.error) setError('No se pudieron cargar los productos de tus reservas.');
-    else {
+    if (itemResult.error) {
+      const message = authErrorMessage(itemResult.error);
+      setError(message !== itemResult.error.message ? message : 'No se pudieron cargar los productos de tus reservas.');
+    } else {
+      setError(null);
       setItems(((itemResult.data ?? []) as Array<Omit<OrderItemRow, 'fulfillment_status' | 'farm_slug'> & { farm_slug?: string; fulfillment_status?: string }>).map(item => ({
         ...item,
         farm_slug: item.farm_slug ?? '',
@@ -514,10 +519,20 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
       <section className="container" style={{ marginBottom: 32 }}>
         <h2 className="section-title" style={{ marginBottom: 16 }}>Mis reservas</h2>
         {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
+        {error && orders.length === 0 && !loadingOrders && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ marginBottom: 12, minHeight: 44 }}
+            onClick={() => void load()}
+          >
+            Intentar de nuevo
+          </button>
+        )}
         {reorderNote && <p style={{ color: 'var(--savia)' }}>{reorderNote}</p>}
         {loadingOrders ? (
           <div className="card card-pad" style={{ color: 'var(--muted)' }}>Cargando tus reservas…</div>
-        ) : orders.length === 0 ? (
+        ) : orders.length === 0 && !error ? (
           <div className="card card-pad" style={{ color: 'var(--muted)' }}>
             Aún no tienes reservas. Visita el mercado para comenzar.
           </div>
