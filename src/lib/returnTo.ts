@@ -1,4 +1,4 @@
-const ALLOWED = new Set(['/checkout', '/cajita', '/cuenta', '/mercado', '/mapa', '/agricultores']);
+const ALLOWED = new Set(['/checkout', '/cajita', '/cuenta', '/admin', '/mercado', '/mapa', '/agricultores']);
 
 /** Keep post-login redirects on this app. Reject open redirects and unknown paths. */
 export function safeReturnTo(value: string | null | undefined): string | null {
@@ -14,6 +14,14 @@ export function safeReturnTo(value: string | null | undefined): string | null {
 export function loginHref(returnTo: string): string {
   const next = safeReturnTo(returnTo);
   return next ? `/entrar?siguiente=${encodeURIComponent(next)}` : '/entrar';
+}
+
+/** Closing login should not bounce back into a page that immediately asks to sign in again. */
+export function loginExitTo(returnTo: string | null): string {
+  if (!returnTo) return '/';
+  const path = returnTo.split('?')[0] ?? '';
+  if (path === '/cuenta' || path === '/admin') return '/';
+  return returnTo;
 }
 
 export function recuperarHref(returnTo: string | null): string {

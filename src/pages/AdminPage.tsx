@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { formatPhone } from '../lib/phone';
@@ -24,7 +24,7 @@ function labelRole(role: string): string {
 }
 
 export function AdminPage() {
-  const { profile, loading } = useProfile();
+  const { profile, loading, userId } = useProfile();
   const [rows, setRows] = useState<PendingRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loadingRows, setLoadingRows] = useState(false);
@@ -61,6 +61,7 @@ export function AdminPage() {
   };
 
   if (loading) return <section className="container page-hero"><h1>Cargando…</h1></section>;
+  if (!userId) return <Navigate to="/entrar?siguiente=%2Fadmin" replace />;
   if (!profile?.isAdmin) {
     return (
       <section className="container page-hero">
