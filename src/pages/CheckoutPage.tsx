@@ -6,6 +6,7 @@ import { cartCountLabel, effectivePrice, formatQty, isDiscounted, priceUnitLabel
 import { FreshnessBadge } from '../components/FreshnessBadge';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
+import { SessionCheckStatus } from '../components/SessionCheckStatus';
 import { sessionEndedNotice, useProfile } from '../auth/ProfileContext';
 import { authErrorMessage, neon } from '../lib/neon';
 import { loginHref, withReturnTo } from '../lib/returnTo';
@@ -68,7 +69,7 @@ function reservationCopy(status: string): { eyebrow: string; title: string; note
 export function CheckoutPage() {
   const { lines, add, setQty, remove, subtotal, clear, announce } = useCart();
   const { getProductById, getFarmBySlug, pickupPoints, reload } = useCatalog();
-  const { profile, userId, loading: sessionLoading, saveProfile, ensureSession } = useProfile();
+  const { profile, userId, loading: sessionLoading, sessionError, saveProfile, ensureSession } = useProfile();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
@@ -518,6 +519,8 @@ export function CheckoutPage() {
     navigate('/checkout');
     window.scrollTo({ top: 0 });
   };
+
+  if (!sessionLoading && !userId && sessionError) return <SessionCheckStatus eyebrow="Reservar" />;
 
   return (
     <CatalogStatus eyebrow="Reservar">

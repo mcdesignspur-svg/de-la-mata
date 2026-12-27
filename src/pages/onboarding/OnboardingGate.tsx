@@ -3,9 +3,10 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 import { useProfile } from '../../auth/ProfileContext';
 import { safeReturnTo } from '../../lib/returnTo';
 import { OnboardingShell } from './OnboardingShell';
+import { SessionCheckStatus } from '../../components/SessionCheckStatus';
 
 export function OnboardingGate({ children }: { children: ReactNode }) {
-  const { profile, loading } = useProfile();
+  const { profile, loading, sessionError } = useProfile();
   const [params] = useSearchParams();
   const returnTo = safeReturnTo(params.get('siguiente'));
 
@@ -25,6 +26,8 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
     const accountTo = profile.isAdmin ? '/admin' : '/cuenta';
     return <Navigate to={returnTo ?? accountTo} replace />;
   }
+
+  if (sessionError) return <SessionCheckStatus />;
 
   return children;
 }

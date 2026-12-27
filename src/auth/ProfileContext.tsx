@@ -60,6 +60,7 @@ type ProfileState = {
   userId: string | null;
   email: string;
   loading: boolean;
+  sessionError: string | null;
   signUp: (email: string, password: string, name: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<Profile | null>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -100,6 +101,12 @@ function passwordChangeMessage(error: unknown): string {
     return 'La contraseña actual no coincide.';
   }
   return message;
+}
+
+function sessionCheckMessage(error: unknown): string {
+  const message = authErrorMessage(error);
+  if (message.startsWith('No hay conexión') || message === 'Falta configurar la base de datos.') return message;
+  return 'No pudimos comprobar tu sesión. Revisa la red e inténtalo de nuevo.';
 }
 
 function mapProfile(row: ProfileRow): Profile {
@@ -238,7 +245,10 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [email, setEmail] = useState<string>('');
   const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState<string | null>(null);
   const userIdRef = useRef<string | null>(null);
+  const sessionErrorRef = useRef<string | null>(null);
+  sessionErrorRef.current = sessionError;
 
   const loadProfile = useCallback(async (id: string | null) => {
     if (!id || !neonConfigured) {
@@ -257,16 +267,17 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     if (!neonConfigured) {
       setUserId(null);
       setProfile(null);
+      setSessionError(null);
       if (!quiet) setLoading(false);
       return null;
     }
-    let live = await readLiveSession();
-    if (!live && userIdRef.current) {
-      await new Promise(resolve => setTimeout(resolve, 250));
-      live = await readLiveSession();
-    }
-    const sessionEmail = live?.email ?? '';
     try {
+      let live = await readLiveSession();
+      if (!live && userIdRef.current) {
+        await new Promise(resolve => setTimeout(resolve, 250));
+        live = await readLiveSession();
+      }
+      const sessionEmail = live?.email ?? '';
       const id = live?.id ?? null;
       // Another device changed the password and this session was closed.
       if (!id && userIdRef.current) {
@@ -274,14 +285,29 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         setProfile(null);
         setUserId(null);
         setEmail('');
+        setSessionError(null);
         forgetCart();
         announceSignedOut();
         return null;
       }
+      if (!id) {
+        userIdRef.current = null;
+        setProfile(null);
+        setUserId(null);
+        setEmail('');
+        setSessionError(null);
+        return null;
+      }
+      // Keep the open account if the profile cannot be read. A failed check is not a sign-out.
+      const next = await loadProfile(id);
       userIdRef.current = id;
       setUserId(id);
       setEmail(sessionEmail);
-      return await loadProfile(id);
+      setSessionError(null);
+      return next;
+    } catch (err) {
+      if (!userIdRef.current) setSessionError(sessionCheckMessage(err));
+      throw err;
     } finally {
       if (!quiet) setLoading(false);
     }
@@ -320,20 +346,27 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const check = () => {
-      if (document.visibilityState !== 'visible' || !userIdRef.current) return;
-      void refresh(true).catch(() => undefined);
+      if (document.visibilityState !== 'visible') return;
+      if (userIdRef.current) {
+        void refresh(true).catch(() => undefined);
+        return;
+      }
+      if (sessionErrorRef.current) void refresh().catch(() => undefined);
     };
     document.addEventListener('visibilitychange', check);
     window.addEventListener('focus', check);
+    window.addEventListener('online', check);
     return () => {
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('focus', check);
+      window.removeEventListener('online', check);
     };
   }, [refresh]);
 
   useRefreshWhileVisible(() => {
-    void refresh(true).catch(() => undefined);
-  }, Boolean(userId));
+    if (userIdRef.current) void refresh(true).catch(() => undefined);
+    else if (sessionErrorRef.current) void refresh().catch(() => undefined);
+  }, Boolean(userId) || Boolean(sessionError));
 
   const signUp = useCallback(async (nextEmail: string, password: string, name: string) => {
     const { error } = await neon.auth.signUp.email({ email: nextEmail, password, name });
@@ -400,12 +433,13 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     setUserId(null);
     setEmail('');
+    setSessionError(null);
     announceSignedOut();
   }, []);
 
   const value = useMemo<ProfileState>(() => ({
-    profile, userId, email, loading, signUp, signIn, changePassword, saveProfile, refresh, ensureSession, clear,
-  }), [profile, userId, email, loading, signUp, signIn, changePassword, saveProfile, refresh, ensureSession, clear]);
+    profile, userId, email, loading, sessionError, signUp, signIn, changePassword, saveProfile, refresh, ensureSession, clear,
+  }), [profile, userId, email, loading, sessionError, signUp, signIn, changePassword, saveProfile, refresh, ensureSession, clear]);
 
   return <ProfileCtx.Provider value={value}>{children}</ProfileCtx.Provider>;
 }

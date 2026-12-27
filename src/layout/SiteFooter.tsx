@@ -3,7 +3,7 @@ import { LeafMark } from '../components/primitives';
 import { useProfile } from '../auth/ProfileContext';
 
 export function SiteFooter() {
-  const { profile, loading } = useProfile();
+  const { profile, loading, sessionError } = useProfile();
   const accountTo = profile?.isAdmin ? '/admin' : '/cuenta';
   const accountLabel = profile
     ? (profile.type === 'consumidor' ? 'Mi cuenta' : 'Mi panel')
@@ -32,7 +32,7 @@ export function SiteFooter() {
               <li><Link to="/cajita">Cajita Local</Link></li>
               <li><Link to="/mapa">Puntos de recogido</Link></li>
               <li>
-                {loading ? (
+                {loading || (sessionError && !profile) ? (
                   <span>Cuenta</span>
                 ) : (
                   <Link to={accountHref}>{accountLabel}</Link>

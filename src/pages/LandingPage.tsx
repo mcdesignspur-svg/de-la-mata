@@ -128,7 +128,7 @@ function skipSplash(): boolean {
 }
 
 export function LandingPage() {
-  const { profile, loading } = useProfile();
+  const { profile, loading, sessionError } = useProfile();
   const accountTo = profile?.isAdmin ? '/admin' : '/cuenta';
   const accountLabel = profile
     ? (profile.type === 'consumidor' ? 'Mi cuenta' : 'Mi panel')
@@ -192,6 +192,8 @@ export function LandingPage() {
                 <Link to={accountTo} className="landing-link-account" aria-label={accountLabel}>
                   {firstName}
                 </Link>
+              ) : sessionError ? (
+                <span className="landing-link-account" aria-hidden="true" />
               ) : (
                 <Link to="/entrar" className="landing-link-account">Entrar</Link>
               )}
@@ -223,13 +225,13 @@ export function LandingPage() {
                     <Link to={accountTo} className="btn btn-ghost landing-hero-ghost">
                       {accountLabel}
                     </Link>
-                  ) : (
+                  ) : !sessionError ? (
                     <Link to="/onboarding" className="btn btn-ghost landing-hero-ghost">
                       Crear cuenta
                     </Link>
-                  )}
+                  ) : null}
                 </div>
-                {!loading && !profile && (
+                {!loading && !profile && !sessionError && (
                   <p className="landing-hero-login">
                     ¿Ya tienes cuenta? <Link to="/entrar">Entrar</Link>
                   </p>
