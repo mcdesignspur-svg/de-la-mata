@@ -194,7 +194,7 @@ export function MapaPage() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 15, fontWeight: 600 }}>{p.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                  {p.town} · {formatSchedule(p.schedule)} · próximo {formatPickupDate(p.schedule)}
+                  {p.town} · próximo {formatPickupDate(p.schedule)}
                   {pickupHours(p.schedule) ? <> · <span style={{ whiteSpace: 'nowrap' }}>{pickupHours(p.schedule)}</span></> : null}
                 </div>
               </div>
