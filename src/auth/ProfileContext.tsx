@@ -3,6 +3,7 @@ import {
   type ReactNode,
 } from 'react';
 import { authErrorMessage, neon, neonConfigured, readLiveSession } from '../lib/neon';
+import { useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
 
 export type ProfileType = 'bonafide' | 'patio' | 'consumidor';
@@ -329,6 +330,10 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('focus', check);
     };
   }, [refresh]);
+
+  useRefreshWhileVisible(() => {
+    void refresh(true).catch(() => undefined);
+  }, Boolean(userId));
 
   const signUp = useCallback(async (nextEmail: string, password: string, name: string) => {
     const { error } = await neon.auth.signUp.email({ email: nextEmail, password, name });
