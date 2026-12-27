@@ -10,6 +10,7 @@ import { neon } from '../../lib/neon';
 import { formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../../lib/orderStatus';
 import { labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel } from '../../lib/pickup';
+import { PickupDirectionsLink } from '../../components/PickupDirectionsLink';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 
 type OrderRow = {
@@ -235,6 +236,9 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                 : '',
             ].filter(Boolean).join(' · ')}
           </div>
+          {orderPickup && (order.status === 'reservado' || order.status === 'empacado') && (
+            <PickupDirectionsLink point={orderPickup} />
+          )}
         </div>
         {order.status !== 'cancelado' && (
           <div className="order-steps" aria-label="Estado del pedido">
@@ -336,6 +340,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
             ) : (
               <p style={{ margin: '8px 0 12px' }}>Tienes interés en la cajita semanal. La reserva se guarda sin cobro.</p>
             )}
+            {cajitaPickup && cajita?.status !== 'pausada' && <PickupDirectionsLink point={cajitaPickup} />}
             <Link to="/cajita" className="btn btn-primary">{cajita ? 'Ver mi cajita' : 'Reservar cajita'}</Link>
           </div>
         </section>
@@ -400,9 +405,12 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                   : 'Sin punto elegido'}
               </div>
               {pickup && (
-                <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                  {pickup.street} · {pickup.town} · {formatSchedule(pickup.schedule)} · {pickupTodayLabel(pickup.schedule)} · próximo recogido {formatPickupWhen(pickup.schedule)}
-                </div>
+                <>
+                  <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
+                    {pickup.street} · {pickup.town} · {formatSchedule(pickup.schedule)} · {pickupTodayLabel(pickup.schedule)} · próximo recogido {formatPickupWhen(pickup.schedule)}
+                  </div>
+                  <PickupDirectionsLink point={pickup} />
+                </>
               )}
               <button type="button" className="btn btn-ghost" style={{ marginTop: 14 }} onClick={() => startEdit()}>
                 Cambiar datos y recogido

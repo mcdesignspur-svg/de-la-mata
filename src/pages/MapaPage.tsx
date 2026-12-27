@@ -5,6 +5,7 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useCart } from '../cart/CartContext';
 import { formatPickupDate, formatSchedule, labelPickupType, pickupHours, pickupMoment, pickupStillToday, pickupTodayLabel, savePickupChoice } from '../lib/pickup';
+import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 
 export function MapaPage() {
   const { pickupPoints } = useCatalog();
@@ -134,6 +135,7 @@ export function MapaPage() {
               <div style={{ fontSize: 14, color: 'var(--muted)', marginTop: 4 }}>
                 {active.street} · {active.town}
               </div>
+              <PickupDirectionsLink point={active} />
               <div style={{ fontSize: 14, color: 'var(--ink-soft)', marginTop: 6 }}>
                 Próximo recogido: {formatPickupDate(active.schedule)}
                 {pickupHours(active.schedule) ? <> · <span style={{ whiteSpace: 'nowrap' }}>{pickupHours(active.schedule)}</span></> : null}

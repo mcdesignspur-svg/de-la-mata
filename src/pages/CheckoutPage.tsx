@@ -10,6 +10,7 @@ import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { loginHref } from '../lib/returnTo';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
+import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 import { isValidPhone, PHONE_HINT } from '../lib/phone';
 
 export function CheckoutPage() {
@@ -138,6 +139,7 @@ export function CheckoutPage() {
             {pickupPoint ? ` Próximo recogido: ${formatPickupWhen(pickupPoint.schedule)}. ` : ' '}
             El cobro todavía no se hace en la app. El estado queda en tu cuenta.
           </p>
+          {pickupPoint && <PickupDirectionsLink point={pickupPoint} />}
           {confirmedItems.length > 0 && (
             <div style={{ marginTop: 12, display: 'grid', gap: 2 }}>
               {confirmedItems.map(item => (
@@ -289,8 +291,9 @@ export function CheckoutPage() {
                     fontSize: 13, color: 'var(--ink-soft)',
                   }}>
                     {pickupPoint.town} · {pickupPoint.street} · {formatSchedule(pickupPoint.schedule)} · {pickupTodayLabel(pickupPoint.schedule)} · próximo recogido {formatPickupWhen(pickupPoint.schedule)} · Recogido gratis
-                    <div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 16px' }}>
                       <Link to={`/mapa?punto=${pickupPoint.id}`} className="pickup-map-link">Ver en el mapa</Link>
+                      <PickupDirectionsLink point={pickupPoint} />
                     </div>
                   </div>
                 )}

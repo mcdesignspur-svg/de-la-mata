@@ -178,6 +178,14 @@ export function labelPickupType(type: string): string {
   return TYPE_LABEL[type] ?? type;
 }
 
+export function pickupDirectionsHref(point: { name: string; street: string; town: string }): string {
+  const query = [point.name, point.street, point.town, 'Puerto Rico']
+    .map(part => part.trim())
+    .filter(Boolean)
+    .join(', ');
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
 const PICKUP_CHOICE_KEY = 'dlm:pickup:v1';
 
 export function savePickupChoice(id: string) {
