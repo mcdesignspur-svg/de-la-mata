@@ -6,7 +6,7 @@ import { SellerOrders } from '../../components/SellerOrders';
 import { FarmerProfileEditor } from './FarmerProfileEditor';
 import { neon } from '../../lib/neon';
 import { formatMonthPR, puertoRicoMonthStart } from '../../lib/returnTo';
-import { useRefreshOnVisible } from '../../lib/useRefreshOnVisible';
+import { useRefreshOnVisible, useRefreshWhileVisible } from '../../lib/useRefreshOnVisible';
 
 const MONTHLY_CAP = 500;
 
@@ -54,6 +54,7 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
 
   useEffect(() => { void loadSold(); }, [profile.farmSlug]);
   useRefreshOnVisible(() => { void loadSold(); }, Boolean(profile.farmSlug));
+  useRefreshWhileVisible(() => { void loadSold(); }, Boolean(profile.farmSlug));
 
   const used = sold ?? 0;
   const remaining = Math.max(0, MONTHLY_CAP - used);

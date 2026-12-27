@@ -14,3 +14,19 @@ export function useRefreshOnVisible(refresh: () => void, enabled = true) {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [enabled]);
 }
+
+const LIVE_REFRESH_MS = 15000;
+
+/** While this screen stays open, reload so a reservation or harvest changed on another phone shows up. */
+export function useRefreshWhileVisible(refresh: () => void, enabled = true, intervalMs = LIVE_REFRESH_MS) {
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
+
+  useEffect(() => {
+    if (!enabled) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') refreshRef.current();
+    }, intervalMs);
+    return () => window.clearInterval(id);
+  }, [enabled, intervalMs]);
+}

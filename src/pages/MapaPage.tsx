@@ -9,7 +9,7 @@ import { neon } from '../lib/neon';
 import { formatPickupDate, formatPickupWhen, formatSchedule, labelPickupType, pickupHours, pickupMoment, pickupStillToday, pickupTodayLabel, savePickupChoice } from '../lib/pickup';
 import { labelOrderStatus } from '../lib/orderStatus';
 import { labelCajitaSize } from '../lib/cajita';
-import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
+import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
 import { subscribeCajitaChanged } from '../lib/cajitaSync';
 import { subscribeOrderChanged } from '../lib/orderSync';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
@@ -88,7 +88,7 @@ export function MapaPage() {
     return () => { cancelled = true; };
   }, [sessionLoading, userId, profile?.type]);
 
-  useRefreshOnVisible(() => {
+  const refreshPickupNotices = () => {
     if (sessionLoading || !userId || profile?.type !== 'consumidor') return;
     void Promise.all([
       neon
@@ -108,7 +108,9 @@ export function MapaPage() {
       setOpenOrders(orderResult.error ? [] : ((orderResult.data ?? []) as OpenOrder[]));
       setCajita(cajitaResult.error ? null : (((cajitaResult.data ?? []) as OpenCajita[])[0] ?? null));
     });
-  }, Boolean(!sessionLoading && userId && profile?.type === 'consumidor'));
+  };
+  useRefreshOnVisible(refreshPickupNotices, Boolean(!sessionLoading && userId && profile?.type === 'consumidor'));
+  useRefreshWhileVisible(refreshPickupNotices, Boolean(!sessionLoading && userId && profile?.type === 'consumidor'));
   const reloadCajitaRef = useRef(() => {});
   reloadCajitaRef.current = () => {
     if (sessionLoading || !userId || profile?.type !== 'consumidor') return;

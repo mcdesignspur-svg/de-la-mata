@@ -10,7 +10,7 @@ import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
 import { unitDisplay } from '../data/products';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
+import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
 import { announceCajitaChanged, subscribeCajitaChanged } from '../lib/cajitaSync';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
@@ -126,6 +126,7 @@ export function CajitaPage() {
     return () => { reservationLoad.current += 1; };
   }, [userId]);
   useRefreshOnVisible(() => { loadReservation(true); }, Boolean(userId));
+  useRefreshWhileVisible(() => { loadReservation(true); }, Boolean(userId));
   const loadReservationRef = useRef(loadReservation);
   loadReservationRef.current = loadReservation;
   useEffect(() => subscribeCajitaChanged(() => { loadReservationRef.current(true); }), []);
