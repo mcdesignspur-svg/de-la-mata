@@ -90,8 +90,9 @@ export function HomePage() {
         .order('created_at', { ascending: false })
         .limit(1),
     ]).then(([orderResult, cajitaResult]) => {
-      setOpenOrders(orderResult.error ? [] : ((orderResult.data ?? []) as OpenOrder[]));
-      setCajita(cajitaResult.error ? null : (((cajitaResult.data ?? []) as OpenCajita[])[0] ?? null));
+      // A failed refresh keeps the notices already on screen.
+      if (!orderResult.error) setOpenOrders((orderResult.data ?? []) as OpenOrder[]);
+      if (!cajitaResult.error) setCajita(((cajitaResult.data ?? []) as OpenCajita[])[0] ?? null);
     });
   };
 
