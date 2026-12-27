@@ -8,6 +8,15 @@ import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import type { ProduceKind } from '../components/primitives';
 import { formatTodayPR, greetingForNow } from '../lib/returnTo';
+import { neon } from '../lib/neon';
+import { formatPickupWhen } from '../lib/pickup';
+import { labelOrderStatus } from '../lib/orderStatus';
+
+type OpenOrder = {
+  id: string;
+  status: string;
+  pickup_id: string;
+};
 
 type MarketSort = 'disponible' | 'precio-asc' | 'precio-desc' | 'nombre';
 
@@ -35,14 +44,36 @@ export function HomePage() {
   const [query, setQuery] = useState(() => params.get('q') ?? '');
   const [sort, setSort] = useState<MarketSort>(() => readSort(params.get('orden')));
   const [organicOnly, setOrganicOnly] = useState(() => params.get('organica') === '1');
-  const { profile } = useProfile();
+  const { profile, userId, loading: sessionLoading } = useProfile();
   const { hash } = useLocation();
-  const { products, farms, loading } = useCatalog();
+  const { products, farms, loading, getPickupById } = useCatalog();
+  const [openOrders, setOpenOrders] = useState<OpenOrder[]>([]);
   const firstName = profile?.name.split(' ')[0];
   const hello = greetingForNow();
   const greeting = firstName ? `${hello}, ${firstName}.` : `${hello}.`;
   const searchLabel = query.trim();
   const browsing = Boolean(searchLabel) || filter !== 'all' || organicOnly;
+  const openOrder = openOrders[0];
+  const openPickup = openOrder ? getPickupById(openOrder.pickup_id) : undefined;
+
+  useEffect(() => {
+    if (sessionLoading || !userId || profile?.type !== 'consumidor') {
+      setOpenOrders([]);
+      return;
+    }
+    let cancelled = false;
+    void neon
+      .from('orders')
+      .select('id, status, pickup_id')
+      .eq('buyer_user_id', userId)
+      .in('status', ['reservado', 'empacado'])
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        setOpenOrders(error ? [] : ((data ?? []) as OpenOrder[]));
+      });
+    return () => { cancelled = true; };
+  }, [sessionLoading, userId, profile?.type]);
 
   useEffect(() => {
     const next = new URLSearchParams();
@@ -127,6 +158,37 @@ export function HomePage() {
           </>
         )}
       </section>
+
+      {openOrder && (
+        <section className="container" style={{ marginBottom: 24 }}>
+          <div className="card card-pad">
+            <div className="eyebrow">Por recoger</div>
+            <p style={{ margin: '8px 0 12px' }}>
+              {openOrders.length > 1
+                ? `Tienes ${openOrders.length} pedidos por recoger. El más reciente `
+                : openOrder.status === 'empacado'
+                  ? 'Tu pedido ya está empacado. '
+                  : 'Tienes un pedido por recoger. '}
+              {openPickup
+                ? <>
+                    {openOrders.length > 1 ? 'se recoge en ' : 'Recoges en '}
+                    <Link to={`/mapa?punto=${openPickup.id}`} className="pickup-map-link">{openPickup.name}</Link>
+                    {` · próximo recogido ${formatPickupWhen(openPickup.schedule)}`}
+                  </>
+                : 'El punto de recogido está en tu reserva'}
+              {openOrders.length === 1 ? ` · ${labelOrderStatus(openOrder.status)}.` : '.'}
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <Link to={`/checkout?reserva=${openOrder.id}`} className="btn btn-primary">
+                Ver reserva
+              </Link>
+              {openOrders.length > 1 && (
+                <Link to="/cuenta" className="btn btn-ghost">Ver mis reservas</Link>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="container" style={{ marginBottom: browsing ? 16 : 32 }}>
         <label className="market-search-box">
