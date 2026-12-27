@@ -12,6 +12,7 @@ import { labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel } from '../../lib/pickup';
 import { PickupDirectionsLink } from '../../components/PickupDirectionsLink';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
+import { useRefreshOnVisible } from '../../lib/useRefreshOnVisible';
 
 type OrderRow = {
   id: string;
@@ -61,8 +62,8 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const [loadingOrders, setLoadingOrders] = useState(true);
   const phoneRef = useRef<HTMLInputElement>(null);
 
-  const load = async () => {
-    setLoadingOrders(true);
+  const load = async (quiet = false) => {
+    if (!quiet) setLoadingOrders(true);
     const [{ data: orderRows, error: orderError }, { data: cajitaRows }] = await Promise.all([
       neon
         .from('orders')
@@ -112,6 +113,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   };
 
   useEffect(() => { void load(); }, [profile.userId]);
+  useRefreshOnVisible(() => { void load(true); }, Boolean(profile.userId));
 
   const saveDetails = async (event: FormEvent) => {
     event.preventDefault();

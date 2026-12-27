@@ -13,6 +13,7 @@ import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, s
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 import { isValidPhone, PHONE_HINT } from '../lib/phone';
 import { canCancelReservation, formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../lib/orderStatus';
+import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
 
 const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -266,6 +267,56 @@ export function CheckoutPage() {
     })();
     return () => { cancelled = true; };
   }, [reservationRequested, reservationId, confirmedId, sessionLoading, userId, getProductById]);
+
+  const refreshReservation = () => {
+    const id = confirmedId ?? reservationId;
+    if (!id || !userId || sessionLoading) return;
+    void (async () => {
+      const { data, error: orderError } = await neon
+        .from('orders')
+        .select('id, status, tip, total, created_at, pickup_id, buyer_user_id')
+        .eq('id', id)
+        .maybeSingle();
+      const row = data as { id: string; status: string; tip: number; total: number; created_at: string; pickup_id: string; buyer_user_id: string } | null;
+      if (orderError || !row || row.buyer_user_id !== userId) return;
+      const withStatus = await neon
+        .from('order_items')
+        .select('product_id, name, qty, farm_slug, fulfillment_status')
+        .eq('order_id', id);
+      const itemResult = withStatus.error
+        ? await neon
+          .from('order_items')
+          .select('product_id, name, qty, farm_slug')
+          .eq('order_id', id)
+        : withStatus;
+      if (itemResult.error) return;
+      const itemRows = (itemResult.data ?? []) as Array<{
+        product_id: string;
+        name: string;
+        qty: number;
+        farm_slug: string;
+        fulfillment_status?: string;
+      }>;
+      setSavedOrder({
+        id: row.id,
+        status: row.status,
+        tip: Number(row.tip),
+        total: Number(row.total),
+        createdAt: row.created_at,
+        pickupId: row.pickup_id,
+      });
+      setSavedItems(itemRows.map(item => ({
+        id: item.product_id,
+        name: item.name,
+        farmSlug: item.farm_slug,
+        qty: Number(item.qty),
+        qtyLabel: formatQty(Number(item.qty), getProductById(item.product_id)?.unit),
+        fulfillmentStatus: item.fulfillment_status ?? 'reservado',
+      })));
+    })();
+  };
+
+  useRefreshOnVisible(refreshReservation, Boolean(userId && (confirmedId || reservationId)));
 
   useEffect(() => {
     if (profile?.type === 'consumidor' && profile.phone.trim() && !isValidPhone(profile.phone)) {
