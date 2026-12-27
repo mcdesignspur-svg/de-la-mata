@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icons, LeafMark } from '../components/primitives';
 import { SiteFooter } from '../layout/SiteFooter';
+import { useProfile } from '../auth/ProfileContext';
 
 const HERO_SRCSET = [
   '/images/hero/hero-640.webp 640w',
@@ -127,6 +128,12 @@ function skipSplash(): boolean {
 }
 
 export function LandingPage() {
+  const { profile, loading } = useProfile();
+  const accountTo = profile?.isAdmin ? '/admin' : '/cuenta';
+  const accountLabel = profile
+    ? (profile.type === 'consumidor' ? 'Mi cuenta' : 'Mi panel')
+    : 'Entrar';
+  const firstName = profile?.name.split(' ')[0] ?? '';
   const [splash, setSplash] = useState(() => !skipSplash());
   const [splashExiting, setSplashExiting] = useState(false);
   const [contentReady, setContentReady] = useState(() => skipSplash());
@@ -179,8 +186,19 @@ export function LandingPage() {
             </Link>
             <div className="landing-header-actions">
               <Link to="/deck" className="landing-link-muted">Deck</Link>
+              {loading ? (
+                <span className="landing-link-account" aria-hidden="true" />
+              ) : profile ? (
+                <Link to={accountTo} className="landing-link-account" aria-label={accountLabel}>
+                  {firstName}
+                </Link>
+              ) : (
+                <Link to="/entrar" className="landing-link-account">Entrar</Link>
+              )}
               <Link to="/mercado" className="btn btn-primary landing-enter-btn">
-                Entrar al mercado {Icons.arrow(14, '#F7F1E3')}
+                <span className="landing-enter-full">Entrar al mercado</span>
+                <span className="landing-enter-short">Mercado</span>
+                {Icons.arrow(14, '#F7F1E3')}
               </Link>
             </div>
           </header>
@@ -201,10 +219,21 @@ export function LandingPage() {
                   <Link to="/mercado" className="btn btn-primary">
                     Explorar el mercado {Icons.arrow(16, '#F7F1E3')}
                   </Link>
-                  <Link to="/onboarding" className="btn btn-ghost landing-hero-ghost">
-                    Crear cuenta
-                  </Link>
+                  {profile ? (
+                    <Link to={accountTo} className="btn btn-ghost landing-hero-ghost">
+                      {accountLabel}
+                    </Link>
+                  ) : (
+                    <Link to="/onboarding" className="btn btn-ghost landing-hero-ghost">
+                      Crear cuenta
+                    </Link>
+                  )}
                 </div>
+                {!loading && !profile && (
+                  <p className="landing-hero-login">
+                    ¿Ya tienes cuenta? <Link to="/entrar">Entrar</Link>
+                  </p>
+                )}
               </div>
             </div>
 
@@ -342,6 +371,15 @@ export function LandingPage() {
               <Link to="/mercado" className="btn btn-primary">
                 Entrar al mercado {Icons.arrow(16, '#F7F1E3')}
               </Link>
+              {profile ? (
+                <Link to={accountTo} className="btn btn-ghost">
+                  {accountLabel}
+                </Link>
+              ) : (
+                <Link to="/entrar" className="btn btn-ghost">
+                  Entrar
+                </Link>
+              )}
               <Link to="/deck" className="btn btn-ghost">
                 Ver pitch deck
               </Link>
