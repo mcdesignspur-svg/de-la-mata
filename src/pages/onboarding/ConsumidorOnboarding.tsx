@@ -90,7 +90,7 @@ export function ConsumidorOnboarding() {
       step={step}
       totalSteps={TOTAL_STEPS}
       eyebrow="Consumidor"
-      exitTo="/onboarding"
+      exitTo={returnTo ?? '/onboarding'}
       title={
         step === 1 ? '¿Cómo te llamamos?'
         : step === 2 ? 'Tu hogar.'
@@ -101,7 +101,7 @@ export function ConsumidorOnboarding() {
         step === 1 ? 'Nombre, correo, contraseña y teléfono. La finca ve el teléfono en el pedido para el recogido. Todavía no se envía un correo.'
         : step === 2 ? 'Esto nos ayuda a recomendar el tamaño de la cajita.'
         : step === 3 ? 'Escoge tu punto de recogido y decide si reservas la Cajita Local desde el principio.'
-        : <>La cuenta se crea al confirmar. Después te llevamos a {returnTo === '/checkout' ? <strong>tu reserva</strong> : returnTo?.startsWith('/cajita') || draft.cajitaInterested ? <strong>tu primera Cajita Local</strong> : <strong>el mercado</strong>}.</>
+        : <>La cuenta se crea al confirmar. Después te llevamos a {returnTo?.startsWith('/checkout') ? <strong>tu reserva</strong> : returnTo?.startsWith('/cajita') || draft.cajitaInterested ? <strong>tu primera Cajita Local</strong> : <strong>el mercado</strong>}.</>
       }
       footer={
         step < TOTAL_STEPS ? (

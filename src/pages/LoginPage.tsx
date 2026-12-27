@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useProfile } from '../auth/ProfileContext';
 import { authErrorMessage } from '../lib/neon';
-import { safeReturnTo, withReturnTo } from '../lib/returnTo';
+import { isBuyerReturn, recuperarHref, safeReturnTo, withReturnTo } from '../lib/returnTo';
 import { OnboardingShell } from './onboarding/OnboardingShell';
 import { PasswordField } from '../components/PasswordField';
 
@@ -35,7 +35,7 @@ export function LoginPage() {
     }
   };
 
-  const buyerReturn = next === '/checkout' || Boolean(next?.startsWith('/cajita'));
+  const buyerReturn = isBuyerReturn(next);
   const createTo = buyerReturn
     ? withReturnTo('/onboarding/consumidor', next)
     : withReturnTo('/onboarding', next);
@@ -45,7 +45,7 @@ export function LoginPage() {
       eyebrow="Cuenta"
       title="Entra a De La Mata"
       subtitle="Usa el correo y la contraseña de tu cuenta."
-      exitTo="/"
+      exitTo={next ?? '/'}
     >
       <form onSubmit={onSubmit} className="onboarding-field-grid">
         <div className="field">
@@ -76,7 +76,7 @@ export function LoginPage() {
           {busy ? 'Entrando…' : 'Entrar'}
         </button>
         <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
-          <Link to="/recuperar" className="text-link">Olvidé mi contraseña</Link>
+          <Link to={recuperarHref(next)} className="text-link">Olvidé mi contraseña</Link>
         </p>
         <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
           ¿No tienes cuenta? <Link to={createTo} className="text-link">Crear una</Link>

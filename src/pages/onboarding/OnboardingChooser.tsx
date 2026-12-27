@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { withReturnTo } from '../../lib/returnTo';
+import { safeReturnTo, withReturnTo } from '../../lib/returnTo';
 import { OnboardingShell } from './OnboardingShell';
 import { Icons, LeafMark } from '../../components/primitives';
 
@@ -42,11 +42,13 @@ const choices = [
 export function OnboardingChooser() {
   const [params] = useSearchParams();
   const next = params.get('siguiente');
+  const returnTo = safeReturnTo(next);
   return (
     <OnboardingShell
       eyebrow="Onboarding · 2 minutos"
       title="¿Cómo te sumas al campo?"
       subtitle="Tres caminos en De La Mata, uno para cada perfil. Escoge el tuyo y te guiamos paso a paso."
+      exitTo={returnTo ?? '/'}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {choices.map(c => (

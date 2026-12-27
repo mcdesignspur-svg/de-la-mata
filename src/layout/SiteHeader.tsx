@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useLocation } from 'react-router-dom';
 import { LeafMark, Icons } from '../components/primitives';
 import { useCart } from '../cart/CartContext';
 import { useProfile, profileLabels } from '../auth/ProfileContext';
 import { useCatalog } from '../catalog/CatalogContext';
 import { cartCountLabel } from '../data/products';
+import { isBuyerReturn, loginHref, withReturnTo } from '../lib/returnTo';
 
 const nav = [
   { to: '/mercado',       label: 'Mercado' },
@@ -17,6 +18,12 @@ export function SiteHeader() {
   const { lines, itemCount } = useCart();
   const { getProductById } = useCatalog();
   const { profile, loading, clear } = useProfile();
+  const location = useLocation();
+  const here = `${location.pathname}${location.search}`;
+  const entrarTo = loginHref(here);
+  const uneteTo = isBuyerReturn(here)
+    ? withReturnTo('/onboarding/consumidor', here)
+    : withReturnTo('/onboarding', here);
   const cartLabel = cartCountLabel(lines, id => getProductById(id)?.unit);
   const [open, setOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -58,10 +65,10 @@ export function SiteHeader() {
           ))}
           {!loading && !profile && (
             <>
-              <Link to="/entrar" className="site-nav-link site-nav-auth" onClick={() => setOpen(false)}>
+              <Link to={entrarTo} className="site-nav-link site-nav-auth" onClick={() => setOpen(false)}>
                 Entrar
               </Link>
-              <Link to="/onboarding" className="site-nav-link site-nav-auth" onClick={() => setOpen(false)}>
+              <Link to={uneteTo} className="site-nav-link site-nav-auth" onClick={() => setOpen(false)}>
                 Únete
               </Link>
             </>
@@ -124,8 +131,8 @@ export function SiteHeader() {
             </div>
           ) : (
             <>
-              <Link to="/entrar" className="join-btn header-auth">Entrar</Link>
-              <Link to="/onboarding" className="join-btn header-auth">Únete</Link>
+              <Link to={entrarTo} className="join-btn header-auth">Entrar</Link>
+              <Link to={uneteTo} className="join-btn header-auth">Únete</Link>
             </>
           )}
 

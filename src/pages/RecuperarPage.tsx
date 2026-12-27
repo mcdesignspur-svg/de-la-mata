@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { OnboardingShell } from './onboarding/OnboardingShell';
 import { authErrorMessage, neon } from '../lib/neon';
+import { loginHref, safeReturnTo } from '../lib/returnTo';
 
 export function RecuperarPage() {
+  const [params] = useSearchParams();
+  const next = safeReturnTo(params.get('siguiente'));
+  const entrarTo = loginHref(next ?? '');
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -32,12 +36,12 @@ export function RecuperarPage() {
       eyebrow="Cuenta"
       title="Recupera tu contraseña"
       subtitle="Escribe el correo de tu cuenta. Si existe, te enviamos un enlace para crear una contraseña nueva."
-      exitTo="/entrar"
+      exitTo={entrarTo}
     >
       {sent ? (
         <div className="card card-pad">
           <p style={{ margin: 0 }}>Si ese correo tiene una cuenta, el enlace ya va en camino. Revisa también la carpeta de spam.</p>
-          <Link to="/entrar" className="btn btn-primary" style={{ marginTop: 16 }}>Volver a entrar</Link>
+          <Link to={entrarTo} className="btn btn-primary" style={{ marginTop: 16 }}>Volver a entrar</Link>
         </div>
       ) : (
         <form onSubmit={event => void onSubmit(event)} className="onboarding-field-grid">
@@ -58,7 +62,7 @@ export function RecuperarPage() {
             {busy ? 'Enviando…' : 'Enviar enlace'}
           </button>
           <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
-            ¿Ya la recordaste? <Link to="/entrar" className="text-link">Entrar</Link>
+            ¿Ya la recordaste? <Link to={entrarTo} className="text-link">Entrar</Link>
           </p>
         </form>
       )}

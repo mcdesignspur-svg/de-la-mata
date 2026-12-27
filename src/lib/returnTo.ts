@@ -16,6 +16,18 @@ export function loginHref(returnTo: string): string {
   return next ? `/entrar?siguiente=${encodeURIComponent(next)}` : '/entrar';
 }
 
+export function recuperarHref(returnTo: string | null): string {
+  const next = safeReturnTo(returnTo);
+  return next ? `/recuperar?siguiente=${encodeURIComponent(next)}` : '/recuperar';
+}
+
+/** Pages a buyer uses while reserving. Creating an account from here should stay on the consumer path. */
+export function isBuyerReturn(returnTo: string | null): boolean {
+  if (!returnTo) return false;
+  const path = returnTo.split('?')[0] ?? '';
+  return path === '/checkout' || path === '/cajita';
+}
+
 export function withReturnTo(path: string, returnTo: string | null): string {
   const next = safeReturnTo(returnTo);
   if (!next) return path;
