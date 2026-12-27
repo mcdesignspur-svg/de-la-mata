@@ -191,15 +191,31 @@ export function CheckoutPage() {
                       className="checkout-line"
                       style={{ borderBottom: i < arr.length - 1 ? '1px solid var(--line-soft)' : 'none' }}
                     >
-                      <ProduceGlyph kind={product.kind} size={56}/>
+                      <Link
+                        to={`/finca/${product.farmSlug}#producto-${product.id}`}
+                        className="checkout-line-thumb"
+                        aria-label={`Ver ${product.name}`}
+                      >
+                        <ProduceGlyph kind={product.kind} size={56}/>
+                      </Link>
                       <div className="checkout-line-body">
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ fontSize: 15, fontWeight: 600 }}>{product.name}</div>
+                          <Link
+                            to={`/finca/${product.farmSlug}#producto-${product.id}`}
+                            className="checkout-line-name"
+                          >
+                            {product.name}
+                          </Link>
                           <FreshnessBadge grade={product.freshness.grade}/>
                         </div>
-                        <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-                          {farm?.name ?? product.farmSlug} · ${effectivePrice(product).toFixed(2)}/{priceUnitLabel(product.unit)}
-                          {isDiscounted(product) && <> · <span style={{ color: 'var(--tierra)', fontWeight: 600 }}>Consumo inmediato</span></>}
+                        <div>
+                          {farm
+                            ? <Link to={`/finca/${farm.slug}`} className="checkout-line-farm">{farm.name}</Link>
+                            : <span>{product.farmSlug}</span>}
+                        </div>
+                        <div className="checkout-line-meta">
+                          <span>${effectivePrice(product).toFixed(2)}/{priceUnitLabel(product.unit)}</span>
+                          {isDiscounted(product) && <span className="checkout-line-discount">Consumo inmediato</span>}
                         </div>
                         {harvestNote && (
                           <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{harvestNote}</div>
