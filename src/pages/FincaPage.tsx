@@ -135,19 +135,20 @@ export function FincaPage() {
           </div>
 
           <div className="farm-stats">
-            {[
-              { v: farm.cuerdas, u: farm.cuerdas === 1 ? 'cuerda' : 'cuerdas' },
-              { v: products.length, u: products.length === 1 ? 'producto' : 'productos' },
-              {
-                v: products.filter(product => product.stock > 0).length,
-                u: products.filter(product => product.stock > 0).length === 1 ? 'disponible' : 'disponibles',
-              },
-            ].map((s, i) => (
-              <div key={i} className="card card-pad farm-stat">
-                <div className="serif farm-stat-value">{s.v}</div>
-                <div className="eyebrow farm-stat-label">{s.u}</div>
+            <div className="card card-pad farm-stat">
+              <div className="serif farm-stat-value">{farm.cuerdas}</div>
+              <div className="eyebrow farm-stat-label">{farm.cuerdas === 1 ? 'cuerda' : 'cuerdas'}</div>
+            </div>
+            <a href="#comprar" className="card card-pad farm-stat farm-stat-link">
+              <div className="serif farm-stat-value">{products.length}</div>
+              <div className="eyebrow farm-stat-label">{products.length === 1 ? 'producto' : 'productos'}</div>
+            </a>
+            <a href="#comprar" className="card card-pad farm-stat farm-stat-link">
+              <div className="serif farm-stat-value">{products.filter(product => product.stock > 0).length}</div>
+              <div className="eyebrow farm-stat-label">
+                {products.filter(product => product.stock > 0).length === 1 ? 'disponible' : 'disponibles'}
               </div>
-            ))}
+            </a>
           </div>
         </div>
       </section>
@@ -200,7 +201,7 @@ export function FincaPage() {
       </section>
 
       {/* products from this farm */}
-      <section className="container" style={{ marginTop: 48 }}>
+      <section id="comprar" className="container farm-buy" style={{ marginTop: 48 }}>
         <h2 className="section-title" style={{ marginBottom: 16 }}>
           Comprar de {farm.name}
         </h2>
