@@ -2,7 +2,7 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type ReactNode,
 } from 'react';
-import { authErrorMessage, neon, neonConfigured } from '../lib/neon';
+import { authErrorMessage, neon, neonConfigured, readLiveSession } from '../lib/neon';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
 
 export type ProfileType = 'bonafide' | 'patio' | 'consumidor';
@@ -64,6 +64,7 @@ type ProfileState = {
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   saveProfile: (draft: ProfileDraft) => Promise<Profile>;
   refresh: () => Promise<Profile | null>;
+  ensureSession: () => Promise<boolean>;
   clear: () => Promise<void>;
 };
 
@@ -199,6 +200,38 @@ function announceSignedIn() {
   }
 }
 
+const SESSION_ENDED_KEY = 'dlm:session-ended';
+
+export function sessionEndedNotice(): boolean {
+  try {
+    return window.sessionStorage.getItem(SESSION_ENDED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function clearSessionEndedNotice() {
+  try {
+    window.sessionStorage.removeItem(SESSION_ENDED_KEY);
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
+function forgetCart() {
+  try {
+    window.localStorage.removeItem('dlm:cart:v1');
+  } catch {
+    // storage may be unavailable
+  }
+  try {
+    window.sessionStorage.setItem(SESSION_ENDED_KEY, '1');
+  } catch {
+    // sessionStorage may be unavailable
+  }
+  window.dispatchEvent(new Event('dlm:session-ended'));
+}
+
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -226,15 +259,24 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       if (!quiet) setLoading(false);
       return null;
     }
-    let { data } = await neon.auth.getSession();
-    let sessionEmail = data?.user?.email ?? '';
-    if (!sessionEmail && userIdRef.current) {
+    let live = await readLiveSession();
+    if (!live && userIdRef.current) {
       await new Promise(resolve => setTimeout(resolve, 250));
-      ({ data } = await neon.auth.getSession());
-      sessionEmail = data?.user?.email ?? '';
+      live = await readLiveSession();
     }
+    const sessionEmail = live?.email ?? '';
     try {
-      const id = sessionEmail ? (data?.user?.id ?? null) : null;
+      const id = live?.id ?? null;
+      // Another device changed the password and this session was closed.
+      if (!id && userIdRef.current) {
+        userIdRef.current = null;
+        setProfile(null);
+        setUserId(null);
+        setEmail('');
+        forgetCart();
+        announceSignedOut();
+        return null;
+      }
       userIdRef.current = id;
       setUserId(id);
       setEmail(sessionEmail);
@@ -243,6 +285,16 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       if (!quiet) setLoading(false);
     }
   }, [loadProfile]);
+
+  const ensureSession = useCallback(async () => {
+    if (!userIdRef.current) return false;
+    try {
+      await refresh(true);
+    } catch {
+      return Boolean(userIdRef.current);
+    }
+    return Boolean(userIdRef.current);
+  }, [refresh]);
 
   useEffect(() => {
     void refresh().catch(() => setLoading(false));
@@ -265,9 +317,23 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('storage', sync);
   }, [refresh]);
 
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState !== 'visible' || !userIdRef.current) return;
+      void refresh(true).catch(() => undefined);
+    };
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('focus', check);
+    return () => {
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('focus', check);
+    };
+  }, [refresh]);
+
   const signUp = useCallback(async (nextEmail: string, password: string, name: string) => {
     const { error } = await neon.auth.signUp.email({ email: nextEmail, password, name });
     if (error) throw new Error(authErrorMessage(error));
+    clearSessionEndedNotice();
     await refresh();
   }, [refresh]);
 
@@ -275,6 +341,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     const { error } = await neon.auth.signIn.email({ email: nextEmail, password });
     if (error) throw new Error(authErrorMessage(error));
     announceSignedIn();
+    clearSessionEndedNotice();
     return refresh();
   }, [refresh]);
 
@@ -292,6 +359,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const saveProfile = useCallback(async (draft: ProfileDraft) => {
+    if (!(await ensureSession())) throw new Error('Tu sesión terminó. Entra otra vez.');
     const { data } = await neon.auth.getSession();
     const id = data?.user?.id;
     const sessionEmail = data?.user?.email;
@@ -319,7 +387,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setEmail(sessionEmail);
     announceSignedIn();
     return mapped;
-  }, []);
+  }, [ensureSession]);
 
   const clear = useCallback(async () => {
     await neon.auth.signOut();
@@ -331,8 +399,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<ProfileState>(() => ({
-    profile, userId, email, loading, signUp, signIn, changePassword, saveProfile, refresh, clear,
-  }), [profile, userId, email, loading, signUp, signIn, changePassword, saveProfile, refresh, clear]);
+    profile, userId, email, loading, signUp, signIn, changePassword, saveProfile, refresh, ensureSession, clear,
+  }), [profile, userId, email, loading, signUp, signIn, changePassword, saveProfile, refresh, ensureSession, clear]);
 
   return <ProfileCtx.Provider value={value}>{children}</ProfileCtx.Provider>;
 }

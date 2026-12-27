@@ -24,7 +24,7 @@ function labelRole(role: string): string {
 }
 
 export function AdminPage() {
-  const { profile, loading, userId } = useProfile();
+  const { profile, loading, userId, ensureSession } = useProfile();
   const [rows, setRows] = useState<PendingRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loadingRows, setLoadingRows] = useState(false);
@@ -52,6 +52,10 @@ export function AdminPage() {
   const review = async (userId: string, status: 'active' | 'rejected') => {
     if (status === 'rejected' && !window.confirm('¿Rechazar esta cuenta? No podrá publicar cosecha.')) return;
     setError(null);
+    if (!(await ensureSession())) {
+      setError('Tu sesión terminó. Entra otra vez para revisar la cuenta.');
+      return;
+    }
     const { error: rpcError } = await neon.rpc('review_profile', {
       p_user_id: userId,
       p_status: status,
