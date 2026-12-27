@@ -8,7 +8,7 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
-import { loginHref } from '../lib/returnTo';
+import { loginHref, withReturnTo } from '../lib/returnTo';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 import { isValidPhone, PHONE_HINT } from '../lib/phone';
@@ -16,7 +16,7 @@ import { isValidPhone, PHONE_HINT } from '../lib/phone';
 export function CheckoutPage() {
   const { lines, setQty, remove, subtotal, clear } = useCart();
   const { getProductById, getFarmBySlug, pickupPoints, reload } = useCatalog();
-  const { profile, userId, saveProfile } = useProfile();
+  const { profile, userId, loading: sessionLoading, saveProfile } = useProfile();
   const [params, setParams] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
   const requestedTip = Number(params.get('aporte') ?? '0');
@@ -357,12 +357,26 @@ export function CheckoutPage() {
 
               {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
 
-              {!userId ? (
-                <Link to={loginHref(checkoutReturn)} className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '18px 20px', fontSize: 16 }}>
-                  Entra para reservar
+              {sessionLoading ? (
+                <p style={{ marginTop: 16, color: 'var(--muted)' }}>Cargando tu cuenta…</p>
+              ) : !userId ? (
+                <>
+                  <Link to={loginHref(checkoutReturn)} className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '18px 20px', fontSize: 16 }}>
+                    Entra para reservar
+                  </Link>
+                  <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--muted)' }}>
+                    ¿No tienes cuenta? <Link to={withReturnTo('/onboarding/consumidor', checkoutReturn)} className="text-link">Crear una</Link>
+                  </p>
+                </>
+              ) : !profile ? (
+                <Link to={withReturnTo('/onboarding/consumidor', checkoutReturn)} className="btn btn-primary" style={{ width: '100%', marginTop: 16, padding: '18px 20px', fontSize: 16 }}>
+                  Completa tu cuenta para reservar
                 </Link>
-              ) : profile?.type !== 'consumidor' ? (
-                <p style={{ marginTop: 16 }}>Solo una cuenta de consumidor puede reservar un pedido.</p>
+              ) : profile.type !== 'consumidor' ? (
+                <>
+                  <p style={{ marginTop: 16 }}>Para reservar un pedido hace falta una cuenta de consumidor.</p>
+                  <Link to="/cuenta" className="btn btn-ghost" style={{ width: '100%', marginTop: 8 }}>Ir a tu panel</Link>
+                </>
               ) : (
                 <>
                 {needsPhone && (
