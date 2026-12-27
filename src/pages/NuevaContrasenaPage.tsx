@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { OnboardingShell } from './onboarding/OnboardingShell';
 import { authErrorMessage, neon } from '../lib/neon';
 import { PasswordField } from '../components/PasswordField';
+import { useProfile } from '../auth/ProfileContext';
 
 export function NuevaContrasenaPage() {
+  const { profile, userId, loading } = useProfile();
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
   const [password, setPassword] = useState('');
@@ -39,12 +41,22 @@ export function NuevaContrasenaPage() {
     }
   };
 
+  if (!token && loading) {
+    return (
+      <OnboardingShell eyebrow="Cuenta" title="Cargando tu cuenta…" exitTo="/entrar">
+        <p style={{ margin: 0, color: 'var(--muted)' }}>Un momento.</p>
+      </OnboardingShell>
+    );
+  }
+  if (!token && profile) return <Navigate to="/cuenta" replace />;
+  if (!token && userId) return <Navigate to="/onboarding" replace />;
+
   return (
     <OnboardingShell
       eyebrow="Cuenta"
       title="Crea una contraseña nueva"
       subtitle="Usa al menos 8 caracteres. Después puedes entrar con ella."
-      exitTo="/entrar"
+      exitTo={profile ? '/cuenta' : '/entrar'}
     >
       {!token ? (
         <div className="card card-pad">
