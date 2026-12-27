@@ -240,21 +240,25 @@ export function CajitaPage() {
             {published.map(product => {
               const farm = getFarmBySlug(product.farmSlug);
               return (
-                <Link
+                <div
                   key={product.id}
-                  to={`/finca/${product.farmSlug}#producto-${product.id}`}
                   className="card card-pad"
-                  style={{ textAlign: 'center', padding: '16px 12px', display: 'block' }}
+                  style={{ textAlign: 'center', padding: '16px 12px' }}
                 >
-                  <ProduceGlyph kind={product.kind} size={72}/>
-                  <div style={{ fontSize: 14, fontWeight: 600, marginTop: 10 }}>{product.name}</div>
-                  <div className="mono" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
-                    {product.stock} {unitDisplay(product.unit, product.stock)}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
-                    {farm?.name ?? product.farmSlug}
-                  </div>
-                </Link>
+                  <Link
+                    to={`/finca/${product.farmSlug}#producto-${product.id}`}
+                    className="cajita-product-link"
+                  >
+                    <ProduceGlyph kind={product.kind} size={72}/>
+                    <div style={{ fontSize: 14, fontWeight: 600, marginTop: 10 }}>{product.name}</div>
+                    <div className="mono" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                      {product.stock} {unitDisplay(product.unit, product.stock)}
+                    </div>
+                  </Link>
+                  {farm
+                    ? <Link to={`/finca/${farm.slug}`} className="dest-link cajita-farm-link">{farm.name}</Link>
+                    : <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{product.farmSlug}</div>}
+                </div>
               );
             })}
           </div>
