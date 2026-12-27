@@ -29,6 +29,12 @@ export function recuperarHref(returnTo: string | null): string {
   return next ? `/recuperar?siguiente=${encodeURIComponent(next)}` : '/recuperar';
 }
 
+/** The reset email should land on the new-password page and keep the page the person came from. */
+export function nuevaContrasenaHref(returnTo: string | null): string {
+  const next = safeReturnTo(returnTo);
+  return next ? `/nueva-contrasena?siguiente=${encodeURIComponent(next)}` : '/nueva-contrasena';
+}
+
 /** Pages a buyer uses while reserving. Creating an account from here should stay on the consumer path. */
 export function isBuyerReturn(returnTo: string | null): boolean {
   if (!returnTo) return false;

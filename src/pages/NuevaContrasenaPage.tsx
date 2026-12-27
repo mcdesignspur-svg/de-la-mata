@@ -4,11 +4,18 @@ import { OnboardingShell } from './onboarding/OnboardingShell';
 import { authErrorMessage, neon } from '../lib/neon';
 import { PasswordField } from '../components/PasswordField';
 import { useProfile } from '../auth/ProfileContext';
+import { isBuyerReturn, loginHref, recuperarHref, safeReturnTo, withReturnTo } from '../lib/returnTo';
 
 export function NuevaContrasenaPage() {
   const { profile, userId, loading } = useProfile();
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
+  const next = safeReturnTo(params.get('siguiente'));
+  const entrarTo = loginHref(next ?? '');
+  const recuperarTo = recuperarHref(next);
+  const finishTo = isBuyerReturn(next)
+    ? withReturnTo('/onboarding/consumidor', next)
+    : withReturnTo('/onboarding', next);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -43,30 +50,30 @@ export function NuevaContrasenaPage() {
 
   if (!token && loading) {
     return (
-      <OnboardingShell eyebrow="Cuenta" title="Cargando tu cuenta…" exitTo="/entrar">
+      <OnboardingShell eyebrow="Cuenta" title="Cargando tu cuenta…" exitTo={entrarTo}>
         <p style={{ margin: 0, color: 'var(--muted)' }}>Un momento.</p>
       </OnboardingShell>
     );
   }
   if (!token && profile) return <Navigate to="/cuenta" replace />;
-  if (!token && userId) return <Navigate to="/onboarding" replace />;
+  if (!token && userId) return <Navigate to={finishTo} replace />;
 
   return (
     <OnboardingShell
       eyebrow="Cuenta"
       title="Crea una contraseña nueva"
       subtitle="Usa al menos 8 caracteres. Después puedes entrar con ella."
-      exitTo={profile ? '/cuenta' : '/entrar'}
+      exitTo={profile ? '/cuenta' : entrarTo}
     >
       {!token ? (
         <div className="card card-pad">
           <p style={{ margin: 0 }}>Este enlace no es válido o ya venció. Pide uno nuevo.</p>
-          <Link to="/recuperar" className="btn btn-primary" style={{ marginTop: 16 }}>Pedir otro enlace</Link>
+          <Link to={recuperarTo} className="btn btn-primary" style={{ marginTop: 16 }}>Pedir otro enlace</Link>
         </div>
       ) : saved ? (
         <div className="card card-pad">
           <p style={{ margin: 0 }}>La contraseña quedó cambiada. Ya puedes entrar.</p>
-          <Link to="/entrar" className="btn btn-primary" style={{ marginTop: 16 }}>Entrar</Link>
+          <Link to={entrarTo} className="btn btn-primary" style={{ marginTop: 16 }}>Entrar</Link>
         </div>
       ) : (
         <form onSubmit={event => void onSubmit(event)} className="onboarding-field-grid">
