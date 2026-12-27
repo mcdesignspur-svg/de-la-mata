@@ -13,6 +13,51 @@ import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, s
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 import { isValidPhone, PHONE_HINT } from '../lib/phone';
 
+const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type SavedOrder = {
+  id: string;
+  status: string;
+  tip: number;
+  pickupId: string;
+};
+
+type SavedItem = {
+  id: string;
+  name: string;
+  farmSlug: string;
+  qtyLabel: string;
+};
+
+function reservationCopy(status: string): { eyebrow: string; title: string; note: string } {
+  if (status === 'cancelado') {
+    return {
+      eyebrow: 'Reserva cancelada',
+      title: 'Esta reserva se canceló.',
+      note: 'El producto volvió a estar disponible. Puedes pedir otra vez desde el mercado.',
+    };
+  }
+  if (status === 'empacado') {
+    return {
+      eyebrow: 'Pedido empacado',
+      title: 'Tu pedido ya está empacado.',
+      note: 'Recógelo en el punto elegido. El cobro todavía no se hace en la app.',
+    };
+  }
+  if (status === 'recogido') {
+    return {
+      eyebrow: 'Pedido recogido',
+      title: 'Este pedido ya se recogió.',
+      note: 'Quedó en tu cuenta. El cobro todavía no se hace en la app.',
+    };
+  }
+  return {
+    eyebrow: 'Reserva guardada',
+    title: 'Tu pedido quedó reservado.',
+    note: 'El cobro todavía no se hace en la app. El estado queda en tu cuenta.',
+  };
+}
+
 export function CheckoutPage() {
   const { lines, setQty, remove, subtotal, clear } = useCart();
   const { getProductById, getFarmBySlug, pickupPoints, reload } = useCatalog();
@@ -21,9 +66,17 @@ export function CheckoutPage() {
   const requestedPickup = params.get('punto') ?? '';
   const requestedTip = Number(params.get('aporte') ?? '0');
   const tip = [0, 2, 5, 10].includes(requestedTip) ? requestedTip : 0;
+  const reservationRequested = params.has('reserva');
+  const requestedReservation = params.get('reserva') ?? '';
+  const reservationId = ORDER_ID.test(requestedReservation) ? requestedReservation : '';
   const [confirmedId, setConfirmedId] = useState<string | null>(null);
-  const [confirmedItems, setConfirmedItems] = useState<{ id: string; name: string; farmSlug: string; qtyLabel: string }[]>([]);
+  const [confirmedItems, setConfirmedItems] = useState<SavedItem[]>([]);
   const [confirmedTip, setConfirmedTip] = useState(0);
+  const [confirmedPickupId, setConfirmedPickupId] = useState('');
+  const [savedOrder, setSavedOrder] = useState<SavedOrder | null>(null);
+  const [savedItems, setSavedItems] = useState<SavedItem[]>([]);
+  const [savedLoading, setSavedLoading] = useState(false);
+  const [savedMissing, setSavedMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [phone, setPhone] = useState('');
@@ -61,14 +114,96 @@ export function CheckoutPage() {
 
   const total = subtotal + tip;
   const pickupPoint = pickupPoints.find(p => p.id === selectedPickup);
+  const reservationReturn = reservationId ? `/checkout?reserva=${reservationId}` : checkoutReturn;
+  const viewingReservation = Boolean(confirmedId) || reservationRequested;
+  const shownOrderId = confirmedId ?? savedOrder?.id ?? '';
+  const shownStatus = savedOrder?.status ?? (confirmedId ? 'reservado' : '');
+  const shownTip = savedOrder ? Number(savedOrder.tip) : confirmedTip;
+  const shownPickupId = savedOrder?.pickupId || confirmedPickupId || selectedPickup;
+  const shownPickup = pickupPoints.find(point => point.id === shownPickupId);
+  const shownItems = savedItems.length > 0 ? savedItems : confirmedItems;
+  const copy = reservationCopy(shownStatus);
 
   useEffect(() => {
-    if (confirmedId) window.scrollTo({ top: 0 });
-  }, [confirmedId]);
+    if (shownOrderId) window.scrollTo({ top: 0 });
+  }, [shownOrderId]);
 
   useEffect(() => {
-    if (!confirmedId && lineItems.length === 0) window.scrollTo({ top: 0 });
-  }, [confirmedId, lineItems.length]);
+    if (!viewingReservation && lineItems.length === 0) window.scrollTo({ top: 0 });
+  }, [viewingReservation, lineItems.length]);
+
+  useEffect(() => {
+    if (!reservationRequested) {
+      setSavedOrder(null);
+      setSavedItems([]);
+      setSavedMissing(false);
+      setSavedLoading(false);
+      return;
+    }
+    if (!reservationId) {
+      setSavedOrder(null);
+      setSavedItems([]);
+      setSavedMissing(true);
+      setSavedLoading(false);
+      return;
+    }
+    if (confirmedId === reservationId) {
+      setSavedLoading(false);
+      setSavedMissing(false);
+      return;
+    }
+    if (sessionLoading) {
+      setSavedLoading(true);
+      return;
+    }
+    if (!userId) {
+      setSavedLoading(false);
+      setSavedMissing(false);
+      setSavedOrder(null);
+      setSavedItems([]);
+      return;
+    }
+    let cancelled = false;
+    setSavedLoading(true);
+    setSavedMissing(false);
+    void (async () => {
+      const { data, error: orderError } = await neon
+        .from('orders')
+        .select('id, status, tip, pickup_id, buyer_user_id')
+        .eq('id', reservationId)
+        .maybeSingle();
+      if (cancelled) return;
+      const row = data as { id: string; status: string; tip: number; pickup_id: string; buyer_user_id: string } | null;
+      if (orderError || !row || row.buyer_user_id !== userId) {
+        setSavedOrder(null);
+        setSavedItems([]);
+        setSavedMissing(true);
+        setSavedLoading(false);
+        return;
+      }
+      const withFarm = await neon
+        .from('order_items')
+        .select('product_id, name, qty, farm_slug')
+        .eq('order_id', reservationId);
+      if (cancelled) return;
+      const itemRows = (withFarm.data ?? []) as { product_id: string; name: string; qty: number; farm_slug: string }[];
+      setSavedOrder({
+        id: row.id,
+        status: row.status,
+        tip: Number(row.tip),
+        pickupId: row.pickup_id,
+      });
+      setSavedItems(itemRows.map(item => ({
+        id: item.product_id,
+        name: item.name,
+        farmSlug: item.farm_slug,
+        qtyLabel: formatQty(Number(item.qty), getProductById(item.product_id)?.unit),
+      })));
+      setSavedMissing(false);
+      setSavedLoading(false);
+    })();
+    return () => { cancelled = true; };
+  }, [reservationRequested, reservationId, confirmedId, sessionLoading, userId, getProductById]);
 
   useEffect(() => {
     if (profile?.type === 'consumidor' && profile.phone.trim() && !isValidPhone(profile.phone)) {
@@ -117,6 +252,7 @@ export function CheckoutPage() {
       setError(rpcError.message.replace(/\s+\.$/, '.'));
       return;
     }
+    const orderId = typeof data === 'string' ? data : String(data);
     setConfirmedItems(lineItems.map(({ line, product }) => ({
       id: product.id,
       name: product.name,
@@ -124,30 +260,33 @@ export function CheckoutPage() {
       qtyLabel: formatQty(line.qty, product.unit),
     })));
     setConfirmedTip(tip);
-    setConfirmedId(typeof data === 'string' ? data : String(data));
+    setConfirmedPickupId(selectedPickup);
+    setConfirmedId(orderId);
+    setParams({ reserva: orderId }, { replace: true });
     clear();
     await reload();
   };
 
   return (
     <CatalogStatus eyebrow="Reservar">
-      {confirmedId ? (
+      {viewingReservation ? (
+        shownOrderId && (confirmedId || savedOrder) ? (
         <section className="container page-hero" style={{ maxWidth: 640 }}>
-          <div className="eyebrow" style={{ color: 'var(--cosecha-deep)' }}>Reserva guardada</div>
-          <h1>Tu pedido quedó reservado.</h1>
+          <div className="eyebrow" style={{ color: shownStatus === 'cancelado' ? 'var(--tierra)' : 'var(--cosecha-deep)' }}>{copy.eyebrow}</div>
+          <h1>{copy.title}</h1>
           <p className="lede">
-            Reserva {confirmedId.slice(0, 8)}. Recoges en{' '}
-            {pickupPoint
-              ? <Link to={`/mapa?punto=${pickupPoint.id}`} className="pickup-map-link">{pickupPoint.name}</Link>
+            Reserva {shownOrderId.slice(0, 8)}. Recoges en{' '}
+            {shownPickup
+              ? <Link to={`/mapa?punto=${shownPickup.id}`} className="pickup-map-link">{shownPickup.name}</Link>
               : 'el punto elegido'}
-            {pickupPoint ? ` · ${pickupPoint.street} · ${formatSchedule(pickupPoint.schedule)} · ${pickupTodayLabel(pickupPoint.schedule)}` : ''}.
-            {pickupPoint ? ` Próximo recogido: ${formatPickupWhen(pickupPoint.schedule)}. ` : ' '}
-            El cobro todavía no se hace en la app. El estado queda en tu cuenta.
+            {shownPickup ? ` · ${shownPickup.street} · ${formatSchedule(shownPickup.schedule)} · ${pickupTodayLabel(shownPickup.schedule)}` : ''}.
+            {shownPickup && shownStatus !== 'cancelado' && shownStatus !== 'recogido' ? ` Próximo recogido: ${formatPickupWhen(shownPickup.schedule)}. ` : ' '}
+            {copy.note}
           </p>
-          {pickupPoint && <PickupDirectionsLink point={pickupPoint} />}
-          {confirmedItems.length > 0 && (
+          {shownPickup && shownStatus !== 'cancelado' && <PickupDirectionsLink point={shownPickup} />}
+          {shownItems.length > 0 && (
             <div style={{ marginTop: 12, display: 'grid', gap: 2 }}>
-              {confirmedItems.map(item => (
+              {shownItems.map(item => (
                 <div key={item.id} style={{ color: 'var(--ink-soft)' }}>
                   <Link to={`/finca/${item.farmSlug}#producto-${item.id}`} className="dest-link">{item.name}</Link>
                   {' · '}
@@ -156,9 +295,9 @@ export function CheckoutPage() {
               ))}
             </div>
           )}
-          {confirmedTip > 0 && (
+          {shownTip > 0 && (
             <p style={{ marginTop: 8, color: 'var(--ink-soft)' }}>
-              Incluye ${confirmedTip.toFixed(2)} de aporte al agricultor.
+              Incluye ${shownTip.toFixed(2)} de aporte al agricultor.
             </p>
           )}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 24 }}>
@@ -166,6 +305,46 @@ export function CheckoutPage() {
             <Link to="/cuenta" className="btn btn-ghost">Ver mis reservas</Link>
           </div>
         </section>
+        ) : (
+          <section className="container page-hero" style={{ maxWidth: 640 }}>
+            {reservationRequested && !reservationId ? (
+              <>
+                <div className="eyebrow">Reservar</div>
+                <h1>No encontramos esa reserva.</h1>
+                <p className="lede">Puede que el enlace esté incompleto, o que la reserva sea de otra cuenta.</p>
+                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 24 }}>
+                  <Link to="/cuenta" className="btn btn-primary">Ver mis reservas</Link>
+                  <Link to="/mercado" className="btn btn-ghost">Ir al mercado</Link>
+                </div>
+              </>
+            ) : sessionLoading || savedLoading ? (
+              <>
+                <div className="eyebrow">Reservar</div>
+                <h1>Cargando tu reserva…</h1>
+                <p className="lede">Un momento.</p>
+              </>
+            ) : !userId ? (
+              <>
+                <div className="eyebrow">Reservar</div>
+                <h1>Entra para ver tu reserva.</h1>
+                <p className="lede">Esta confirmación queda en tu cuenta. Entra con el mismo correo y te la mostramos otra vez.</p>
+                <Link to={loginHref(reservationReturn)} className="btn btn-primary" style={{ marginTop: 24, minHeight: 44 }}>
+                  Entrar
+                </Link>
+              </>
+            ) : (
+              <>
+                <div className="eyebrow">Reservar</div>
+                <h1>No encontramos esa reserva.</h1>
+                <p className="lede">Puede que el enlace esté incompleto, o que la reserva sea de otra cuenta.</p>
+                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 24 }}>
+                  <Link to="/cuenta" className="btn btn-primary">Ver mis reservas</Link>
+                  <Link to="/mercado" className="btn btn-ghost">Ir al mercado</Link>
+                </div>
+              </>
+            )}
+          </section>
+        )
       ) : lineItems.length === 0 ? (
         <section className="container page-hero" style={{ maxWidth: 640 }}>
           <div className="eyebrow">Carrito vacío</div>
