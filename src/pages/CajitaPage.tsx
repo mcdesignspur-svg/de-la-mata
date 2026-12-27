@@ -4,7 +4,7 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
-import { loginHref } from '../lib/returnTo';
+import { loginHref, withReturnTo } from '../lib/returnTo';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
@@ -36,7 +36,7 @@ export function CajitaPage() {
     .filter(product => product.stock > 0)
     .sort((a, b) => a.name.localeCompare(b.name, 'es'))
     .slice(0, 6);
-  const { profile, userId, saveProfile } = useProfile();
+  const { profile, userId, loading: sessionLoading, saveProfile } = useProfile();
   const [params] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
   const [size, setSize] = useState<'pareja' | 'familia' | 'comunidad'>('familia');
@@ -534,10 +534,24 @@ export function CajitaPage() {
                 </div>
 
                 {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
-                {!userId ? (
-                  <Link to={loginHref(selectedPickup ? `/cajita?punto=${selectedPickup}` : '/cajita')} className="btn btn-primary" style={{ width: '100%' }}>Entra para reservar</Link>
-                ) : profile?.type !== 'consumidor' ? (
-                  <p style={{ margin: 0 }}>Solo una cuenta de consumidor puede reservar la cajita.</p>
+                {sessionLoading ? (
+                  <p style={{ margin: 0, color: 'var(--muted)' }}>Cargando tu cuenta…</p>
+                ) : !userId ? (
+                  <>
+                    <Link to={loginHref(selectedPickup ? `/cajita?punto=${selectedPickup}` : '/cajita')} className="btn btn-primary" style={{ width: '100%' }}>Entra para reservar</Link>
+                    <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
+                      ¿No tienes cuenta? <Link to={withReturnTo('/onboarding/consumidor', selectedPickup ? `/cajita?punto=${selectedPickup}` : '/cajita')} className="text-link">Crear una</Link>
+                    </p>
+                  </>
+                ) : !profile ? (
+                  <Link to={withReturnTo('/onboarding/consumidor', selectedPickup ? `/cajita?punto=${selectedPickup}` : '/cajita')} className="btn btn-primary" style={{ width: '100%' }}>
+                    Completa tu cuenta para reservar
+                  </Link>
+                ) : profile.type !== 'consumidor' ? (
+                  <>
+                    <p style={{ margin: 0 }}>Para reservar la cajita hace falta una cuenta de consumidor.</p>
+                    <Link to="/cuenta" className="btn btn-ghost" style={{ width: '100%' }}>Ir a tu panel</Link>
+                  </>
                 ) : (
                   <>
                     <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
