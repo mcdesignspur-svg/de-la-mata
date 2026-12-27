@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
 import { useCart } from '../cart/CartContext';
 import { cartCountLabel, effectivePrice, formatQty, isDiscounted, priceUnitLabel, stepUnitPhrase, visibleFreshnessNote } from '../data/products';
@@ -29,6 +29,7 @@ type SavedItem = {
   id: string;
   name: string;
   farmSlug: string;
+  qty: number;
   qtyLabel: string;
 };
 
@@ -37,7 +38,7 @@ function reservationCopy(status: string): { eyebrow: string; title: string; note
     return {
       eyebrow: 'Reserva cancelada',
       title: 'Esta reserva se canceló.',
-      note: 'El producto volvió a estar disponible. Puedes pedir otra vez desde el mercado.',
+      note: 'El producto volvió a estar disponible. Puedes pedir otra vez desde aquí.',
     };
   }
   if (status === 'empacado') {
@@ -62,9 +63,10 @@ function reservationCopy(status: string): { eyebrow: string; title: string; note
 }
 
 export function CheckoutPage() {
-  const { lines, setQty, remove, subtotal, clear } = useCart();
+  const { lines, add, setQty, remove, subtotal, clear, announce } = useCart();
   const { getProductById, getFarmBySlug, pickupPoints, reload } = useCatalog();
   const { profile, userId, loading: sessionLoading, saveProfile } = useProfile();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
   const requestedTip = Number(params.get('aporte') ?? '0');
@@ -80,6 +82,7 @@ export function CheckoutPage() {
   const [confirmedPickupId, setConfirmedPickupId] = useState('');
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [reorderNote, setReorderNote] = useState<string | null>(null);
   const [savedOrder, setSavedOrder] = useState<SavedOrder | null>(null);
   const [savedItems, setSavedItems] = useState<SavedItem[]>([]);
   const [savedLoading, setSavedLoading] = useState(false);
@@ -240,6 +243,7 @@ export function CheckoutPage() {
         id: item.product_id,
         name: item.name,
         farmSlug: item.farm_slug,
+        qty: Number(item.qty),
         qtyLabel: formatQty(Number(item.qty), getProductById(item.product_id)?.unit),
       })));
       setSavedMissing(false);
@@ -300,6 +304,7 @@ export function CheckoutPage() {
       id: product.id,
       name: product.name,
       farmSlug: product.farmSlug,
+      qty: line.qty,
       qtyLabel: formatQty(line.qty, product.unit),
     })));
     setConfirmedTip(tip);
@@ -334,6 +339,40 @@ export function CheckoutPage() {
     });
     if (savedItems.length === 0 && confirmedItems.length > 0) setSavedItems(confirmedItems);
     await reload();
+  };
+
+  const reorderReservation = () => {
+    setReorderNote(null);
+    let added = 0;
+    let skipped = 0;
+    let reduced = 0;
+    for (const item of shownItems) {
+      const product = getProductById(item.id);
+      if (!product || product.stock <= 0) {
+        skipped += 1;
+        continue;
+      }
+      const wanted = Number(item.qty);
+      const qty = Math.min(wanted, product.stock);
+      if (qty < wanted) reduced += 1;
+      if (lines.some(line => line.productId === item.id)) setQty(item.id, qty);
+      else add(item.id, qty);
+      added += 1;
+    }
+    if (added === 0) {
+      setReorderNote('Nada de esa reserva está disponible ahora.');
+      return;
+    }
+    if (skipped > 0 || reduced > 0) {
+      announce('Pusimos en el carrito lo que sigue disponible. Revisa las cantidades antes de reservar.');
+    }
+    setConfirmedId(null);
+    setConfirmedItems([]);
+    setSavedOrder(null);
+    setSavedItems([]);
+    setSavedMissing(false);
+    navigate('/checkout');
+    window.scrollTo({ top: 0 });
   };
 
   return (
@@ -379,8 +418,14 @@ export function CheckoutPage() {
             <p style={{ marginTop: 8, color: 'var(--ink-soft)' }}>{orderChargeNote(shownStatus)}</p>
           )}
           {cancelError && <p style={{ color: 'var(--tierra)' }}>{cancelError}</p>}
+          {reorderNote && <p style={{ color: 'var(--savia)' }}>{reorderNote}</p>}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 24 }}>
             <Link to="/mercado" className="btn btn-primary">Volver al mercado</Link>
+            {shownItems.length > 0 && (
+              <button type="button" className="btn btn-ghost" onClick={reorderReservation}>
+                Pedir otra vez
+              </button>
+            )}
             <Link to="/cuenta" className="btn btn-ghost">Ver mis reservas</Link>
             {shownStatus === 'reservado' && (
               <button type="button" className="btn btn-ghost" disabled={cancelling} onClick={() => void cancelReservation()}>
