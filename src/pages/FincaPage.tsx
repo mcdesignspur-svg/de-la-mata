@@ -168,7 +168,12 @@ export function FincaPage() {
         ) : (
           <div className="noscroll" style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4 }}>
             {products.map(product => (
-              <div key={product.id} className="card" style={{ flexShrink: 0, width: 120, padding: 12 }}>
+              <a
+                key={product.id}
+                href={`#producto-${product.id}`}
+                className="card"
+                style={{ flexShrink: 0, width: 120, padding: 12, color: 'inherit', textDecoration: 'none' }}
+              >
                 <ProduceGlyph kind={product.kind} size={64}/>
                 <div style={{ fontSize: 13, fontWeight: 600, marginTop: 8 }}>{product.name}</div>
                 <div style={{
@@ -179,7 +184,7 @@ export function FincaPage() {
                 }}>
                   {product.stock > 0 ? `${product.stock} ${unitDisplay(product.unit, product.stock)}` : 'Agotado'}
                 </div>
-              </div>
+              </a>
             ))}
           </div>
         )}
