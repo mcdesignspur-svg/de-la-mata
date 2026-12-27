@@ -12,6 +12,7 @@ import { loginHref, withReturnTo } from '../lib/returnTo';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 import { isValidPhone, PHONE_HINT } from '../lib/phone';
+import { formatOrderDate, labelOrderStatus, orderChargeNote } from '../lib/orderStatus';
 
 const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -19,6 +20,8 @@ type SavedOrder = {
   id: string;
   status: string;
   tip: number;
+  total: number;
+  createdAt: string;
   pickupId: string;
 };
 
@@ -72,7 +75,11 @@ export function CheckoutPage() {
   const [confirmedId, setConfirmedId] = useState<string | null>(null);
   const [confirmedItems, setConfirmedItems] = useState<SavedItem[]>([]);
   const [confirmedTip, setConfirmedTip] = useState(0);
+  const [confirmedTotal, setConfirmedTotal] = useState(0);
+  const [confirmedAt, setConfirmedAt] = useState('');
   const [confirmedPickupId, setConfirmedPickupId] = useState('');
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const [savedOrder, setSavedOrder] = useState<SavedOrder | null>(null);
   const [savedItems, setSavedItems] = useState<SavedItem[]>([]);
   const [savedLoading, setSavedLoading] = useState(false);
@@ -121,6 +128,8 @@ export function CheckoutPage() {
   const shownOrderId = confirmedId ?? savedOrder?.id ?? '';
   const shownStatus = savedOrder?.status ?? (confirmedId ? 'reservado' : '');
   const shownTip = savedOrder ? Number(savedOrder.tip) : confirmedTip;
+  const shownTotal = savedOrder ? Number(savedOrder.total) : confirmedTotal;
+  const shownCreatedAt = savedOrder?.createdAt || confirmedAt;
   const shownPickupId = savedOrder?.pickupId || confirmedPickupId || selectedPickup;
   const shownPickup = pickupPoints.find(point => point.id === shownPickupId);
   const shownItems = savedItems.length > 0 ? savedItems : confirmedItems;
@@ -201,11 +210,11 @@ export function CheckoutPage() {
     void (async () => {
       const { data, error: orderError } = await neon
         .from('orders')
-        .select('id, status, tip, pickup_id, buyer_user_id')
+        .select('id, status, tip, total, created_at, pickup_id, buyer_user_id')
         .eq('id', reservationId)
         .maybeSingle();
       if (cancelled) return;
-      const row = data as { id: string; status: string; tip: number; pickup_id: string; buyer_user_id: string } | null;
+      const row = data as { id: string; status: string; tip: number; total: number; created_at: string; pickup_id: string; buyer_user_id: string } | null;
       if (orderError || !row || row.buyer_user_id !== userId) {
         setSavedOrder(null);
         setSavedItems([]);
@@ -223,6 +232,8 @@ export function CheckoutPage() {
         id: row.id,
         status: row.status,
         tip: Number(row.tip),
+        total: Number(row.total),
+        createdAt: row.created_at,
         pickupId: row.pickup_id,
       });
       setSavedItems(itemRows.map(item => ({
@@ -292,10 +303,36 @@ export function CheckoutPage() {
       qtyLabel: formatQty(line.qty, product.unit),
     })));
     setConfirmedTip(tip);
+    setConfirmedTotal(total);
+    setConfirmedAt(new Date().toISOString());
     setConfirmedPickupId(selectedPickup);
+    setCancelError(null);
     setConfirmedId(orderId);
     setParams({ reserva: orderId }, { replace: true });
     clear();
+    await reload();
+  };
+
+  const cancelReservation = async () => {
+    if (!shownOrderId || shownStatus !== 'reservado') return;
+    if (!window.confirm('¿Cancelar esta reserva? El producto vuelve a estar disponible.')) return;
+    setCancelError(null);
+    setCancelling(true);
+    const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: shownOrderId, p_status: 'cancelado' });
+    setCancelling(false);
+    if (rpcError) {
+      setCancelError('No se pudo cancelar la reserva.');
+      return;
+    }
+    setSavedOrder({
+      id: shownOrderId,
+      status: 'cancelado',
+      tip: shownTip,
+      total: shownTotal,
+      createdAt: shownCreatedAt || new Date().toISOString(),
+      pickupId: shownPickupId,
+    });
+    if (savedItems.length === 0 && confirmedItems.length > 0) setSavedItems(confirmedItems);
     await reload();
   };
 
@@ -306,8 +343,14 @@ export function CheckoutPage() {
         <section className="container page-hero" style={{ maxWidth: 640 }}>
           <div className="eyebrow" style={{ color: shownStatus === 'cancelado' ? 'var(--tierra)' : 'var(--cosecha-deep)' }}>{copy.eyebrow}</div>
           <h1>{copy.title}</h1>
+          <p style={{ margin: '0 0 8px', color: 'var(--ink-soft)' }}>
+            Reserva {shownOrderId.slice(0, 8)}
+            {shownCreatedAt ? ` · ${formatOrderDate(shownCreatedAt, true)}` : ''}
+            {shownTotal > 0 ? ` · $${shownTotal.toFixed(2)}` : ''}
+            {shownStatus ? ` · ${labelOrderStatus(shownStatus)}` : ''}
+          </p>
           <p className="lede">
-            Reserva {shownOrderId.slice(0, 8)}. Recoges en{' '}
+            Recoges en{' '}
             {shownPickup
               ? <Link to={`/mapa?punto=${shownPickup.id}`} className="pickup-map-link">{shownPickup.name}</Link>
               : 'el punto elegido'}
@@ -332,9 +375,18 @@ export function CheckoutPage() {
               Incluye ${shownTip.toFixed(2)} de aporte al agricultor.
             </p>
           )}
+          {orderChargeNote(shownStatus) && (
+            <p style={{ marginTop: 8, color: 'var(--ink-soft)' }}>{orderChargeNote(shownStatus)}</p>
+          )}
+          {cancelError && <p style={{ color: 'var(--tierra)' }}>{cancelError}</p>}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 24 }}>
             <Link to="/mercado" className="btn btn-primary">Volver al mercado</Link>
             <Link to="/cuenta" className="btn btn-ghost">Ver mis reservas</Link>
+            {shownStatus === 'reservado' && (
+              <button type="button" className="btn btn-ghost" disabled={cancelling} onClick={() => void cancelReservation()}>
+                {cancelling ? 'Cancelando…' : 'Cancelar reserva'}
+              </button>
+            )}
           </div>
         </section>
         ) : (
