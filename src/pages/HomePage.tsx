@@ -42,6 +42,7 @@ export function HomePage() {
   const hello = greetingForNow();
   const greeting = firstName ? `${hello}, ${firstName}.` : `${hello}.`;
   const searchLabel = query.trim();
+  const browsing = Boolean(searchLabel) || filter !== 'all' || organicOnly;
 
   useEffect(() => {
     const next = new URLSearchParams();
@@ -93,7 +94,7 @@ export function HomePage() {
   return (
     <CatalogStatus>
     <>
-      <section className="container page-hero">
+      <section className={`container page-hero${browsing ? ' is-browsing' : ''}`}>
         <div className="eyebrow">Cosecha · {formatTodayPR()}</div>
         <h1>
           {greeting}<br/>
@@ -103,27 +104,31 @@ export function HomePage() {
               : `${visibleFarms.length} finca${visibleFarms.length === 1 ? '' : 's'} para “${searchLabel}”.`)
             : `Hoy hay ${farms.length} finca${farms.length === 1 ? '' : 's'} en el mercado.`}
         </h1>
-        <p className="lede">
-          Producto publicado por las fincas, directo del agricultor.
-          Sin cadenas de supermercado, sin viajes de 4,000 millas, sin intermediarios.
-        </p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 24 }}>
-          {!profile && (
-            <Link to="/onboarding" className="btn btn-primary">
-              Crear cuenta {Icons.arrow(16, '#F7F1E3')}
-            </Link>
-          )}
-          <Link to="/cajita" className={profile ? 'btn btn-primary' : 'btn btn-ghost'}>
-            Explorar Cajita Local
-            {profile && Icons.arrow(16, '#F7F1E3')}
-          </Link>
-          <Link to="/mapa" className="btn btn-ghost">
-            Ver puntos de recogido
-          </Link>
-        </div>
+        {!browsing && (
+          <>
+            <p className="lede">
+              Producto publicado por las fincas, directo del agricultor.
+              Sin cadenas de supermercado, sin viajes de 4,000 millas, sin intermediarios.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 24 }}>
+              {!profile && (
+                <Link to="/onboarding" className="btn btn-primary">
+                  Crear cuenta {Icons.arrow(16, '#F7F1E3')}
+                </Link>
+              )}
+              <Link to="/cajita" className={profile ? 'btn btn-primary' : 'btn btn-ghost'}>
+                Explorar Cajita Local
+                {profile && Icons.arrow(16, '#F7F1E3')}
+              </Link>
+              <Link to="/mapa" className="btn btn-ghost">
+                Ver puntos de recogido
+              </Link>
+            </div>
+          </>
+        )}
       </section>
 
-      <section className="container" style={{ marginBottom: 32 }}>
+      <section className="container" style={{ marginBottom: browsing ? 16 : 32 }}>
         <label className="market-search-box">
           {Icons.search(20, '#6b7a6b')}
           <input
@@ -184,27 +189,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="container" style={{ marginBottom: 56 }}>
-        <div className="hero-cajita">
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            <div className="eyebrow" style={{ color: 'var(--maduro)' }}>Cajita Local · CSA</div>
-            <h2>Comparte la cosecha</h2>
-            <p>
-              Reserva una cajita semanal y recógela en el punto que escojas.
-              Todavía no se cobra.
-            </p>
-            <Link to="/cajita" className="btn btn-accent" style={{ marginTop: 20 }}>
-              Reservar cajita
-              {Icons.arrow(16, '#225A40')}
-            </Link>
-          </div>
-          <div className="deco">
-            <LeafMark size={280} color="#F7F1E3"/>
-          </div>
-        </div>
-      </section>
-
-      <section className="container" style={{ marginBottom: 56 }}>
+      <section id="productos" className="container" style={{ marginBottom: 56 }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
           <div>
             <div className="eyebrow">En el mercado</div>
@@ -286,6 +271,26 @@ export function HomePage() {
         </div>
       </section>
       )}
+
+      <section className="container" style={{ marginBottom: 56 }}>
+        <div className="hero-cajita">
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <div className="eyebrow" style={{ color: 'var(--maduro)' }}>Cajita Local · CSA</div>
+            <h2>Comparte la cosecha</h2>
+            <p>
+              Reserva una cajita semanal y recógela en el punto que escojas.
+              Todavía no se cobra.
+            </p>
+            <Link to="/cajita" className="btn btn-accent" style={{ marginTop: 20 }}>
+              Reservar cajita
+              {Icons.arrow(16, '#225A40')}
+            </Link>
+          </div>
+          <div className="deco">
+            <LeafMark size={280} color="#F7F1E3"/>
+          </div>
+        </div>
+      </section>
 
       <TriajeExplainer/>
 
