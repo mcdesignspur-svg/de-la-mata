@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useProfile, type BonafideProfile, type PatioProfile } from '../../auth/ProfileContext';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
+import { authErrorMessage } from '../../lib/neon';
 
 type FarmerProfile = BonafideProfile | PatioProfile;
 
@@ -94,7 +95,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
       setEditing(false);
       setSaved(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudieron guardar los cambios.');
+      setError(authErrorMessage(err) || 'No se pudieron guardar los cambios.');
     } finally {
       setSaving(false);
     }

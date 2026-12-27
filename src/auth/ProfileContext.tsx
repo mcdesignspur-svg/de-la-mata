@@ -246,7 +246,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       return null;
     }
     const { data, error } = await neon.from('profiles').select('*').eq('user_id', id).maybeSingle();
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(authErrorMessage(error));
     const next = data ? mapProfile(data as ProfileRow) : null;
     setProfile(next);
     return next;
@@ -372,7 +372,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     if (!isValidPhone(draft.phone)) throw new Error(PHONE_HINT);
     const row = draftToRow({ ...draft, phone: formatPhone(draft.phone) }, id, sessionEmail);
     const { data: saved, error } = await neon.from('profiles').upsert(row).select('*').single();
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(authErrorMessage(error));
     const mapped = mapProfile(saved as ProfileRow);
     if ((mapped.type === 'bonafide' || mapped.type === 'patio') && mapped.farmSlug && mapped.status === 'active') {
       const farmPatch = mapped.type === 'bonafide'
@@ -385,7 +385,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
             story: mapped.produces,
           };
       const { error: farmError } = await neon.from('farms').update(farmPatch).eq('slug', mapped.farmSlug);
-      if (farmError) throw new Error(farmError.message);
+      if (farmError) throw new Error(authErrorMessage(farmError));
     }
     setProfile(mapped);
     setUserId(id);
