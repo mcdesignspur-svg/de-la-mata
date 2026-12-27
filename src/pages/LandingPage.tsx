@@ -104,13 +104,44 @@ const roles = [
 ];
 
 const SPLASH_MS = 2200;
+const SPLASH_KEY = 'dlm:splash:v1';
+
+function splashSeen(): boolean {
+  try {
+    return window.sessionStorage.getItem(SPLASH_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberSplash() {
+  try {
+    window.sessionStorage.setItem(SPLASH_KEY, '1');
+  } catch {
+    // private mode
+  }
+}
+
+function skipSplash(): boolean {
+  return splashSeen() || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 export function LandingPage() {
-  const [splash, setSplash] = useState(true);
+  const [splash, setSplash] = useState(() => !skipSplash());
   const [splashExiting, setSplashExiting] = useState(false);
-  const [contentReady, setContentReady] = useState(false);
+  const [contentReady, setContentReady] = useState(() => skipSplash());
+  const [instant, setInstant] = useState(() => skipSplash());
+
+  const finishSplash = () => {
+    rememberSplash();
+    setSplash(false);
+    setContentReady(true);
+    setInstant(true);
+  };
 
   useEffect(() => {
+    rememberSplash();
+    if (!splash) return;
     const exitTimer = window.setTimeout(() => setSplashExiting(true), SPLASH_MS - 500);
     const doneTimer = window.setTimeout(() => {
       setSplash(false);
@@ -121,23 +152,25 @@ export function LandingPage() {
       window.clearTimeout(exitTimer);
       window.clearTimeout(doneTimer);
     };
-  }, []);
+  }, [splash]);
 
   return (
     <div className="landing-page">
       {splash && (
-        <div
+        <button
+          type="button"
           className={`landing-splash${splashExiting ? ' is-exiting' : ''}`}
-          aria-hidden={splashExiting}
+          aria-label="Saltar presentación"
+          onClick={finishSplash}
         >
           <div className="landing-splash-leaf">
             <LeafMark size={88} color="#F7F1E3" />
           </div>
           <div className="landing-splash-brand serif">De La Mata</div>
-        </div>
+        </button>
       )}
 
-      <div className={`landing-body${contentReady ? ' is-visible' : ''}`}>
+      <div className={`landing-body${contentReady ? ' is-visible' : ''}${instant ? ' is-instant' : ''}`}>
         <section className="landing-hero">
           <header className="landing-header">
             <Link to="/" className="brand" aria-label="Inicio">
