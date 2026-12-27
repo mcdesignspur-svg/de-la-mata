@@ -31,6 +31,26 @@ type CajitaReservation = {
   status: 'reservada' | 'pausada' | 'cancelada';
 };
 
+async function keepOneActiveCajita(userId: string): Promise<{ row: CajitaReservation | null; error: string | null }> {
+  const { data, error } = await neon
+    .from('cajita_reservations')
+    .select('id, size, pickup_id, status')
+    .eq('user_id', userId)
+    .neq('status', 'cancelada')
+    .order('created_at', { ascending: true });
+  if (error) return { row: null, error: 'No se pudo cargar tu cajita.' };
+  const rows = (data ?? []) as CajitaReservation[];
+  const [keep, ...extras] = rows;
+  for (const extra of extras) {
+    await neon
+      .from('cajita_reservations')
+      .update({ status: 'cancelada' })
+      .eq('id', extra.id)
+      .neq('status', 'cancelada');
+  }
+  return { row: keep ?? null, error: null };
+}
+
 export function CajitaPage() {
   const { pickupPoints, products, getFarmBySlug } = useCatalog();
   const published = [...products]
@@ -50,6 +70,8 @@ export function CajitaPage() {
   const [error, setError] = useState<string | null>(null);
   const [loadingReservation, setLoadingReservation] = useState(Boolean(userId));
   const [savingPhone, setSavingPhone] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const sizeChosen = useRef(false);
   const editingRef = useRef(false);
   editingRef.current = editing;
@@ -81,29 +103,21 @@ export function CajitaPage() {
     }
     const id = ++reservationLoad.current;
     if (!quiet) setLoadingReservation(true);
-    void neon
-      .from('cajita_reservations')
-      .select('id, size, pickup_id, status')
-      .eq('user_id', userId)
-      .neq('status', 'cancelada')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .then(({ data, error: loadError }) => {
-        if (id !== reservationLoad.current) return;
-        if (loadError) {
-          if (!quiet) setError('No se pudo cargar tu cajita.');
-          setLoadingReservation(false);
-          return;
-        }
-        const row = ((data ?? []) as CajitaReservation[])[0] ?? null;
-        setReservation(row);
-        if (row && !editingRef.current) {
-          setSize(row.size);
-          setPickup(row.pickup_id);
-        }
-        if (!row && quiet) setEditing(false);
+    void keepOneActiveCajita(userId).then(({ row, error: loadError }) => {
+      if (id !== reservationLoad.current) return;
+      if (loadError) {
+        if (!quiet) setError(loadError);
         setLoadingReservation(false);
-      });
+        return;
+      }
+      setReservation(row);
+      if (row && !editingRef.current) {
+        setSize(row.size);
+        setPickup(row.pickup_id);
+      }
+      if (!row && quiet) setEditing(false);
+      setLoadingReservation(false);
+    });
   };
 
   useEffect(() => {
@@ -114,7 +128,19 @@ export function CajitaPage() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
     setError(null);
+    try {
+      await saveCajita();
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
+  const saveCajita = async () => {
     if (!userId) {
       setError('Entra a tu cuenta para reservar la cajita.');
       return;
@@ -156,50 +182,51 @@ export function CajitaPage() {
       email: (profile?.email || email).trim(),
     };
     const updating = Boolean(reservation && reservation.id !== 'nueva');
-    if (!updating) {
-      const { data: existingRows, error: existingError } = await neon
-        .from('cajita_reservations')
-        .select('id, size, pickup_id, status')
-        .eq('user_id', userId)
-        .neq('status', 'cancelada')
-        .order('created_at', { ascending: false })
-        .limit(1);
-      if (existingError) {
-        setError('No se pudo guardar la cajita.');
+    const save = async () => {
+      if (!updating) {
+        const existingResult = await keepOneActiveCajita(userId);
+        if (existingResult.error) {
+          setError('No se pudo guardar la cajita.');
+          return;
+        }
+        const existing = existingResult.row;
+        if (existing) {
+          setReservation(existing);
+          setSize(existing.size);
+          setPickup(existing.pickup_id);
+          setEditing(false);
+          setError(existing.status === 'pausada'
+            ? 'Ya tienes una cajita. Está pausada.'
+            : 'Ya tienes una cajita reservada.');
+          requestAnimationFrame(() => {
+            document.getElementById('cajita-reserva')?.scrollIntoView({ block: 'start' });
+          });
+          return;
+        }
+      }
+      const query = updating && reservation
+        ? neon.from('cajita_reservations').update(details).eq('id', reservation.id).neq('status', 'cancelada').select('id, size, pickup_id, status').maybeSingle()
+        : neon.from('cajita_reservations').insert({ ...details, status: 'reservada' as const }).select('id, size, pickup_id, status').single();
+      const { data, error: saveError } = await query;
+      if (saveError || !data) {
+        if (reservation && reservation.id !== 'nueva' && !saveError) {
+          loadReservation(true);
+          setEditing(false);
+          setError('Tu cajita ya no está reservada. Puedes reservarla otra vez.');
+          return;
+        }
+        setError(saveError?.message ?? 'No se pudo guardar la cajita.');
         return;
       }
-      const existing = ((existingRows ?? []) as CajitaReservation[])[0];
-      if (existing) {
-        setReservation(existing);
-        setSize(existing.size);
-        setPickup(existing.pickup_id);
-        setEditing(false);
-        setError(existing.status === 'pausada'
-          ? 'Ya tienes una cajita. Está pausada.'
-          : 'Ya tienes una cajita reservada.');
-        requestAnimationFrame(() => {
-          document.getElementById('cajita-reserva')?.scrollIntoView({ block: 'start' });
-        });
-        return;
-      }
-    }
-    const query = updating && reservation
-      ? neon.from('cajita_reservations').update(details).eq('id', reservation.id).neq('status', 'cancelada').select('id, size, pickup_id, status').maybeSingle()
-      : neon.from('cajita_reservations').insert({ ...details, status: 'reservada' as const }).select('id, size, pickup_id, status').single();
-    const { data, error: saveError } = await query;
-    if (saveError || !data) {
-      if (reservation && reservation.id !== 'nueva' && !saveError) {
-        loadReservation(true);
-        setEditing(false);
-        setError('Tu cajita ya no está reservada. Puedes reservarla otra vez.');
-        return;
-      }
-      setError(saveError?.message ?? 'No se pudo guardar la cajita.');
-      return;
-    }
-    setReservation(data as CajitaReservation);
-    setEditing(false);
-    window.scrollTo({ top: 0 });
+      const kept = updating ? data as CajitaReservation : (await keepOneActiveCajita(userId)).row ?? data as CajitaReservation;
+      setReservation(kept);
+      setSize(kept.size);
+      setPickup(kept.pickup_id);
+      setEditing(false);
+      window.scrollTo({ top: 0 });
+    };
+    if (navigator.locks?.request) await navigator.locks.request('dlm-cajita', save);
+    else await save();
   };
 
   const saveMissingPhone = async () => {
@@ -606,8 +633,8 @@ export function CajitaPage() {
                   </>
                 ) : (
                   <>
-                    <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-                      {reservation ? 'Guardar cambios' : 'Reservar mi cajita'} {Icons.arrow(16, '#F7F1E3')}
+                    <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={saving}>
+                      {saving ? (reservation ? 'Guardando…' : 'Reservando…') : reservation ? 'Guardar cambios' : 'Reservar mi cajita'} {!saving && Icons.arrow(16, '#F7F1E3')}
                     </button>
                     {reservation && (
                       <button
