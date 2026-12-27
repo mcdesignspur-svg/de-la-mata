@@ -91,6 +91,8 @@ export function CheckoutPage() {
   const [savedItems, setSavedItems] = useState<SavedItem[]>([]);
   const [savedLoading, setSavedLoading] = useState(false);
   const [savedMissing, setSavedMissing] = useState(false);
+  const [savedError, setSavedError] = useState<string | null>(null);
+  const [savedRetry, setSavedRetry] = useState(0);
   const [openReservationLoading, setOpenReservationLoading] = useState(false);
   const [openReservationId, setOpenReservationId] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -188,6 +190,7 @@ export function CheckoutPage() {
   }, [viewingReservation, lineItems.length, sessionLoading, userId, profile?.type, pickupFromQuery, setParams]);
 
   useEffect(() => {
+    setSavedError(null);
     if (!reservationRequested) {
       setSavedOrder(null);
       setSavedItems([]);
@@ -228,8 +231,19 @@ export function CheckoutPage() {
         .eq('id', reservationId)
         .maybeSingle();
       if (cancelled) return;
+      const fail = (loadError: { message: string }) => {
+        const message = authErrorMessage(loadError);
+        setSavedOrder(null);
+        setSavedItems([]);
+        setSavedError(message !== loadError.message ? message : 'Inténtalo de nuevo en un momento.');
+        setSavedLoading(false);
+      };
+      if (orderError) {
+        fail(orderError);
+        return;
+      }
       const row = data as { id: string; status: string; tip: number; total: number; created_at: string; pickup_id: string; buyer_user_id: string } | null;
-      if (orderError || !row || row.buyer_user_id !== userId) {
+      if (!row || row.buyer_user_id !== userId) {
         setSavedOrder(null);
         setSavedItems([]);
         setSavedMissing(true);
@@ -247,6 +261,10 @@ export function CheckoutPage() {
           .eq('order_id', reservationId)
         : withStatus;
       if (cancelled) return;
+      if (itemResult.error) {
+        fail(itemResult.error);
+        return;
+      }
       const itemRows = (itemResult.data ?? []) as Array<{
         product_id: string;
         name: string;
@@ -274,7 +292,7 @@ export function CheckoutPage() {
       setSavedLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [reservationRequested, reservationId, confirmedId, sessionLoading, userId, getProductById]);
+  }, [reservationRequested, reservationId, confirmedId, sessionLoading, userId, getProductById, savedRetry]);
 
   const refreshReservation = async () => {
     const id = confirmedId ?? reservationId;
@@ -321,6 +339,7 @@ export function CheckoutPage() {
       pickupId: row.pickup_id,
     });
     setSavedItems(nextItems);
+    setSavedError(null);
     return { status: row.status, items: nextItems.map(item => item.fulfillmentStatus) };
   };
 
@@ -637,6 +656,20 @@ export function CheckoutPage() {
                 <Link to={loginHref(reservationReturn)} className="btn btn-primary" style={{ marginTop: 24, minHeight: 44 }}>
                   Entrar
                 </Link>
+              </>
+            ) : savedError ? (
+              <>
+                <div className="eyebrow">Reservar</div>
+                <h1>No pudimos cargar tu reserva.</h1>
+                <p className="lede">{savedError}</p>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ marginTop: 24, minHeight: 44 }}
+                  onClick={() => setSavedRetry(count => count + 1)}
+                >
+                  Intentar de nuevo
+                </button>
               </>
             ) : (
               <>
