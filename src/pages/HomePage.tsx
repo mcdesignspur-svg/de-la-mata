@@ -14,6 +14,7 @@ import { labelOrderStatus } from '../lib/orderStatus';
 import { labelCajitaSize } from '../lib/cajita';
 import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
 import { subscribeCajitaChanged } from '../lib/cajitaSync';
+import { subscribeOrderChanged } from '../lib/orderSync';
 
 type OpenOrder = {
   id: string;
@@ -126,6 +127,7 @@ export function HomePage() {
   const loadPickupNoticesRef = useRef(loadPickupNotices);
   loadPickupNoticesRef.current = loadPickupNotices;
   useEffect(() => subscribeCajitaChanged(() => { loadPickupNoticesRef.current(); }), []);
+  useEffect(() => subscribeOrderChanged(() => { loadPickupNoticesRef.current(); }), []);
 
   useEffect(() => {
     const next = new URLSearchParams();

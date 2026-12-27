@@ -14,6 +14,7 @@ import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 import { isValidPhone, PHONE_HINT } from '../lib/phone';
 import { canCancelReservation, formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../lib/orderStatus';
 import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
+import { announceOrderChanged, subscribeOrderChanged } from '../lib/orderSync';
 
 const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -323,6 +324,9 @@ export function CheckoutPage() {
   };
 
   useRefreshOnVisible(() => { void refreshReservation(); }, Boolean(userId && (confirmedId || reservationId)));
+  const refreshReservationRef = useRef(refreshReservation);
+  refreshReservationRef.current = refreshReservation;
+  useEffect(() => subscribeOrderChanged(() => { void refreshReservationRef.current(); }), []);
 
   useEffect(() => {
     if (profile?.type === 'consumidor' && profile.phone.trim() && !isValidPhone(profile.phone)) {
@@ -422,6 +426,7 @@ export function CheckoutPage() {
       setConfirmedId(orderId);
       setParams({ reserva: orderId }, { replace: true });
       clear();
+      announceOrderChanged();
       await reload();
     };
     try {
@@ -455,6 +460,7 @@ export function CheckoutPage() {
       pickupId: shownPickupId,
     });
     if (savedItems.length === 0 && confirmedItems.length > 0) setSavedItems(confirmedItems);
+    announceOrderChanged();
     await reload();
   };
 

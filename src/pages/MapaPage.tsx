@@ -11,6 +11,7 @@ import { labelOrderStatus } from '../lib/orderStatus';
 import { labelCajitaSize } from '../lib/cajita';
 import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
 import { subscribeCajitaChanged } from '../lib/cajitaSync';
+import { subscribeOrderChanged } from '../lib/orderSync';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 
 type OpenOrder = {
@@ -123,6 +124,20 @@ export function MapaPage() {
       });
   };
   useEffect(() => subscribeCajitaChanged(() => { reloadCajitaRef.current(); }), []);
+  const reloadOrdersRef = useRef(() => {});
+  reloadOrdersRef.current = () => {
+    if (sessionLoading || !userId || profile?.type !== 'consumidor') return;
+    void neon
+      .from('orders')
+      .select('id, status, pickup_id')
+      .eq('buyer_user_id', userId)
+      .in('status', ['reservado', 'empacado'])
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        setOpenOrders(error ? [] : ((data ?? []) as OpenOrder[]));
+      });
+  };
+  useEffect(() => subscribeOrderChanged(() => { reloadOrdersRef.current(); }), []);
 
   useEffect(() => {
     if (!ordersReady) return;

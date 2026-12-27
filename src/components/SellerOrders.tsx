@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { neon } from '../lib/neon';
 import { useCatalog } from '../catalog/CatalogContext';
@@ -7,6 +7,7 @@ import { formatPhone } from '../lib/phone';
 import { formatPickupWhen, formatSchedule } from '../lib/pickup';
 import { formatQty } from '../data/products';
 import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
+import { announceOrderChanged, subscribeOrderChanged } from '../lib/orderSync';
 
 type OrderRow = {
   id: string;
@@ -110,12 +111,18 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
 
   useEffect(() => { void load(); }, [farmSlug]);
   useRefreshOnVisible(() => { void load(true); }, Boolean(farmSlug));
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  useEffect(() => subscribeOrderChanged(() => { void loadRef.current(true); }), []);
 
   const advance = async (id: string, status: 'empacado' | 'recogido') => {
     if (status === 'recogido' && !window.confirm('¿Marcar este pedido como recogido?')) return;
     const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: id, p_status: status });
     if (rpcError) setError('No se pudo actualizar el pedido.');
-    else await load();
+    else {
+      announceOrderChanged();
+      await load();
+    }
   };
 
   return (

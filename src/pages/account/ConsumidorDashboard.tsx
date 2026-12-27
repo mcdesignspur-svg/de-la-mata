@@ -14,6 +14,7 @@ import { PickupDirectionsLink } from '../../components/PickupDirectionsLink';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { useRefreshOnVisible } from '../../lib/useRefreshOnVisible';
 import { subscribeCajitaChanged } from '../../lib/cajitaSync';
+import { announceOrderChanged, subscribeOrderChanged } from '../../lib/orderSync';
 
 type OrderRow = {
   id: string;
@@ -118,6 +119,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const loadRef = useRef(load);
   loadRef.current = load;
   useEffect(() => subscribeCajitaChanged(() => { void loadRef.current(true); }), []);
+  useEffect(() => subscribeOrderChanged(() => { void loadRef.current(true); }), []);
 
   const saveDetails = async (event: FormEvent) => {
     event.preventDefault();
@@ -199,6 +201,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
       return;
     }
     await load();
+    announceOrderChanged();
     await reload();
   };
 
