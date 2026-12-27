@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useProfile } from '../auth/ProfileContext';
 import { authErrorMessage } from '../lib/neon';
-import { isBuyerReturn, recuperarHref, safeReturnTo, withReturnTo } from '../lib/returnTo';
+import { isBuyerReturn, loginExitTo, recuperarHref, safeReturnTo, withReturnTo } from '../lib/returnTo';
 import { OnboardingShell } from './onboarding/OnboardingShell';
 import { PasswordField } from '../components/PasswordField';
 
@@ -45,7 +45,7 @@ export function LoginPage() {
       eyebrow="Cuenta"
       title="Entra a De La Mata"
       subtitle="Usa el correo y la contraseña de tu cuenta."
-      exitTo={next ?? '/'}
+      exitTo={loginExitTo(next)}
     >
       <form onSubmit={onSubmit} className="onboarding-field-grid">
         <div className="field">
