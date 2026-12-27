@@ -125,7 +125,10 @@ export function CheckoutPage() {
           <div className="eyebrow" style={{ color: 'var(--cosecha-deep)' }}>Reserva guardada</div>
           <h1>Tu pedido quedó reservado.</h1>
           <p className="lede">
-            Reserva {confirmedId.slice(0, 8)}. Recoges en {pickupPoint?.name}
+            Reserva {confirmedId.slice(0, 8)}. Recoges en{' '}
+            {pickupPoint
+              ? <Link to={`/mapa?punto=${pickupPoint.id}`} className="pickup-map-link">{pickupPoint.name}</Link>
+              : 'el punto elegido'}
             {pickupPoint ? ` · ${pickupPoint.street} · ${formatSchedule(pickupPoint.schedule)} · ${pickupTodayLabel(pickupPoint.schedule)}` : ''}.
             {pickupPoint ? ` Próximo recogido: ${formatPickupWhen(pickupPoint.schedule)}. ` : ' '}
             El cobro todavía no se hace en la app. El estado queda en tu cuenta.
@@ -273,6 +276,9 @@ export function CheckoutPage() {
                     fontSize: 13, color: 'var(--ink-soft)',
                   }}>
                     {pickupPoint.town} · {pickupPoint.street} · {formatSchedule(pickupPoint.schedule)} · {pickupTodayLabel(pickupPoint.schedule)} · próximo recogido {formatPickupWhen(pickupPoint.schedule)} · Recogido gratis
+                    <div>
+                      <Link to={`/mapa?punto=${pickupPoint.id}`} className="pickup-map-link">Ver en el mapa</Link>
+                    </div>
                   </div>
                 )}
               </div>

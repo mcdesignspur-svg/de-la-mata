@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { neon } from '../lib/neon';
 import { useCatalog } from '../catalog/CatalogContext';
 import { formatOrderDate, labelOrderStatus, orderChargeNote } from '../lib/orderStatus';
@@ -167,16 +168,22 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
                   {orderItems.map(item => `${item.name} · ${formatQty(Number(item.qty), getProductById(item.product_id)?.unit)}`).join(' · ')}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
-                  {[
-                    orderChargeNote(status),
-                    pickup?.name ?? order.pickup_id,
-                    pickup?.street ?? '',
-                    pickup?.town ?? '',
-                    pickup ? formatSchedule(pickup.schedule) : '',
-                    pickup && (status === 'reservado' || status === 'empacado')
-                      ? `próximo recogido ${formatPickupWhen(pickup.schedule)}`
-                      : '',
-                  ].filter(Boolean).join(' · ')}
+                  {orderChargeNote(status) && <div>{orderChargeNote(status)}</div>}
+                  <div>
+                    {pickup
+                      ? <Link to={`/mapa?punto=${pickup.id}`} className="pickup-map-link">{pickup.name}</Link>
+                      : order.pickup_id}
+                  </div>
+                  <div>
+                    {[
+                      pickup?.street ?? '',
+                      pickup?.town ?? '',
+                      pickup ? formatSchedule(pickup.schedule) : '',
+                      pickup && (status === 'reservado' || status === 'empacado')
+                        ? `próximo recogido ${formatPickupWhen(pickup.schedule)}`
+                        : '',
+                    ].filter(Boolean).join(' · ')}
+                  </div>
                 </div>
                 {status !== 'cancelado' && status !== 'recogido' && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>

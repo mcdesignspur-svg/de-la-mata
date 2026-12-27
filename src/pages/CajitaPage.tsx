@@ -380,7 +380,10 @@ export function CajitaPage() {
                   Cajita {reservedSize.label} · ${reservedSize.price} de referencia · sin cobro
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
-                  Recogido en {selectedPoint?.name}
+                  Recogido en{' '}
+                  {selectedPoint
+                    ? <Link to={`/mapa?punto=${selectedPoint.id}`} className="pickup-map-link">{selectedPoint.name}</Link>
+                    : 'el punto elegido'}
                   {selectedPoint ? ` · ${selectedPoint.street} · ${selectedPoint.town} · ` : ''}
                   {selectedPoint ? <span style={{ whiteSpace: 'nowrap' }}>{formatSchedule(selectedPoint.schedule)}</span> : null}
                   {selectedPoint ? ` · ${pickupTodayLabel(selectedPoint.schedule)}` : ''}

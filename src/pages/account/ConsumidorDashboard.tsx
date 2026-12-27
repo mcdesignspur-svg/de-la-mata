@@ -55,6 +55,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [cajita, setCajita] = useState<CajitaRow | null>(null);
+  const cajitaPickup = cajita ? getPickupById(cajita.pickup_id) : undefined;
   const [error, setError] = useState<string | null>(null);
   const [loadingOrders, setLoadingOrders] = useState(true);
   const phoneRef = useRef<HTMLInputElement>(null);
@@ -218,16 +219,22 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
           </div>
         )}
         <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-          {[
-            orderChargeNote(order.status),
-            orderPickup?.name ?? order.pickup_id,
-            orderPickup?.street ?? '',
-            orderPickup?.town ?? '',
-            orderPickup ? formatSchedule(orderPickup.schedule) : '',
-            orderPickup && (order.status === 'reservado' || order.status === 'empacado')
-              ? `próximo recogido ${formatPickupWhen(orderPickup.schedule)}`
-              : '',
-          ].filter(Boolean).join(' · ')}
+          {orderChargeNote(order.status) && <div>{orderChargeNote(order.status)}</div>}
+          <div>
+            {orderPickup
+              ? <Link to={`/mapa?punto=${orderPickup.id}`} className="pickup-map-link">{orderPickup.name}</Link>
+              : order.pickup_id}
+          </div>
+          <div>
+            {[
+              orderPickup?.street ?? '',
+              orderPickup?.town ?? '',
+              orderPickup ? formatSchedule(orderPickup.schedule) : '',
+              orderPickup && (order.status === 'reservado' || order.status === 'empacado')
+                ? `próximo recogido ${formatPickupWhen(orderPickup.schedule)}`
+                : '',
+            ].filter(Boolean).join(' · ')}
+          </div>
         </div>
         {order.status !== 'cancelado' && (
           <div className="order-steps" aria-label="Estado del pedido">
@@ -302,11 +309,13 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
             <div className="eyebrow">Cajita Local</div>
             {cajita ? (
               <p style={{ margin: '8px 0 12px' }}>
-                Cajita {labelCajitaSize(cajita.size)} · {labelCajitaStatus(cajita.status)} · {getPickupById(cajita.pickup_id)?.name ?? cajita.pickup_id}
-                {getPickupById(cajita.pickup_id) ? ` · ${getPickupById(cajita.pickup_id)?.street} · ${getPickupById(cajita.pickup_id)?.town}` : ''}.
+                Cajita {labelCajitaSize(cajita.size)} · {labelCajitaStatus(cajita.status)} · {cajitaPickup
+                  ? <Link to={`/mapa?punto=${cajitaPickup.id}`} className="pickup-map-link">{cajitaPickup.name}</Link>
+                  : cajita.pickup_id}
+                {cajitaPickup ? ` · ${cajitaPickup.street} · ${cajitaPickup.town}` : ''}.
                 {cajita.status === 'pausada'
                   ? ' Está pausada.'
-                  : ` Próximo recogido: ${formatPickupWhen(getPickupById(cajita.pickup_id)?.schedule ?? '')}.`}
+                  : ` Próximo recogido: ${formatPickupWhen(cajitaPickup?.schedule ?? '')}.`}
                 {' '}Sin cobro todavía.
               </p>
             ) : (
@@ -366,7 +375,11 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>
                 {isValidPhone(profile.phone) ? formatPhone(profile.phone) : 'Sin teléfono de 10 dígitos. La finca lo necesita para el recogido.'}
               </div>
-              <div style={{ fontSize: 15, fontWeight: 600, marginTop: 12 }}>{pickup?.name ?? 'Sin punto elegido'}</div>
+              <div style={{ fontSize: 15, fontWeight: 600, marginTop: 12 }}>
+                {pickup
+                  ? <Link to={`/mapa?punto=${pickup.id}`} className="pickup-map-link">{pickup.name}</Link>
+                  : 'Sin punto elegido'}
+              </div>
               {pickup && (
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
                   {pickup.street} · {pickup.town} · {formatSchedule(pickup.schedule)} · {pickupTodayLabel(pickup.schedule)} · próximo recogido {formatPickupWhen(pickup.schedule)}
