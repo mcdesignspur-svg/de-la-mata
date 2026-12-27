@@ -1570,8 +1570,13 @@ button { font-family: inherit; }
   align-items: center;
   justify-content: center;
   gap: 18px;
+  width: 100%;
+  border: none;
+  padding: 0;
   background: var(--savia);
   color: var(--crema);
+  cursor: pointer;
+  font: inherit;
 }
 
 .landing-splash.is-exiting {
@@ -1597,6 +1602,19 @@ button { font-family: inherit; }
 
 .landing-body.is-visible {
   animation: landing-body-in 600ms ease 80ms forwards;
+}
+.landing-body.is-instant {
+  opacity: 1;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-splash-leaf,
+  .landing-splash-brand,
+  .landing-body.is-visible {
+    animation: none;
+  }
+  .landing-body.is-visible { opacity: 1; }
 }
 
 .landing-header {
