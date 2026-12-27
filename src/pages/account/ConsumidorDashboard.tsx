@@ -280,6 +280,9 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
           </div>
         )}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+          <Link to={`/checkout?reserva=${order.id}`} className="btn btn-ghost">
+            Ver reserva
+          </Link>
           {orderItems.length > 0 && (
             <button type="button" className="btn btn-primary" onClick={() => reorder(order.id)}>
               Pedir otra vez
