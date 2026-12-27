@@ -7,7 +7,7 @@ import { FreshnessBadge } from '../components/FreshnessBadge';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { sessionEndedNotice, useProfile } from '../auth/ProfileContext';
-import { neon } from '../lib/neon';
+import { authErrorMessage, neon } from '../lib/neon';
 import { loginHref, withReturnTo } from '../lib/returnTo';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
@@ -412,7 +412,7 @@ export function CheckoutPage() {
           setError('La cosecha cambió. Revisa el carrito antes de reservar otra vez.');
           return;
         }
-        setError(message);
+        setError(authErrorMessage(rpcError));
         return;
       }
       const orderId = typeof data === 'string' ? data : String(data);
@@ -438,6 +438,8 @@ export function CheckoutPage() {
     try {
       if (navigator.locks?.request) await navigator.locks.request('dlm-place-order', place);
       else await place();
+    } catch (err) {
+      setError(authErrorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -453,14 +455,22 @@ export function CheckoutPage() {
       setCancelError('Tu sesión terminó. Entra otra vez para cancelar.');
       return;
     }
-    const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: shownOrderId, p_status: 'cancelado' });
-    setCancelling(false);
-    if (rpcError) {
-      const latest = await refreshReservation();
-      if (!latest || canCancelReservation(latest.status, latest.items)) {
-        setCancelError('No se pudo cancelar la reserva.');
+    try {
+      const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: shownOrderId, p_status: 'cancelado' });
+      if (rpcError) {
+        const latest = await refreshReservation();
+        if (!latest || canCancelReservation(latest.status, latest.items)) {
+          setCancelError(authErrorMessage(rpcError) === rpcError.message
+            ? 'No se pudo cancelar la reserva.'
+            : authErrorMessage(rpcError));
+        }
+        return;
       }
+    } catch (err) {
+      setCancelError(authErrorMessage(err));
       return;
+    } finally {
+      setCancelling(false);
     }
     setSavedOrder({
       id: shownOrderId,

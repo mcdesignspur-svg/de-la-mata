@@ -3,7 +3,7 @@ import { LeafMark, Icons, ProduceGlyph } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useProfile } from '../auth/ProfileContext';
-import { neon } from '../lib/neon';
+import { authErrorMessage, neon } from '../lib/neon';
 import { loginHref, withReturnTo } from '../lib/returnTo';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
@@ -139,6 +139,8 @@ export function CajitaPage() {
     setError(null);
     try {
       await saveCajita();
+    } catch (err) {
+      setError(authErrorMessage(err));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -225,7 +227,7 @@ export function CajitaPage() {
           setError('Tu cajita ya no está reservada. Puedes reservarla otra vez.');
           return;
         }
-        setError(saveError?.message ?? 'No se pudo guardar la cajita.');
+        setError(saveError ? authErrorMessage(saveError) : 'No se pudo guardar la cajita.');
         return;
       }
       const kept = updating ? data as CajitaReservation : (await keepOneActiveCajita(userId)).row ?? data as CajitaReservation;
@@ -274,15 +276,22 @@ export function CajitaPage() {
       setError('Tu sesión terminó. Entra otra vez para cambiar la cajita.');
       return;
     }
-    const { data, error: updateError } = await neon
-      .from('cajita_reservations')
-      .update({ status })
-      .eq('id', reservation.id)
-      .neq('status', 'cancelada')
-      .select('id, size, pickup_id, status')
-      .maybeSingle();
-    if (updateError) {
-      setError(updateError.message);
+    let data: { id: string; size: CajitaReservation['size']; pickup_id: string; status: CajitaReservation['status'] } | null = null;
+    try {
+      const result = await neon
+        .from('cajita_reservations')
+        .update({ status })
+        .eq('id', reservation.id)
+        .neq('status', 'cancelada')
+        .select('id, size, pickup_id, status')
+        .maybeSingle();
+      if (result.error) {
+        setError(authErrorMessage(result.error));
+        return;
+      }
+      data = result.data as typeof data;
+    } catch (err) {
+      setError(authErrorMessage(err));
       return;
     }
     if (!data) {
