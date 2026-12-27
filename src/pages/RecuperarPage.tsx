@@ -3,7 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { OnboardingShell } from './onboarding/OnboardingShell';
 import { authErrorMessage, neon } from '../lib/neon';
 import { useProfile } from '../auth/ProfileContext';
-import { loginHref, safeReturnTo } from '../lib/returnTo';
+import { isBuyerReturn, loginHref, nuevaContrasenaHref, safeReturnTo, withReturnTo } from '../lib/returnTo';
 
 export function RecuperarPage() {
   const { profile, userId, loading } = useProfile();
@@ -22,7 +22,7 @@ export function RecuperarPage() {
     try {
       const { error: resetError } = await neon.auth.requestPasswordReset({
         email: email.trim(),
-        redirectTo: `${window.location.origin}/nueva-contrasena`,
+        redirectTo: `${window.location.origin}${nuevaContrasenaHref(next)}`,
       });
       if (resetError) throw new Error(authErrorMessage(resetError));
       setSent(true);
@@ -41,7 +41,12 @@ export function RecuperarPage() {
     );
   }
   if (profile) return <Navigate to="/cuenta" replace />;
-  if (userId) return <Navigate to="/onboarding" replace />;
+  if (userId) {
+    const finishTo = isBuyerReturn(next)
+      ? withReturnTo('/onboarding/consumidor', next)
+      : withReturnTo('/onboarding', next);
+    return <Navigate to={finishTo} replace />;
+  }
 
   return (
     <OnboardingShell
