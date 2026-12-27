@@ -6,7 +6,7 @@ import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 type FarmerProfile = BonafideProfile | PatioProfile;
 
 export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
-  const { saveProfile } = useProfile();
+  const { saveProfile, ensureSession } = useProfile();
   const { reload } = useCatalog();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
@@ -62,6 +62,10 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
 
     setSaving(true);
     try {
+      if (!(await ensureSession())) {
+        setError('Tu sesión terminó. Entra otra vez para guardar.');
+        return;
+      }
       if (profile.type === 'bonafide') {
         await saveProfile({
           type: 'bonafide',

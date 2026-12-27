@@ -3,7 +3,7 @@ import { useProfile } from '../../auth/ProfileContext';
 import { PasswordField } from '../../components/PasswordField';
 
 export function PasswordSection() {
-  const { changePassword } = useProfile();
+  const { changePassword, ensureSession } = useProfile();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -25,6 +25,10 @@ export function PasswordSection() {
     }
     setBusy(true);
     try {
+      if (!(await ensureSession())) {
+        setError('Tu sesión terminó. Entra otra vez para cambiar la contraseña.');
+        return;
+      }
       await changePassword(currentPassword, newPassword);
       setCurrentPassword('');
       setNewPassword('');
@@ -74,7 +78,7 @@ export function PasswordSection() {
           />
         </div>
         {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
-        {saved && <p style={{ color: 'var(--savia)', margin: 0 }}>Cambiaste la contraseña.</p>}
+        {saved && <p style={{ color: 'var(--savia)', margin: 0 }}>Cambiaste la contraseña. Las otras sesiones se cerraron.</p>}
         <button type="submit" className="btn btn-primary" disabled={busy}>
           {busy ? 'Guardando…' : 'Cambiar contraseña'}
         </button>

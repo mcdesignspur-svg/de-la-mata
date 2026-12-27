@@ -2,6 +2,7 @@ import { createClient } from '@neon/neon-js';
 import { BetterAuthReactAdapter } from '@neon/neon-js/auth/react/adapters';
 
 export let neonConfigured = false;
+let neonAuthUrl = '';
 export let neon = createClient({
   auth: {
     adapter: BetterAuthReactAdapter(),
@@ -31,6 +32,7 @@ export async function initNeon(): Promise<void> {
   }
 
   neonConfigured = Boolean(authUrl && dataApiUrl);
+  neonAuthUrl = authUrl;
   if (!neonConfigured) return;
 
   neon = createClient({
@@ -43,6 +45,20 @@ export async function initNeon(): Promise<void> {
       url: dataApiUrl,
     },
   });
+}
+
+/** Ask the auth server, not the in-memory session cache, whether this browser is still signed in. */
+export async function readLiveSession(): Promise<{ id: string; email: string } | null> {
+  if (!neonAuthUrl) return null;
+  const response = await fetch(`${neonAuthUrl.replace(/\/$/, '')}/get-session?disableCookieCache=true`, {
+    credentials: 'include',
+  });
+  if (!response.ok) throw new Error('No se pudo comprobar la sesión.');
+  const body = await response.json() as { user?: { id?: string; email?: string } } | null;
+  const id = body?.user?.id?.trim() ?? '';
+  const email = body?.user?.email?.trim() ?? '';
+  if (!id || !email) return null;
+  return { id, email };
 }
 
 export function authErrorMessage(error: unknown): string {

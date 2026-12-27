@@ -58,7 +58,7 @@ export function CajitaPage() {
     .filter(product => product.stock > 0)
     .sort((a, b) => a.name.localeCompare(b.name, 'es'))
     .slice(0, 6);
-  const { profile, userId, loading: sessionLoading, saveProfile } = useProfile();
+  const { profile, userId, loading: sessionLoading, saveProfile, ensureSession } = useProfile();
   const [params] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
   const [size, setSize] = useState<'pareja' | 'familia' | 'comunidad'>('familia');
@@ -147,6 +147,10 @@ export function CajitaPage() {
   const saveCajita = async () => {
     if (!userId) {
       setError('Entra a tu cuenta para reservar la cajita.');
+      return;
+    }
+    if (!(await ensureSession())) {
+      setError('Tu sesión terminó. Entra otra vez para reservar la cajita.');
       return;
     }
     if (profile?.type !== 'consumidor') {
@@ -265,6 +269,10 @@ export function CajitaPage() {
     if (!reservation || reservation.id === 'nueva') return;
     if (status === 'cancelada' && !window.confirm('¿Cancelar la cajita? Puedes reservarla otra vez después.')) return;
     setError(null);
+    if (!(await ensureSession())) {
+      setError('Tu sesión terminó. Entra otra vez para cambiar la cajita.');
+      return;
+    }
     const { data, error: updateError } = await neon
       .from('cajita_reservations')
       .update({ status })

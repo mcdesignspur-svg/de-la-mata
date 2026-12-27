@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { useProfile } from '../auth/ProfileContext';
+import { sessionEndedNotice, useProfile } from '../auth/ProfileContext';
 import { authErrorMessage } from '../lib/neon';
 import { isBuyerReturn, loginExitTo, recuperarHref, safeReturnTo, withReturnTo } from '../lib/returnTo';
 import { OnboardingShell } from './onboarding/OnboardingShell';
@@ -59,7 +59,9 @@ export function LoginPage() {
     <OnboardingShell
       eyebrow="Cuenta"
       title="Entra a De La Mata"
-      subtitle="Usa el correo y la contraseña de tu cuenta."
+      subtitle={sessionEndedNotice()
+        ? 'Tu sesión terminó. Entra otra vez con tu correo y la contraseña nueva.'
+        : 'Usa el correo y la contraseña de tu cuenta.'}
       exitTo={loginExitTo(next)}
     >
       <form onSubmit={onSubmit} className="onboarding-field-grid">

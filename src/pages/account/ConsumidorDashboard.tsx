@@ -45,7 +45,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const { lines, subtotal, itemCount, add, setQty, announce } = useCart();
   const navigate = useNavigate();
   const { getPickupById, getProductById, getFarmBySlug, farms, pickupPoints, reload } = useCatalog();
-  const { saveProfile } = useProfile();
+  const { saveProfile, ensureSession } = useProfile();
   const pickup = getPickupById(profile.pickupId);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
@@ -186,6 +186,10 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const cancelOrder = async (id: string) => {
     if (!window.confirm('¿Cancelar esta reserva? El producto vuelve a estar disponible.')) return;
     setError(null);
+    if (!(await ensureSession())) {
+      setError('Tu sesión terminó. Entra otra vez para cancelar.');
+      return;
+    }
     const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: id, p_status: 'cancelado' });
     if (rpcError) {
       const [{ data: order }, { data: orderItems }] = await Promise.all([

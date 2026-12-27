@@ -6,7 +6,7 @@ import { cartCountLabel, effectivePrice, formatQty, isDiscounted, priceUnitLabel
 import { FreshnessBadge } from '../components/FreshnessBadge';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
-import { useProfile } from '../auth/ProfileContext';
+import { sessionEndedNotice, useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { loginHref, withReturnTo } from '../lib/returnTo';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
@@ -68,7 +68,7 @@ function reservationCopy(status: string): { eyebrow: string; title: string; note
 export function CheckoutPage() {
   const { lines, add, setQty, remove, subtotal, clear, announce } = useCart();
   const { getProductById, getFarmBySlug, pickupPoints, reload } = useCatalog();
-  const { profile, userId, loading: sessionLoading, saveProfile } = useProfile();
+  const { profile, userId, loading: sessionLoading, saveProfile, ensureSession } = useProfile();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
@@ -338,6 +338,11 @@ export function CheckoutPage() {
     if (busy) return;
     setBusy(true);
     setError(null);
+    if (!(await ensureSession())) {
+      setBusy(false);
+      setError('Tu sesión terminó. Entra otra vez para reservar.');
+      return;
+    }
     if (!selectedPickup) {
       setBusy(false);
       setError('Escoge un punto de recogido.');
@@ -442,6 +447,11 @@ export function CheckoutPage() {
     if (!window.confirm('¿Cancelar esta reserva? El producto vuelve a estar disponible.')) return;
     setCancelError(null);
     setCancelling(true);
+    if (!(await ensureSession())) {
+      setCancelling(false);
+      setCancelError('Tu sesión terminó. Entra otra vez para cancelar.');
+      return;
+    }
     const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: shownOrderId, p_status: 'cancelado' });
     setCancelling(false);
     if (rpcError) {
@@ -636,17 +646,25 @@ export function CheckoutPage() {
           </section>
         ) : (
         <section className="container page-hero" style={{ maxWidth: 640 }}>
-          <div className="eyebrow">Carrito vacío</div>
-          <h1>Aún no hay nada en tu carrito.</h1>
+          <div className="eyebrow">{sessionEndedNotice() ? 'Sesión' : 'Carrito vacío'}</div>
+          <h1>{sessionEndedNotice() ? 'Tu sesión terminó.' : 'Aún no hay nada en tu carrito.'}</h1>
           <p className="lede">
-            {(pickupFromQuery || storedPickup) && pickupPoint
-              ? `El punto elegido es ${pickupPoint.name} · ${pickupPoint.town}. Añade producto en el mercado y vuelve a reservar.`
-              : 'Explora el mercado y añade producto fresco — luego vuelves aquí a reservar.'}
+            {sessionEndedNotice()
+              ? 'Entra otra vez para reservar. El carrito de esta sesión se vació.'
+              : (pickupFromQuery || storedPickup) && pickupPoint
+                ? `El punto elegido es ${pickupPoint.name} · ${pickupPoint.town}. Añade producto en el mercado y vuelve a reservar.`
+                : 'Explora el mercado y añade producto fresco — luego vuelves aquí a reservar.'}
           </p>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 24 }}>
+            {sessionEndedNotice() ? (
+              <Link to="/entrar?siguiente=%2Fmercado" className="btn btn-primary">
+                Entrar {Icons.arrow(16, '#F7F1E3')}
+              </Link>
+            ) : (
             <Link to="/mercado" className="btn btn-primary">
               Ir al mercado {Icons.arrow(16, '#F7F1E3')}
             </Link>
+            )}
             {openReservationId ? (
               <Link to={`/checkout?reserva=${openReservationId}`} className="btn btn-ghost">Ver mi reserva</Link>
             ) : profile?.type === 'consumidor' ? (

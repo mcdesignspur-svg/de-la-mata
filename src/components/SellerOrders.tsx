@@ -8,6 +8,7 @@ import { formatPickupWhen, formatSchedule } from '../lib/pickup';
 import { formatQty } from '../data/products';
 import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
 import { announceOrderChanged, subscribeOrderChanged } from '../lib/orderSync';
+import { useProfile } from '../auth/ProfileContext';
 
 type OrderRow = {
   id: string;
@@ -38,6 +39,7 @@ function farmStatus(order: OrderRow, orderItems: OrderItemRow[]): string {
 
 export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
   const { getPickupById, getProductById } = useCatalog();
+  const { ensureSession } = useProfile();
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -117,6 +119,10 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
 
   const advance = async (id: string, status: 'empacado' | 'recogido') => {
     if (status === 'recogido' && !window.confirm('¿Marcar este pedido como recogido?')) return;
+    if (!(await ensureSession())) {
+      setError('Tu sesión terminó. Entra otra vez para actualizar el pedido.');
+      return;
+    }
     const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: id, p_status: status });
     if (rpcError) setError('No se pudo actualizar el pedido.');
     else {

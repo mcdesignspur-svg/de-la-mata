@@ -6,6 +6,7 @@ import { neon } from '../lib/neon';
 import { useCatalog } from '../catalog/CatalogContext';
 import { FreshnessBadge } from './FreshnessBadge';
 import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
+import { useProfile } from '../auth/ProfileContext';
 
 type Listing = {
   id: string;
@@ -20,6 +21,7 @@ type Listing = {
 
 export function ProducerListings({ farmSlug, pending }: { farmSlug: string | null; pending: boolean }) {
   const { reload, getFarmBySlug } = useCatalog();
+  const { ensureSession } = useProfile();
   const [rows, setRows] = useState<Listing[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -64,6 +66,10 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
       setError('La cantidad no puede ser negativa.');
       return;
     }
+    if (!(await ensureSession())) {
+      setError('Tu sesión terminó. Entra otra vez para cambiar la cosecha.');
+      return;
+    }
     const { error: updateError } = await neon.from('products').update(patch).eq('id', row.id);
     if (updateError) {
       setError(updateError.message);
@@ -81,6 +87,10 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
     const nextStock = Number(stock);
     if (!name.trim() || !Number.isFinite(nextPrice) || nextPrice <= 0 || !Number.isFinite(nextStock) || nextStock < 0) {
       setError('Revisa el nombre, el precio y la cantidad.');
+      return;
+    }
+    if (!(await ensureSession())) {
+      setError('Tu sesión terminó. Entra otra vez para publicar.');
       return;
     }
     const id = `${kind}-${farmSlug}-${Date.now()}`;

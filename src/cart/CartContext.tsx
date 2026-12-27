@@ -105,8 +105,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
       linesRef.current = next;
       setLines(next);
     };
+    const ended = () => {
+      linesRef.current = [];
+      setLines([]);
+      clearNotice();
+    };
     window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
+    window.addEventListener('dlm:session-ended', ended);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('dlm:session-ended', ended);
+    };
   }, []);
 
   const add = useCallback((productId: string, qty: number = 1) => {
