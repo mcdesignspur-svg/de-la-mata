@@ -7,7 +7,7 @@ import { useProfile } from '../../auth/ProfileContext';
 import { effectivePrice, formatQty } from '../../data/products';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { neon } from '../../lib/neon';
-import { formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../../lib/orderStatus';
+import { canCancelReservation, formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../../lib/orderStatus';
 import { labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel } from '../../lib/pickup';
 import { PickupDirectionsLink } from '../../components/PickupDirectionsLink';
@@ -208,6 +208,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const renderOrder = (order: OrderRow) => {
     const orderPickup = getPickupById(order.pickup_id);
     const orderItems = items.filter(item => item.order_id === order.id);
+    const canCancel = canCancelReservation(order.status, orderItems.map(item => item.fulfillment_status));
     return (
       <div key={order.id} className="card card-pad" style={{ padding: 14 }}>
         <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
@@ -288,10 +289,15 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               Pedir otra vez
             </button>
           )}
-          {order.status === 'reservado' && (
+          {canCancel && (
             <button type="button" className="btn btn-ghost" onClick={() => void cancelOrder(order.id)}>
               Cancelar reserva
             </button>
+          )}
+          {order.status === 'reservado' && !canCancel && (
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-soft)', width: '100%' }}>
+              Una finca ya empezó a preparar el pedido. Ya no se puede cancelar.
+            </p>
           )}
         </div>
       </div>
