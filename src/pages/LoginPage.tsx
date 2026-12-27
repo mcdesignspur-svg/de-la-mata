@@ -4,10 +4,12 @@ import { sessionEndedNotice, useProfile } from '../auth/ProfileContext';
 import { authErrorMessage } from '../lib/neon';
 import { isBuyerReturn, loginExitTo, recuperarHref, safeReturnTo, withReturnTo } from '../lib/returnTo';
 import { OnboardingShell } from './onboarding/OnboardingShell';
+import { useCatalog } from '../catalog/CatalogContext';
 import { PasswordField } from '../components/PasswordField';
 
 export function LoginPage() {
-  const { signIn, userId, loading, profile } = useProfile();
+  const { signIn, userId, loading, profile, sessionError, refresh } = useProfile();
+  const { reload } = useCatalog();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeReturnTo(params.get('siguiente'));
@@ -54,6 +56,28 @@ export function LoginPage() {
   }
   if (profile) return <Navigate to={afterLogin} replace />;
   if (userId) return <Navigate to={finishProfileTo} replace />;
+  if (sessionError) {
+    return (
+      <OnboardingShell
+        eyebrow="Cuenta"
+        title="No pudimos abrir tu cuenta."
+        subtitle={sessionError}
+        exitTo={loginExitTo(next)}
+      >
+        <button
+          type="button"
+          className="btn btn-primary"
+          style={{ minHeight: 44 }}
+          onClick={() => {
+            void refresh().catch(() => undefined);
+            void reload();
+          }}
+        >
+          Intentar de nuevo
+        </button>
+      </OnboardingShell>
+    );
+  }
 
   return (
     <OnboardingShell

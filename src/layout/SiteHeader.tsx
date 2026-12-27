@@ -17,7 +17,7 @@ const nav = [
 export function SiteHeader() {
   const { lines, itemCount, clear: clearCart } = useCart();
   const { getProductById } = useCatalog();
-  const { profile, loading, clear } = useProfile();
+  const { profile, loading, sessionError, clear } = useProfile();
   const location = useLocation();
   const navigate = useNavigate();
   const here = `${location.pathname}${location.search}`;
@@ -66,7 +66,7 @@ export function SiteHeader() {
               {n.label}
             </NavLink>
           ))}
-          {!loading && !profile && (
+          {!loading && !profile && !sessionError && (
             <>
               <Link to={entrarTo} className="site-nav-link site-nav-auth" onClick={() => setOpen(false)}>
                 Entrar
@@ -79,7 +79,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="site-header-actions">
-          {loading ? (
+          {loading || (sessionError && !profile) ? (
             <span className="profile-pill" aria-hidden="true" />
           ) : profile ? (
             <div ref={profileMenuRef} style={{ position: 'relative' }}>

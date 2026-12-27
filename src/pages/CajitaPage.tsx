@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LeafMark, Icons, ProduceGlyph } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
+import { SessionCheckStatus } from '../components/SessionCheckStatus';
 import { useProfile } from '../auth/ProfileContext';
 import { authErrorMessage, neon } from '../lib/neon';
 import { loginHref, withReturnTo } from '../lib/returnTo';
@@ -58,7 +59,7 @@ export function CajitaPage() {
     .filter(product => product.stock > 0)
     .sort((a, b) => a.name.localeCompare(b.name, 'es'))
     .slice(0, 6);
-  const { profile, userId, loading: sessionLoading, saveProfile, ensureSession } = useProfile();
+  const { profile, userId, loading: sessionLoading, sessionError, saveProfile, ensureSession } = useProfile();
   const [params] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
   const [size, setSize] = useState<'pareja' | 'familia' | 'comunidad'>('familia');
@@ -316,6 +317,8 @@ export function CajitaPage() {
   const reservedSize = reservation ? sizes.find(s => s.id === reservation.size) ?? selected : selected;
   const selectedPoint = pickupPoints.find(p => p.id === selectedPickup);
   const nextPickup = selectedPoint ? formatPickupWhen(selectedPoint.schedule) : '';
+
+  if (!sessionLoading && !userId && sessionError) return <SessionCheckStatus eyebrow="Cajita Local" />;
 
   return (
     <CatalogStatus eyebrow="Cajita Local">
