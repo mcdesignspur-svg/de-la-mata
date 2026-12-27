@@ -93,10 +93,10 @@ export function priceUnitLabel(unit: string): string {
 /** Market copy for how much of a listing is still available. */
 export function stockAvailabilityLabel(stock: number, unit: string, inCart = 0): string {
   if (stock <= 0) return 'Agotado';
-  if (inCart <= 0) return `${stock} ${unitDisplay(unit, stock)} ${stock === 1 ? 'disponible' : 'disponibles'}`;
+  if (inCart <= 0) return `${stock}\u00a0${unitDisplay(unit, stock)} ${stock === 1 ? 'disponible' : 'disponibles'}`;
   const remaining = Math.max(0, stock - inCart);
   if (remaining === 0) return `${inCart} en el carrito · no queda más`;
-  return `${inCart} en el carrito · ${remaining === 1 ? 'queda' : 'quedan'} ${remaining} ${unitDisplay(unit, remaining)}`;
+  return `${inCart} en el carrito · ${remaining === 1 ? 'queda' : 'quedan'} ${remaining}\u00a0${unitDisplay(unit, remaining)}`;
 }
 
 function unitNoun(unit: string, qty: number): string {
