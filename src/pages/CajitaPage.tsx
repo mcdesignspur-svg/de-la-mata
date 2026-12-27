@@ -156,7 +156,35 @@ export function CajitaPage() {
       email: (profile?.email || email).trim(),
       status: 'reservada' as const,
     };
-    const query = reservation && reservation.id !== 'nueva'
+    const updating = Boolean(reservation && reservation.id !== 'nueva');
+    if (!updating) {
+      const { data: existingRows, error: existingError } = await neon
+        .from('cajita_reservations')
+        .select('id, size, pickup_id, status')
+        .eq('user_id', userId)
+        .neq('status', 'cancelada')
+        .order('created_at', { ascending: false })
+        .limit(1);
+      if (existingError) {
+        setError('No se pudo guardar la cajita.');
+        return;
+      }
+      const existing = ((existingRows ?? []) as CajitaReservation[])[0];
+      if (existing) {
+        setReservation(existing);
+        setSize(existing.size);
+        setPickup(existing.pickup_id);
+        setEditing(false);
+        setError(existing.status === 'pausada'
+          ? 'Ya tienes una cajita. Está pausada.'
+          : 'Ya tienes una cajita reservada.');
+        requestAnimationFrame(() => {
+          document.getElementById('cajita-reserva')?.scrollIntoView({ block: 'start' });
+        });
+        return;
+      }
+    }
+    const query = updating && reservation
       ? neon.from('cajita_reservations').update(payload).eq('id', reservation.id).neq('status', 'cancelada').select('id, size, pickup_id, status').maybeSingle()
       : neon.from('cajita_reservations').insert(payload).select('id, size, pickup_id, status').single();
     const { data, error: saveError } = await query;
@@ -401,7 +429,7 @@ export function CajitaPage() {
             {loadingReservation ? (
               <div className="card card-pad" style={{ color: 'var(--muted)' }}>Cargando tu cajita…</div>
             ) : reservation && !editing ? (
-              <div className="card card-pad" style={{
+              <div id="cajita-reserva" className="card card-pad" style={{
                 background: 'rgba(76, 157, 47, 0.08)',
                 border: '1px solid rgba(76, 157, 47, 0.3)',
                 borderRadius: 16,
