@@ -5,11 +5,11 @@ import { SiteFooter } from './SiteFooter';
 import { useCart } from '../cart/CartContext';
 
 export function SiteLayout() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const { notice, dismissNotice } = useCart();
   useEffect(() => {
-    window.scrollTo({ top: 0 });
-  }, [pathname]);
+    if (!hash) window.scrollTo({ top: 0 });
+  }, [pathname, hash]);
 
   return (
     <div className="site-shell">

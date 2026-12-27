@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
 import { ProductCard } from '../components/ProductCard';
 import { useCatalog } from '../catalog/CatalogContext';
@@ -7,8 +8,16 @@ import { CatalogStatus } from '../components/CatalogStatus';
 
 export function FincaPage() {
   const { slug } = useParams();
+  const { hash } = useLocation();
   const { getFarmBySlug, getProductsByFarm, loading } = useCatalog();
   const farm = slug ? getFarmBySlug(slug) : undefined;
+  const productCount = farm ? getProductsByFarm(farm.slug).length : 0;
+
+  useEffect(() => {
+    if (loading || !hash) return;
+    const node = document.getElementById(hash.slice(1));
+    node?.scrollIntoView({ block: 'start' });
+  }, [loading, hash, productCount, slug]);
 
   if (loading) {
     return <CatalogStatus eyebrow="Finca"><span /></CatalogStatus>;
