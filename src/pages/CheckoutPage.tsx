@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
-import { useCart } from '../cart/CartContext';
+import { readStoredCart, useCart } from '../cart/CartContext';
 import { cartCountLabel, effectivePrice, formatQty, isDiscounted, priceUnitLabel, stepUnitPhrase, visibleFreshnessNote } from '../data/products';
 import { FreshnessBadge } from '../components/FreshnessBadge';
 import { useCatalog } from '../catalog/CatalogContext';
@@ -95,6 +95,8 @@ export function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [phone, setPhone] = useState('');
   const needsPhone = profile?.type === 'consumidor' && !isValidPhone(profile.phone);
+  const cartWasFilled = useRef(false);
+  if (lines.length > 0) cartWasFilled.current = true;
 
   const lineItems = useMemo(() => {
     return lines
@@ -161,7 +163,9 @@ export function CheckoutPage() {
     }
     let cancelled = false;
     // Un punto en la URL es el arranque de otro pedido. No tape esa elección con la reserva abierta.
-    if (!pickupFromQuery) setOpenReservationLoading(true);
+    // Si esta pantalla ya tenía el carrito y se vació, la otra pestaña acaba de reservar: muestra esa reserva.
+    const followReservation = !pickupFromQuery || cartWasFilled.current;
+    if (followReservation) setOpenReservationLoading(true);
     void neon
       .from('orders')
       .select('id')
@@ -173,8 +177,10 @@ export function CheckoutPage() {
         if (cancelled) return;
         const id = !orderError ? ((data ?? []) as { id: string }[])[0]?.id : undefined;
         setOpenReservationId(id ?? '');
-        if (id && !pickupFromQuery) setParams({ reserva: id }, { replace: true });
-        else setOpenReservationLoading(false);
+        if (id && followReservation) {
+          cartWasFilled.current = false;
+          setParams({ reserva: id }, { replace: true });
+        } else setOpenReservationLoading(false);
       });
     return () => { cancelled = true; };
   }, [viewingReservation, lineItems.length, sessionLoading, userId, profile?.type, pickupFromQuery, setParams]);
@@ -325,6 +331,7 @@ export function CheckoutPage() {
   }, [profile]);
 
   const reserve = async () => {
+    if (busy) return;
     setBusy(true);
     setError(null);
     if (!selectedPickup) {
@@ -355,43 +362,74 @@ export function CheckoutPage() {
         return;
       }
     }
-    const { data, error: rpcError } = await neon.rpc('place_order', {
-      p_pickup_id: selectedPickup,
-      p_tip: tip,
-      p_items: lineItems.map(({ line }) => ({ productId: line.productId, qty: line.qty })),
-    });
-    if (rpcError) {
-      const message = rpcError.message.replace(/\s+\.$/, '.');
-      const harvestChanged = /No hay suficiente|ya no está disponible|no está activa/.test(message);
-      if (harvestChanged) {
-        await reload();
-        setBusy(false);
-        setError('La cosecha cambió. Revisa el carrito antes de reservar otra vez.');
+    const place = async () => {
+      const stored = readStoredCart();
+      const sameCart = stored.length === lines.length
+        && lines.every(line => stored.some(item => item.productId === line.productId && item.qty === line.qty));
+      if (stored.length === 0) {
+        clear();
+        if (userId) {
+          const { data } = await neon
+            .from('orders')
+            .select('id')
+            .eq('buyer_user_id', userId)
+            .in('status', ['reservado', 'empacado'])
+            .order('created_at', { ascending: false })
+            .limit(1);
+          const id = ((data ?? []) as { id: string }[])[0]?.id;
+          if (id) {
+            setParams({ reserva: id }, { replace: true });
+            return;
+          }
+        }
+        setError('El carrito ya no tiene productos.');
         return;
       }
+      if (!sameCart) {
+        setError('El carrito cambió. Revísalo antes de reservar.');
+        return;
+      }
+      const { data, error: rpcError } = await neon.rpc('place_order', {
+        p_pickup_id: selectedPickup,
+        p_tip: tip,
+        p_items: lineItems.map(({ line }) => ({ productId: line.productId, qty: line.qty })),
+      });
+      if (rpcError) {
+        const message = rpcError.message.replace(/\s+\.$/, '.');
+        const harvestChanged = /No hay suficiente|ya no está disponible|no está activa/.test(message);
+        if (harvestChanged) {
+          await reload();
+          setError('La cosecha cambió. Revisa el carrito antes de reservar otra vez.');
+          return;
+        }
+        setError(message);
+        return;
+      }
+      const orderId = typeof data === 'string' ? data : String(data);
+      setConfirmedItems(lineItems.map(({ line, product }) => ({
+        id: product.id,
+        name: product.name,
+        farmSlug: product.farmSlug,
+        qty: line.qty,
+        qtyLabel: formatQty(line.qty, product.unit),
+        fulfillmentStatus: 'reservado',
+      })));
+      setConfirmedTip(tip);
+      setConfirmedTotal(total);
+      setConfirmedAt(new Date().toISOString());
+      setConfirmedPickupId(selectedPickup);
+      setCancelError(null);
+      setConfirmedId(orderId);
+      setParams({ reserva: orderId }, { replace: true });
+      clear();
+      await reload();
+    };
+    try {
+      if (navigator.locks?.request) await navigator.locks.request('dlm-place-order', place);
+      else await place();
+    } finally {
       setBusy(false);
-      setError(message);
-      return;
     }
-    setBusy(false);
-    const orderId = typeof data === 'string' ? data : String(data);
-    setConfirmedItems(lineItems.map(({ line, product }) => ({
-      id: product.id,
-      name: product.name,
-      farmSlug: product.farmSlug,
-      qty: line.qty,
-      qtyLabel: formatQty(line.qty, product.unit),
-      fulfillmentStatus: 'reservado',
-    })));
-    setConfirmedTip(tip);
-    setConfirmedTotal(total);
-    setConfirmedAt(new Date().toISOString());
-    setConfirmedPickupId(selectedPickup);
-    setCancelError(null);
-    setConfirmedId(orderId);
-    setParams({ reserva: orderId }, { replace: true });
-    clear();
-    await reload();
   };
 
   const cancelReservation = async () => {
