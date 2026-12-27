@@ -77,6 +77,7 @@ export function CheckoutPage() {
   const [savedItems, setSavedItems] = useState<SavedItem[]>([]);
   const [savedLoading, setSavedLoading] = useState(false);
   const [savedMissing, setSavedMissing] = useState(false);
+  const [openReservationLoading, setOpenReservationLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [phone, setPhone] = useState('');
@@ -131,6 +132,33 @@ export function CheckoutPage() {
   useEffect(() => {
     if (!viewingReservation && lineItems.length === 0) window.scrollTo({ top: 0 });
   }, [viewingReservation, lineItems.length]);
+
+  useEffect(() => {
+    if (viewingReservation || lineItems.length > 0 || sessionLoading) {
+      setOpenReservationLoading(false);
+      return;
+    }
+    if (!userId || profile?.type !== 'consumidor') {
+      setOpenReservationLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setOpenReservationLoading(true);
+    void neon
+      .from('orders')
+      .select('id')
+      .eq('buyer_user_id', userId)
+      .in('status', ['reservado', 'empacado'])
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .then(({ data, error: orderError }) => {
+        if (cancelled) return;
+        const id = !orderError ? ((data ?? []) as { id: string }[])[0]?.id : undefined;
+        if (id) setParams({ reserva: id }, { replace: true });
+        else setOpenReservationLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [viewingReservation, lineItems.length, sessionLoading, userId, profile?.type, setParams]);
 
   useEffect(() => {
     if (!reservationRequested) {
@@ -346,6 +374,13 @@ export function CheckoutPage() {
           </section>
         )
       ) : lineItems.length === 0 ? (
+        sessionLoading || openReservationLoading ? (
+          <section className="container page-hero" style={{ maxWidth: 640 }}>
+            <div className="eyebrow">Reservar</div>
+            <h1>{sessionLoading ? 'Cargando tu cuenta…' : 'Cargando tu reserva…'}</h1>
+            <p className="lede">Un momento.</p>
+          </section>
+        ) : (
         <section className="container page-hero" style={{ maxWidth: 640 }}>
           <div className="eyebrow">Carrito vacío</div>
           <h1>Aún no hay nada en tu carrito.</h1>
@@ -354,10 +389,16 @@ export function CheckoutPage() {
               ? `El punto elegido es ${pickupPoint.name} · ${pickupPoint.town}. Añade producto en el mercado y vuelve a reservar.`
               : 'Explora el mercado y añade producto fresco — luego vuelves aquí a reservar.'}
           </p>
-          <Link to="/mercado" className="btn btn-primary" style={{ marginTop: 24 }}>
-            Ir al mercado {Icons.arrow(16, '#F7F1E3')}
-          </Link>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 24 }}>
+            <Link to="/mercado" className="btn btn-primary">
+              Ir al mercado {Icons.arrow(16, '#F7F1E3')}
+            </Link>
+            {profile?.type === 'consumidor' && (
+              <Link to="/cuenta" className="btn btn-ghost">Ver mis reservas</Link>
+            )}
+          </div>
         </section>
+        )
       ) : (
         <>
           <section className="container page-hero">
