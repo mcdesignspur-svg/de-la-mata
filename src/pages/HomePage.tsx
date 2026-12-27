@@ -41,6 +41,7 @@ export function HomePage() {
   const firstName = profile?.name.split(' ')[0];
   const hello = greetingForNow();
   const greeting = firstName ? `${hello}, ${firstName}.` : `${hello}.`;
+  const searchLabel = query.trim();
 
   useEffect(() => {
     const next = new URLSearchParams();
@@ -94,7 +95,14 @@ export function HomePage() {
     <>
       <section className="container page-hero">
         <div className="eyebrow">Cosecha · {formatTodayPR()}</div>
-        <h1>{greeting}<br/>Hoy hay {farms.length} finca{farms.length === 1 ? '' : 's'} en el mercado.</h1>
+        <h1>
+          {greeting}<br/>
+          {searchLabel
+            ? (visibleFarms.length === 0
+              ? 'Ninguna finca coincide con esa búsqueda.'
+              : `${visibleFarms.length} finca${visibleFarms.length === 1 ? '' : 's'} para “${searchLabel}”.`)
+            : `Hoy hay ${farms.length} finca${farms.length === 1 ? '' : 's'} en el mercado.`}
+        </h1>
         <p className="lede">
           Producto publicado por las fincas, directo del agricultor.
           Sin cadenas de supermercado, sin viajes de 4,000 millas, sin intermediarios.
