@@ -12,6 +12,7 @@ export function MapaPage() {
   const [selectedPickup, setSelectedPickup] = useState('');
   const detailRef = useRef<HTMLDivElement>(null);
   const active = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
+  const shownId = active?.id ?? '';
   const pinPositions = useMemo(() => spreadPins(pickupPoints), [pickupPoints]);
 
   const choosePickup = (id: string) => {
@@ -59,13 +60,14 @@ export function MapaPage() {
                 const pos = pinPositions.get(p.id) ?? { x: p.mapX, y: p.mapY };
                 const cx = pos.x * 800;
                 const cy = pos.y * 600;
-                const isActive = p.id === selectedPickup;
+                const isActive = p.id === shownId;
                 return (
                   <button
                     key={p.id}
                     type="button"
                     onClick={() => choosePickup(p.id)}
                     aria-label={p.name}
+                    aria-pressed={isActive}
                     style={{
                       position: 'absolute',
                       left: `${(cx / 800) * 100}%`,
@@ -175,11 +177,12 @@ export function MapaPage() {
               key={p.id}
               type="button"
               onClick={() => choosePickup(p.id)}
+              aria-pressed={p.id === shownId}
               className="card"
               style={{
                 textAlign: 'left', cursor: 'pointer', padding: 16,
                 display: 'flex', alignItems: 'center', gap: 16,
-                border: p.id === selectedPickup ? '1px solid var(--savia)' : '1px solid var(--line-soft)',
+                border: p.id === shownId ? '1px solid var(--savia)' : '1px solid var(--line-soft)',
               }}
             >
               <div style={{
