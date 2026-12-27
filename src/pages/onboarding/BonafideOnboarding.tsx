@@ -29,14 +29,17 @@ const empty: Draft = {
 export function BonafideOnboarding() {
   const [step, setStep] = useState(1);
   const [draft, setDraft] = useState<Draft>(empty);
-  const { signUp, saveProfile } = useProfile();
+  const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
 
   const stepValid = (() => {
-    if (step === 1) return draft.name.trim() && draft.email.includes('@') && draft.password.length >= 8 && isValidPhone(draft.phone);
+    if (step === 1) {
+      const identity = Boolean(userId) || (draft.email.includes('@') && draft.password.length >= 8);
+      return Boolean(draft.name.trim()) && identity && isValidPhone(draft.phone);
+    }
     if (step === 2) return draft.farmName.trim() && draft.town.trim() && Number(draft.cuerdas) > 0;
     if (step === 3) return /^PR-?\d{3,}$/i.test(draft.bonafideId.trim());
     return true;
@@ -60,7 +63,7 @@ export function BonafideOnboarding() {
   const finish = async () => {
     setError(null);
     try {
-      await signUp(draft.email.trim(), draft.password, draft.name.trim());
+      if (!userId) await signUp(draft.email.trim(), draft.password, draft.name.trim());
       await saveProfile({
         type: 'bonafide',
         name: draft.name.trim(),
@@ -90,7 +93,10 @@ export function BonafideOnboarding() {
         : 'Revisa tus datos.'
       }
       subtitle={
-        step === 1 ? 'Necesitamos cómo contactarte. Nombre, correo, contraseña y teléfono.'
+        step === 1
+          ? (userId
+            ? 'Ya entraste. Completa el nombre y el teléfono de esta cuenta.'
+            : 'Necesitamos cómo contactarte. Nombre, correo, contraseña y teléfono.')
         : step === 2 ? 'Esto aparece en tu perfil público de finca.'
         : step === 3 ? 'Al crear la cuenta guardamos tu número Bonafide. Queda pendiente hasta que se revise.'
         : <>Al crear la cuenta, queda pendiente de revisión. El panel se abre cuando se apruebe. No se envía un correo.</>
@@ -115,7 +121,7 @@ export function BonafideOnboarding() {
           </>
         ) : (
           <button type="button" className="btn btn-primary" onClick={() => void finish()} style={{ width: '100%' }}>
-            Crear cuenta
+            {userId ? 'Guardar perfil' : 'Crear cuenta'}
           </button>
         )
       }
@@ -128,22 +134,26 @@ export function BonafideOnboarding() {
               value={draft.name} onChange={e => update({ name: e.target.value })}
               placeholder="Don Tito Feliciano"/>
           </div>
-          <div className="field">
-            <label className="field-label" htmlFor="b-email">Correo</label>
-            <input id="b-email" className="field-input" type="email" autoComplete="email" inputMode="email"
-              value={draft.email} onChange={e => update({ email: e.target.value })}
-              placeholder="tito@delamata.pr"/>
-          </div>
-          <div className="field">
-            <label className="field-label" htmlFor="b-password">Contraseña</label>
-            <PasswordField
-              id="b-password"
-              autoComplete="new-password"
-              value={draft.password}
-              onChange={password => update({ password })}
-              placeholder="Mínimo 8 caracteres"
-            />
-          </div>
+          {!userId && (
+            <>
+              <div className="field">
+                <label className="field-label" htmlFor="b-email">Correo</label>
+                <input id="b-email" className="field-input" type="email" autoComplete="email" inputMode="email"
+                  value={draft.email} onChange={e => update({ email: e.target.value })}
+                  placeholder="tito@delamata.pr"/>
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="b-password">Contraseña</label>
+                <PasswordField
+                  id="b-password"
+                  autoComplete="new-password"
+                  value={draft.password}
+                  onChange={password => update({ password })}
+                  placeholder="Mínimo 8 caracteres"
+                />
+              </div>
+            </>
+          )}
           <div className="field">
             <label className="field-label" htmlFor="b-phone">Teléfono</label>
             <input id="b-phone" className="field-input" type="tel" autoComplete="tel" inputMode="tel"
@@ -220,7 +230,7 @@ export function BonafideOnboarding() {
           tier="Bonafide"
           summary={[
             ['Nombre', draft.name],
-            ['Correo', draft.email],
+            ['Correo', userId ? email : draft.email],
             ['Finca', draft.farmName],
             ['Pueblo', draft.town],
             ['Cuerdas', draft.cuerdas],

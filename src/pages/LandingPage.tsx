@@ -339,7 +339,7 @@ export function LandingPage() {
                   <h3 className="serif landing-role-title">{r.title}</h3>
                   <p className="landing-role-desc">{r.description}</p>
                   <Link
-                    to={r.to}
+                    to={profile ? accountTo : r.to}
                     className="btn landing-role-cta"
                     style={{
                       ...(r.title === 'Agricultor Bonafide'
@@ -349,7 +349,7 @@ export function LandingPage() {
                           : { background: 'var(--savia)', color: 'var(--crema)' }),
                     }}
                   >
-                    Empezar onboarding {Icons.arrow(16, r.title === 'Agricultor Bonafide' ? '#225A40' : '#F7F1E3')}
+                    {profile ? accountLabel : 'Empezar onboarding'} {Icons.arrow(16, r.title === 'Agricultor Bonafide' ? '#225A40' : '#F7F1E3')}
                   </Link>
                 </div>
               </div>

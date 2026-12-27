@@ -1,7 +1,15 @@
 import { Link } from 'react-router-dom';
 import { LeafMark } from '../components/primitives';
+import { useProfile } from '../auth/ProfileContext';
 
 export function SiteFooter() {
+  const { profile, loading } = useProfile();
+  const accountTo = profile?.isAdmin ? '/admin' : '/cuenta';
+  const accountLabel = profile
+    ? (profile.type === 'consumidor' ? 'Mi cuenta' : 'Mi panel')
+    : 'Crear cuenta';
+  const accountHref = profile ? accountTo : '/onboarding/consumidor';
+
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
@@ -23,15 +31,27 @@ export function SiteFooter() {
               <li><Link to="/mercado">Mercado</Link></li>
               <li><Link to="/cajita">Cajita Local</Link></li>
               <li><Link to="/mapa">Puntos de recogido</Link></li>
-              <li><Link to="/onboarding/consumidor">Crear cuenta</Link></li>
+              <li>
+                {loading ? (
+                  <span>Cuenta</span>
+                ) : (
+                  <Link to={accountHref}>{accountLabel}</Link>
+                )}
+              </li>
             </ul>
           </div>
           <div>
             <div className="eyebrow" style={{ color: '#E8A33D', marginBottom: 12 }}>Vender</div>
             <ul className="site-footer-links">
               <li><Link to="/agricultores">Para agricultores</Link></li>
-              <li><Link to="/onboarding/bonafide">Onboarding Bonafide</Link></li>
-              <li><Link to="/onboarding/patio">Onboarding Patio</Link></li>
+              {profile ? (
+                <li><Link to={accountTo}>{profile.type === 'consumidor' ? 'Tu cuenta' : 'Publicar cosecha'}</Link></li>
+              ) : (
+                <>
+                  <li><Link to="/onboarding/bonafide">Onboarding Bonafide</Link></li>
+                  <li><Link to="/onboarding/patio">Onboarding Patio</Link></li>
+                </>
+              )}
             </ul>
           </div>
           <div>

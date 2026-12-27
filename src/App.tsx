@@ -13,6 +13,7 @@ import { AgricultoresPage } from './pages/AgricultoresPage';
 import { DeckPage } from './pages/DeckPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { OnboardingChooser } from './pages/onboarding/OnboardingChooser';
+import { OnboardingGate } from './pages/onboarding/OnboardingGate';
 import { BonafideOnboarding } from './pages/onboarding/BonafideOnboarding';
 import { PatioOnboarding } from './pages/onboarding/PatioOnboarding';
 import { ConsumidorOnboarding } from './pages/onboarding/ConsumidorOnboarding';
@@ -37,10 +38,10 @@ export function App() {
               <Route path="/entrar" element={<LoginPage />} />
               <Route path="/recuperar" element={<RecuperarPage />} />
               <Route path="/nueva-contrasena" element={<NuevaContrasenaPage />} />
-              <Route path="/onboarding" element={<OnboardingChooser />} />
-              <Route path="/onboarding/bonafide" element={<BonafideOnboarding />} />
-              <Route path="/onboarding/patio" element={<PatioOnboarding />} />
-              <Route path="/onboarding/consumidor" element={<ConsumidorOnboarding />} />
+              <Route path="/onboarding" element={<OnboardingGate><OnboardingChooser /></OnboardingGate>} />
+              <Route path="/onboarding/bonafide" element={<OnboardingGate><BonafideOnboarding /></OnboardingGate>} />
+              <Route path="/onboarding/patio" element={<OnboardingGate><PatioOnboarding /></OnboardingGate>} />
+              <Route path="/onboarding/consumidor" element={<OnboardingGate><ConsumidorOnboarding /></OnboardingGate>} />
 
               {/* Site routes — wrapped in SiteLayout */}
               <Route element={<SiteLayout />}>
