@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useProfile } from '../auth/ProfileContext';
 import { authErrorMessage } from '../lib/neon';
 import { isBuyerReturn, loginExitTo, recuperarHref, safeReturnTo, withReturnTo } from '../lib/returnTo';
@@ -16,10 +16,12 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (loading || !userId || !profile) return;
-    navigate(next ?? (profile.isAdmin ? '/admin' : '/cuenta'), { replace: true });
-  }, [loading, userId, profile?.isAdmin, next, navigate]);
+  const buyerReturn = isBuyerReturn(next);
+  const createTo = buyerReturn
+    ? withReturnTo('/onboarding/consumidor', next)
+    : withReturnTo('/onboarding', next);
+  const finishProfileTo = buyerReturn ? createTo : withReturnTo('/onboarding', next);
+  const afterLogin = next ?? (profile?.isAdmin ? '/admin' : '/cuenta');
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -27,7 +29,11 @@ export function LoginPage() {
     setError(null);
     try {
       const signedIn = await signIn(email.trim(), password);
-      navigate(next ?? (signedIn?.isAdmin ? '/admin' : '/cuenta'), { replace: true });
+      if (!signedIn) {
+        navigate(finishProfileTo, { replace: true });
+        return;
+      }
+      navigate(next ?? (signedIn.isAdmin ? '/admin' : '/cuenta'), { replace: true });
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {
@@ -35,10 +41,19 @@ export function LoginPage() {
     }
   };
 
-  const buyerReturn = isBuyerReturn(next);
-  const createTo = buyerReturn
-    ? withReturnTo('/onboarding/consumidor', next)
-    : withReturnTo('/onboarding', next);
+  if (loading) {
+    return (
+      <OnboardingShell
+        eyebrow="Cuenta"
+        title="Cargando tu cuenta…"
+        exitTo={loginExitTo(next)}
+      >
+        <p style={{ margin: 0, color: 'var(--muted)' }}>Un momento.</p>
+      </OnboardingShell>
+    );
+  }
+  if (profile) return <Navigate to={afterLogin} replace />;
+  if (userId) return <Navigate to={finishProfileTo} replace />;
 
   return (
     <OnboardingShell
