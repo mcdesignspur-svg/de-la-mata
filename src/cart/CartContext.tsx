@@ -18,6 +18,7 @@ type CartState = {
   itemCount: number;
   subtotal: number;
   notice: string | null;
+  noticeKind: 'added' | 'info' | null;
   announce: (message: string) => void;
   dismissNotice: () => void;
 };
@@ -44,6 +45,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const { getProductById, products, loading, error } = useCatalog();
   const [lines, setLines] = useState<CartLine[]>(readInitial);
   const [notice, setNotice] = useState<string | null>(null);
+  const [noticeKind, setNoticeKind] = useState<'added' | 'info' | null>(null);
+
+  const clearNotice = () => {
+    setNotice(null);
+    setNoticeKind(null);
+  };
   const linesRef = useRef(lines);
   linesRef.current = lines;
 
@@ -56,6 +63,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const product = getProductById(productId);
     if (!product || qty <= 0) return;
     setNotice(`${product.name} · ${formatQty(qty, product.unit)} en el carrito.`);
+    setNoticeKind('added');
   };
 
   useEffect(() => {
@@ -82,7 +90,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const remove = useCallback((productId: string) => {
     remember(linesRef.current.filter(l => l.productId !== productId));
-    setNotice(null);
+    clearNotice();
   }, []);
 
   const setQty = useCallback((productId: string, qty: number) => {
@@ -91,7 +99,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!prev.some(l => l.productId === productId)) return;
     if (qty <= 0) {
       remember(prev.filter(l => l.productId !== productId));
-      setNotice(null);
+      clearNotice();
       return;
     }
     const capped = stock == null ? qty : Math.min(qty, stock);
@@ -101,10 +109,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(() => {
     remember([]);
-    setNotice(null);
+    clearNotice();
   }, []);
-  const announce = useCallback((message: string) => setNotice(message), []);
-  const dismissNotice = useCallback(() => setNotice(null), []);
+  const announce = useCallback((message: string) => {
+    setNotice(message);
+    setNoticeKind('info');
+  }, []);
+  const dismissNotice = useCallback(() => {
+    setNotice(null);
+    setNoticeKind(null);
+  }, []);
 
   useEffect(() => {
     if (loading || error || products.length === 0) return;
@@ -126,6 +140,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       if (changed) {
         setNotice('Actualizamos tu carrito porque cambió la cosecha disponible.');
+        setNoticeKind('info');
       }
       return changed ? next : prev;
     });
@@ -142,7 +157,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return { itemCount: count, subtotal: total };
   }, [lines, getProductById]);
 
-  const value: CartState = { lines, add, remove, setQty, clear, itemCount, subtotal, notice, announce, dismissNotice };
+  const value: CartState = { lines, add, remove, setQty, clear, itemCount, subtotal, notice, noticeKind, announce, dismissNotice };
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>;
 }
 
