@@ -6,6 +6,7 @@ import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { loginHref } from '../lib/returnTo';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
+import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
 import { unitDisplay } from '../data/products';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -392,6 +393,7 @@ export function CajitaPage() {
                   {selectedPoint ? <span style={{ whiteSpace: 'nowrap' }}>{formatSchedule(selectedPoint.schedule)}</span> : null}
                   {selectedPoint ? ` · ${pickupTodayLabel(selectedPoint.schedule)}` : ''}
                 </div>
+                {selectedPoint && <PickupDirectionsLink point={selectedPoint} />}
                 {reservation.status !== 'pausada' && nextPickup && (
                   <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
                     Próximo recogido: {nextPickup}
@@ -499,6 +501,7 @@ export function CajitaPage() {
                       {nextPickup ? ` · próximo recogido ${nextPickup}` : ''}
                     </div>
                   )}
+                  {selectedPoint && <PickupDirectionsLink point={selectedPoint} />}
                 </div>
 
                 <div className="split-row" style={{
