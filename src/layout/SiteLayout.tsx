@@ -1,15 +1,21 @@
 import { useEffect, useLayoutEffect } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { useCart } from '../cart/CartContext';
 
 export function SiteLayout() {
   const { pathname, hash } = useLocation();
-  const { notice, dismissNotice } = useCart();
+  const { notice, noticeKind, dismissNotice } = useCart();
+  const showAddedNotice = Boolean(notice) && !(pathname === '/checkout' && noticeKind === 'added');
+
   useEffect(() => {
     if (!hash) window.scrollTo({ top: 0 });
   }, [pathname, hash]);
+
+  useLayoutEffect(() => {
+    if (pathname === '/checkout' && noticeKind === 'added') dismissNotice();
+  }, [pathname, noticeKind, dismissNotice]);
 
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -28,16 +34,21 @@ export function SiteLayout() {
       observer.disconnect();
       root.style.setProperty('--cart-notice-h', '0px');
     };
-  }, [notice]);
+  }, [notice, showAddedNotice]);
 
   return (
     <div className="site-shell">
       <SiteHeader />
-      {notice && (
+      {notice && showAddedNotice && (
         <div className="cart-notice" role="status">
           <div className="container cart-notice-inner">
             <p>{notice}</p>
-            <button type="button" onClick={dismissNotice}>Cerrar</button>
+            <div className="cart-notice-actions">
+              {noticeKind === 'added' && (
+                <Link to="/checkout">Ver carrito</Link>
+              )}
+              <button type="button" onClick={dismissNotice}>Cerrar</button>
+            </div>
           </div>
         </div>
       )}
