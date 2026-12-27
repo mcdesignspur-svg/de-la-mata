@@ -9,6 +9,7 @@ import { authErrorMessage } from '../../lib/neon';
 import { safeReturnTo } from '../../lib/returnTo';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { formatSchedule } from '../../lib/pickup';
+import { PasswordField } from '../../components/PasswordField';
 
 const TOTAL_STEPS = 4;
 
@@ -143,9 +144,13 @@ export function ConsumidorOnboarding() {
           </div>
           <div className="field">
             <label className="field-label" htmlFor="c-password">Contraseña</label>
-            <input id="c-password" className="field-input" type="password" autoComplete="new-password"
-              value={draft.password} onChange={e => update({ password: e.target.value })}
-              placeholder="Mínimo 8 caracteres"/>
+            <PasswordField
+              id="c-password"
+              autoComplete="new-password"
+              value={draft.password}
+              onChange={password => update({ password })}
+              placeholder="Mínimo 8 caracteres"
+            />
           </div>
           <div className="field">
             <label className="field-label" htmlFor="c-phone">Teléfono</label>

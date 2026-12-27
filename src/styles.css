@@ -1081,6 +1081,29 @@ button { font-family: inherit; }
   border-color: var(--savia);
   box-shadow: 0 0 0 3px rgba(34, 90, 64, 0.12);
 }
+.password-field {
+  position: relative;
+}
+.password-field .field-input {
+  padding-right: 88px;
+}
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--savia);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
 
 /* ─────────────────────────────────────────────────────
    Misc
