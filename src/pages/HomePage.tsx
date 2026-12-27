@@ -12,6 +12,7 @@ import { neon } from '../lib/neon';
 import { formatPickupWhen } from '../lib/pickup';
 import { labelOrderStatus } from '../lib/orderStatus';
 import { labelCajitaSize } from '../lib/cajita';
+import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
 
 type OpenOrder = {
   id: string;
@@ -66,6 +67,32 @@ export function HomePage() {
   const openPickup = openOrder ? getPickupById(openOrder.pickup_id) : undefined;
   const cajitaPickup = cajita ? getPickupById(cajita.pickup_id) : undefined;
 
+  const loadPickupNotices = () => {
+    if (sessionLoading || !userId || profile?.type !== 'consumidor') {
+      setOpenOrders([]);
+      setCajita(null);
+      return;
+    }
+    void Promise.all([
+      neon
+        .from('orders')
+        .select('id, status, pickup_id')
+        .eq('buyer_user_id', userId)
+        .in('status', ['reservado', 'empacado'])
+        .order('created_at', { ascending: false }),
+      neon
+        .from('cajita_reservations')
+        .select('id, size, status, pickup_id')
+        .eq('user_id', userId)
+        .in('status', ['reservada', 'pausada'])
+        .order('created_at', { ascending: false })
+        .limit(1),
+    ]).then(([orderResult, cajitaResult]) => {
+      setOpenOrders(orderResult.error ? [] : ((orderResult.data ?? []) as OpenOrder[]));
+      setCajita(cajitaResult.error ? null : (((cajitaResult.data ?? []) as OpenCajita[])[0] ?? null));
+    });
+  };
+
   useEffect(() => {
     if (sessionLoading || !userId || profile?.type !== 'consumidor') {
       setOpenOrders([]);
@@ -94,6 +121,7 @@ export function HomePage() {
     });
     return () => { cancelled = true; };
   }, [sessionLoading, userId, profile?.type]);
+  useRefreshOnVisible(loadPickupNotices, Boolean(!sessionLoading && userId && profile?.type === 'consumidor'));
 
   useEffect(() => {
     const next = new URLSearchParams();

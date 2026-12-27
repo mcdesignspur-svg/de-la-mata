@@ -6,6 +6,7 @@ import { formatOrderDate, labelOrderStatus, orderChargeNote } from '../lib/order
 import { formatPhone } from '../lib/phone';
 import { formatPickupWhen, formatSchedule } from '../lib/pickup';
 import { formatQty } from '../data/products';
+import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
 
 type OrderRow = {
   id: string;
@@ -41,14 +42,14 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
   const [error, setError] = useState<string | null>(null);
   const [loadingOrders, setLoadingOrders] = useState(true);
 
-  const load = async () => {
+  const load = async (quiet = false) => {
     if (!farmSlug) {
       setOrders([]);
       setItems([]);
       setLoadingOrders(false);
       return;
     }
-    setLoadingOrders(true);
+    if (!quiet) setLoadingOrders(true);
     const withFarmStatus = await neon
       .from('order_items')
       .select('order_id, product_id, name, qty, line_total, fulfillment_status')
@@ -108,6 +109,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
   };
 
   useEffect(() => { void load(); }, [farmSlug]);
+  useRefreshOnVisible(() => { void load(true); }, Boolean(farmSlug));
 
   const advance = async (id: string, status: 'empacado' | 'recogido') => {
     if (status === 'recogido' && !window.confirm('¿Marcar este pedido como recogido?')) return;
