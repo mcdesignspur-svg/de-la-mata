@@ -1,10 +1,24 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useCatalog } from '../catalog/CatalogContext';
 
-function titleFor(pathname: string): string {
+function farmSlugFrom(pathname: string): string {
+  if (!pathname.startsWith('/finca/')) return '';
+  const raw = pathname.slice('/finca/'.length).split('/')[0] ?? '';
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+function titleFor(pathname: string, farmName: string | undefined, catalogReady: boolean): string {
   if (pathname === '/') return 'De La Mata';
   if (pathname === '/mercado') return 'Mercado · De La Mata';
-  if (pathname.startsWith('/finca/')) return 'Finca · De La Mata';
+  if (pathname.startsWith('/finca/')) {
+    if (!catalogReady) return 'Finca · De La Mata';
+    return farmName ? `${farmName} · De La Mata` : 'Finca no encontrada · De La Mata';
+  }
   if (pathname === '/cajita') return 'Cajita Local · De La Mata';
   if (pathname === '/mapa') return 'Puntos de recogido · De La Mata';
   if (pathname === '/checkout') return 'Reservar · De La Mata';
@@ -20,8 +34,10 @@ function titleFor(pathname: string): string {
 
 export function RouteTitle() {
   const { pathname } = useLocation();
+  const { getFarmBySlug, loading } = useCatalog();
+  const farm = getFarmBySlug(farmSlugFrom(pathname));
   useEffect(() => {
-    document.title = titleFor(pathname);
-  }, [pathname]);
+    document.title = titleFor(pathname, farm?.name, !loading);
+  }, [pathname, farm?.name, loading]);
   return null;
 }
