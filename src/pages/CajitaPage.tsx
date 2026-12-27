@@ -201,6 +201,9 @@ export function CajitaPage() {
   };
 
   const selected = sizes.find(s => s.id === size)!;
+  const sizeLocked = Boolean(reservation) && !editing;
+  const shownSize = sizeLocked && reservation ? reservation.size : size;
+  const reservedSize = reservation ? sizes.find(s => s.id === reservation.size) ?? selected : selected;
   const selectedPoint = pickupPoints.find(p => p.id === selectedPickup);
   const nextPickup = selectedPoint ? formatPickupWhen(selectedPoint.schedule) : '';
 
@@ -264,35 +267,31 @@ export function CajitaPage() {
       </section>
 
       <section className="container" style={{ marginTop: 64 }}>
-        <h2 className="section-title" style={{ marginBottom: 8 }}>Escoge tu tamaño</h2>
+        <h2 className="section-title" style={{ marginBottom: 8 }}>
+          {sizeLocked ? 'Tamaño reservado' : 'Escoge tu tamaño'}
+        </h2>
         <p style={{ fontSize: 14, color: 'var(--ink-soft)', margin: '0 0 24px' }}>
-          Los montos son de referencia. La reserva se guarda y todavía no se cobra.
+          {sizeLocked
+            ? 'Este es el tamaño de tu reserva. Para cambiarlo, usa Ajustar selección. Los montos son de referencia y todavía no se cobra.'
+            : 'Los montos son de referencia. La reserva se guarda y todavía no se cobra.'}
         </p>
         <div style={{
           display: 'grid', gap: 16,
           gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
         }}>
           {sizes.map(s => {
-            const active = size === s.id;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => {
-                  sizeChosen.current = true;
-                  setSize(s.id);
-                }}
-                className="card"
-                style={{
-                  padding: 20,
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  border: active ? '2px solid var(--savia)' : '1px solid var(--line-soft)',
-                  background: active ? '#fff' : '#fff',
-                  boxShadow: active ? '0 8px 24px rgba(23,64,45,0.08)' : 'none',
-                  transition: 'box-shadow 160ms, border-color 160ms',
-                }}
-              >
+            const active = shownSize === s.id;
+            const cardStyle = {
+              padding: 20,
+              textAlign: 'left' as const,
+              cursor: sizeLocked ? 'default' : 'pointer',
+              border: active ? '2px solid var(--savia)' : '1px solid var(--line-soft)',
+              background: '#fff',
+              boxShadow: active ? '0 8px 24px rgba(23,64,45,0.08)' : 'none',
+              transition: 'box-shadow 160ms, border-color 160ms',
+            };
+            const body = (
+              <>
                 <div className="eyebrow">{s.weight}</div>
                 <div className="serif" style={{
                   fontSize: 26, fontWeight: 500, marginTop: 6,
@@ -311,6 +310,33 @@ export function CajitaPage() {
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
                   Precio de referencia · todavía no se cobra
                 </div>
+              </>
+            );
+            if (sizeLocked) {
+              return (
+                <div
+                  key={s.id}
+                  className="card"
+                  aria-current={active ? 'true' : undefined}
+                  style={cardStyle}
+                >
+                  {body}
+                </div>
+              );
+            }
+            return (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  sizeChosen.current = true;
+                  setSize(s.id);
+                }}
+                className="card"
+                style={cardStyle}
+              >
+                {body}
               </button>
             );
           })}
@@ -351,7 +377,7 @@ export function CajitaPage() {
                   {reservation.status === 'pausada' ? 'Pausada' : 'Reservada'}
                 </div>
                 <div style={{ fontSize: 16, fontWeight: 600, marginTop: 8 }}>
-                  Cajita {selected.label} · ${selected.price} de referencia · sin cobro
+                  Cajita {reservedSize.label} · ${reservedSize.price} de referencia · sin cobro
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
                   Recogido en {selectedPoint?.name}
