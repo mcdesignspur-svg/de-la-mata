@@ -40,7 +40,10 @@ async function keepOneActiveCajita(userId: string): Promise<{ row: CajitaReserva
     .eq('user_id', userId)
     .neq('status', 'cancelada')
     .order('created_at', { ascending: true });
-  if (error) return { row: null, error: 'No se pudo cargar tu cajita.' };
+  if (error) {
+    const message = authErrorMessage(error);
+    return { row: null, error: message !== error.message ? message : 'No se pudo cargar tu cajita.' };
+  }
   const rows = (data ?? []) as CajitaReservation[];
   const [keep, ...extras] = rows;
   for (const extra of extras) {
@@ -70,6 +73,7 @@ export function CajitaPage() {
   const [reservation, setReservation] = useState<CajitaReservation | null>(null);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingReservation, setLoadingReservation] = useState(Boolean(userId));
   const [savingPhone, setSavingPhone] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -100,18 +104,20 @@ export function CajitaPage() {
   const loadReservation = (quiet = false) => {
     if (!userId) {
       setReservation(null);
+      setLoadError(null);
       setLoadingReservation(false);
       return;
     }
     const id = ++reservationLoad.current;
     if (!quiet) setLoadingReservation(true);
-    void keepOneActiveCajita(userId).then(({ row, error: loadError }) => {
+    void keepOneActiveCajita(userId).then(({ row, error: nextLoadError }) => {
       if (id !== reservationLoad.current) return;
-      if (loadError) {
-        if (!quiet) setError(loadError);
+      if (nextLoadError) {
+        if (!quiet) setLoadError(nextLoadError);
         setLoadingReservation(false);
         return;
       }
+      setLoadError(null);
       setReservation(row);
       if (row && !editingRef.current) {
         setSize(row.size);
@@ -467,10 +473,12 @@ export function CajitaPage() {
         }}>
           <div>
             <h2 className="section-title" style={{ marginBottom: 8 }}>
-              {reservation && !editing ? 'Tu cajita' : 'Reserva tu cajita'}
+              {(reservation && !editing) || (loadError && !reservation) ? 'Tu cajita' : 'Reserva tu cajita'}
             </h2>
             <p style={{ color: 'var(--ink-soft)', fontSize: 15, lineHeight: 1.6, marginBottom: 24, marginTop: 0 }}>
-              {reservation && !editing
+              {loadError && !reservation
+                ? 'No pudimos ver si ya tienes una cajita reservada.'
+                : reservation && !editing
                 ? reservation.status === 'pausada'
                   ? 'La cajita está pausada. Puedes reanudarla cuando quieras. Todavía no se cobra.'
                   : 'La reserva quedó guardada en tu cuenta. Todavía no se envía un correo ni se cobra.'
@@ -483,6 +491,18 @@ export function CajitaPage() {
 
             {loadingReservation ? (
               <div className="card card-pad" style={{ color: 'var(--muted)' }}>Cargando tu cajita…</div>
+            ) : loadError && !reservation ? (
+              <div>
+                <p style={{ color: 'var(--tierra)', marginTop: 0 }}>{loadError}</p>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ minHeight: 44 }}
+                  onClick={() => loadReservation()}
+                >
+                  Intentar de nuevo
+                </button>
+              </div>
             ) : reservation && !editing ? (
               <div id="cajita-reserva" className="card card-pad" style={{
                 background: 'rgba(76, 157, 47, 0.08)',
