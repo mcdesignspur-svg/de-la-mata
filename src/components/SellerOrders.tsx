@@ -6,7 +6,7 @@ import { formatOrderDate, labelOrderStatus, orderChargeNote } from '../lib/order
 import { formatPhone } from '../lib/phone';
 import { formatPickupWhen, formatSchedule } from '../lib/pickup';
 import { formatQty } from '../data/products';
-import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
+import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
 import { announceOrderChanged, subscribeOrderChanged } from '../lib/orderSync';
 import { useProfile } from '../auth/ProfileContext';
 
@@ -113,6 +113,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
 
   useEffect(() => { void load(); }, [farmSlug]);
   useRefreshOnVisible(() => { void load(true); }, Boolean(farmSlug));
+  useRefreshWhileVisible(() => { void load(true); }, Boolean(farmSlug));
   const loadRef = useRef(load);
   loadRef.current = load;
   useEffect(() => subscribeOrderChanged(() => { void loadRef.current(true); }), []);

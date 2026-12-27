@@ -12,7 +12,7 @@ import { neon } from '../lib/neon';
 import { formatPickupWhen } from '../lib/pickup';
 import { labelOrderStatus } from '../lib/orderStatus';
 import { labelCajitaSize } from '../lib/cajita';
-import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
+import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
 import { subscribeCajitaChanged } from '../lib/cajitaSync';
 import { subscribeOrderChanged } from '../lib/orderSync';
 
@@ -124,6 +124,7 @@ export function HomePage() {
     return () => { cancelled = true; };
   }, [sessionLoading, userId, profile?.type]);
   useRefreshOnVisible(loadPickupNotices, Boolean(!sessionLoading && userId && profile?.type === 'consumidor'));
+  useRefreshWhileVisible(loadPickupNotices, Boolean(!sessionLoading && userId && profile?.type === 'consumidor'));
   const loadPickupNoticesRef = useRef(loadPickupNotices);
   loadPickupNoticesRef.current = loadPickupNotices;
   useEffect(() => subscribeCajitaChanged(() => { loadPickupNoticesRef.current(); }), []);

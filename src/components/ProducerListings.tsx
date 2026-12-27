@@ -5,7 +5,7 @@ import type { ProduceKind } from './primitives';
 import { neon } from '../lib/neon';
 import { useCatalog } from '../catalog/CatalogContext';
 import { FreshnessBadge } from './FreshnessBadge';
-import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
+import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
 import { useProfile } from '../auth/ProfileContext';
 
 type Listing = {
@@ -44,6 +44,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
 
   useEffect(() => { void load(); }, [farmSlug]);
   useRefreshOnVisible(() => { void load(); }, Boolean(farmSlug) && !pending);
+  useRefreshWhileVisible(() => { void load(); }, Boolean(farmSlug) && !pending);
 
   const gradeFields = (nextGrade: FreshnessGrade) => ({
     freshness_grade: nextGrade,
