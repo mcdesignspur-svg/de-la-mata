@@ -521,7 +521,8 @@ button { font-family: inherit; }
   min-height: 44px;
   color: var(--savia);
 }
-.pickup-map-link {
+.pickup-map-link,
+.dest-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -529,7 +530,8 @@ button { font-family: inherit; }
   font-weight: 600;
   text-decoration: none;
 }
-.pickup-map-link:hover { text-decoration: underline; }
+.pickup-map-link:hover,
+.dest-link:hover { text-decoration: underline; }
 
 /* ─────────────────────────────────────────────────────
    Chip

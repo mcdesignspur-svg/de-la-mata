@@ -252,12 +252,27 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         )}
         {orderItems.length > 0 && (
           <div style={{ fontSize: 13, marginTop: 8, display: 'grid', gap: 4 }}>
-            {orderItems.map(item => (
+            {orderItems.map(item => {
+              const farm = getFarmBySlug(item.farm_slug);
+              const productTo = item.farm_slug ? `/finca/${item.farm_slug}#producto-${item.product_id}` : '';
+              return (
               <div key={`${item.order_id}-${item.product_id}`}>
-                {item.name} · {formatQty(Number(item.qty), getProductById(item.product_id)?.unit)}
-                {order.status !== 'cancelado' ? ` · ${getFarmBySlug(item.farm_slug)?.name ?? item.farm_slug} · ${labelOrderStatus(item.fulfillment_status)}` : ''}
+                <div>
+                  {productTo
+                    ? <Link to={productTo} className="dest-link">{item.name}</Link>
+                    : item.name}
+                  {' · '}
+                  {formatQty(Number(item.qty), getProductById(item.product_id)?.unit)}
+                  {order.status !== 'cancelado' ? ` · ${labelOrderStatus(item.fulfillment_status)}` : ''}
+                </div>
+                <div>
+                  {farm
+                    ? <Link to={`/finca/${farm.slug}`} className="dest-link">{farm.name}</Link>
+                    : item.farm_slug}
+                </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
@@ -336,9 +351,13 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                 return (
                   <div key={line.productId} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 600 }}>{product.name}</div>
+                      <Link to={`/finca/${product.farmSlug}#producto-${product.id}`} className="dest-link">{product.name}</Link>
                       <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                        {farm?.name ?? product.farmSlug} · {formatQty(line.qty, product.unit)}
+                        {farm
+                          ? <Link to={`/finca/${farm.slug}`} className="dest-link">{farm.name}</Link>
+                          : product.farmSlug}
+                        {' · '}
+                        {formatQty(line.qty, product.unit)}
                       </div>
                     </div>
                     <div className="serif" style={{ fontSize: 15, fontWeight: 500, color: 'var(--savia)' }}>
