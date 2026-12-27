@@ -1,8 +1,8 @@
 import {
-  createContext, useContext, useEffect, useMemo, useState, useCallback,
+  createContext, useContext, useEffect, useMemo, useRef, useState, useCallback,
   type ReactNode,
 } from 'react';
-import { effectivePrice } from '../data/products';
+import { effectivePrice, formatQty } from '../data/products';
 import { useCatalog } from '../catalog/CatalogContext';
 
 const STORAGE_KEY = 'dlm:cart:v1';
@@ -44,6 +44,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const { getProductById, products, loading, error } = useCatalog();
   const [lines, setLines] = useState<CartLine[]>(readInitial);
   const [notice, setNotice] = useState<string | null>(null);
+  const linesRef = useRef(lines);
+  linesRef.current = lines;
+
+  const remember = (next: CartLine[]) => {
+    linesRef.current = next;
+    setLines(next);
+  };
+
+  const sayInCart = (productId: string, qty: number) => {
+    const product = getProductById(productId);
+    if (!product || qty <= 0) return;
+    setNotice(`${product.name} · ${formatQty(qty, product.unit)} en el carrito.`);
+  };
 
   useEffect(() => {
     try {
@@ -54,33 +67,42 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [lines]);
 
   const add = useCallback((productId: string, qty: number = 1) => {
-    const stock = getProductById(productId)?.stock;
-    setLines(prev => {
-      const existing = prev.find(l => l.productId === productId);
-      const nextQty = (existing?.qty ?? 0) + qty;
-      const capped = stock == null ? nextQty : Math.min(nextQty, stock);
-      if (capped <= 0) return prev;
-      if (existing) {
-        return prev.map(l => l.productId === productId ? { ...l, qty: capped } : l);
-      }
-      return [...prev, { productId, qty: capped }];
-    });
+    const product = getProductById(productId);
+    const stock = product?.stock;
+    const prev = linesRef.current;
+    const existing = prev.find(l => l.productId === productId);
+    const current = existing?.qty ?? 0;
+    const capped = stock == null ? current + qty : Math.min(current + qty, stock);
+    if (capped <= 0 || capped <= current) return;
+    remember(existing
+      ? prev.map(l => l.productId === productId ? { ...l, qty: capped } : l)
+      : [...prev, { productId, qty: capped }]);
+    sayInCart(productId, capped);
   }, [getProductById]);
 
   const remove = useCallback((productId: string) => {
-    setLines(prev => prev.filter(l => l.productId !== productId));
+    remember(linesRef.current.filter(l => l.productId !== productId));
+    setNotice(null);
   }, []);
 
   const setQty = useCallback((productId: string, qty: number) => {
     const stock = getProductById(productId)?.stock;
-    setLines(prev => {
-      if (qty <= 0) return prev.filter(l => l.productId !== productId);
-      const capped = stock == null ? qty : Math.min(qty, stock);
-      return prev.map(l => l.productId === productId ? { ...l, qty: capped } : l);
-    });
+    const prev = linesRef.current;
+    if (!prev.some(l => l.productId === productId)) return;
+    if (qty <= 0) {
+      remember(prev.filter(l => l.productId !== productId));
+      setNotice(null);
+      return;
+    }
+    const capped = stock == null ? qty : Math.min(qty, stock);
+    remember(prev.map(l => l.productId === productId ? { ...l, qty: capped } : l));
+    sayInCart(productId, capped);
   }, [getProductById]);
 
-  const clear = useCallback(() => setLines([]), []);
+  const clear = useCallback(() => {
+    remember([]);
+    setNotice(null);
+  }, []);
   const announce = useCallback((message: string) => setNotice(message), []);
   const dismissNotice = useCallback(() => setNotice(null), []);
 
