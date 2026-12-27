@@ -10,6 +10,7 @@ import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
 import { unitDisplay } from '../data/products';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
   { id: 'pareja',    label: 'Pareja',    weight: '6 lb',  price: 28, serves: '2 personas · semana' },
@@ -50,6 +51,9 @@ export function CajitaPage() {
   const [loadingReservation, setLoadingReservation] = useState(Boolean(userId));
   const [savingPhone, setSavingPhone] = useState(false);
   const sizeChosen = useRef(false);
+  const editingRef = useRef(false);
+  editingRef.current = editing;
+  const reservationLoad = useRef(0);
 
   const profilePickup = profile?.type === 'consumidor' && pickupPoints.some(point => point.id === profile.pickupId) ? profile.pickupId : '';
   const pickupFromMap = pickupPoints.some(point => point.id === requestedPickup) ? requestedPickup : '';
@@ -69,14 +73,14 @@ export function CajitaPage() {
     }
   }, [profile, reservation]);
 
-  useEffect(() => {
+  const loadReservation = (quiet = false) => {
     if (!userId) {
       setReservation(null);
       setLoadingReservation(false);
       return;
     }
-    let cancelled = false;
-    setLoadingReservation(true);
+    const id = ++reservationLoad.current;
+    if (!quiet) setLoadingReservation(true);
     void neon
       .from('cajita_reservations')
       .select('id, size, pickup_id, status')
@@ -85,22 +89,28 @@ export function CajitaPage() {
       .order('created_at', { ascending: false })
       .limit(1)
       .then(({ data, error: loadError }) => {
-        if (cancelled) return;
+        if (id !== reservationLoad.current) return;
         if (loadError) {
-          setError('No se pudo cargar tu cajita.');
+          if (!quiet) setError('No se pudo cargar tu cajita.');
           setLoadingReservation(false);
           return;
         }
         const row = ((data ?? []) as CajitaReservation[])[0] ?? null;
         setReservation(row);
-        if (row) {
+        if (row && !editingRef.current) {
           setSize(row.size);
           setPickup(row.pickup_id);
         }
+        if (!row && quiet) setEditing(false);
         setLoadingReservation(false);
       });
-    return () => { cancelled = true; };
+  };
+
+  useEffect(() => {
+    loadReservation();
+    return () => { reservationLoad.current += 1; };
   }, [userId]);
+  useRefreshOnVisible(() => { loadReservation(true); }, Boolean(userId));
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

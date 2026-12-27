@@ -7,6 +7,7 @@ import type { PickupPoint } from '../data/pickup-points';
 import type { Product } from '../data/products';
 import { mapFarm, mapPickup, mapProduct } from '../lib/catalogMap';
 import { authErrorMessage, neon, neonConfigured } from '../lib/neon';
+import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
 
 export type CatalogProduct = Product & { stock: number; active: boolean };
 
@@ -32,8 +33,10 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const loadedOnce = useRef(false);
+  const requestId = useRef(0);
 
   const reload = useCallback(async () => {
+    const id = ++requestId.current;
     if (!neonConfigured) {
       setError('Falta configurar la base de datos.');
       setLoading(false);
@@ -45,9 +48,11 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       neon.from('products').select('*').eq('active', true).order('name'),
       neon.from('pickup_points').select('*').order('name'),
     ]);
+    if (id !== requestId.current) return;
     const firstError = farmRes.error || productRes.error || pickupRes.error;
     if (firstError) {
-      setError(authErrorMessage(firstError));
+      // Keep the harvest already on screen if a later refresh fails.
+      if (!loadedOnce.current) setError(authErrorMessage(firstError));
       setLoading(false);
       return;
     }
@@ -62,6 +67,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void reload();
   }, [reload]);
+  useRefreshOnVisible(() => { void reload(); });
 
   const value = useMemo<CatalogState>(() => ({
     farms,
