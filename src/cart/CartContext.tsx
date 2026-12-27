@@ -54,6 +54,24 @@ function persist(lines: CartLine[]) {
   }
 }
 
+function latestLines(fallback: CartLine[]): CartLine[] {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    if (window.localStorage.getItem(STORAGE_KEY) == null) return fallback;
+    return readInitial();
+  } catch {
+    return fallback;
+  }
+}
+
+function withCartLock(run: () => void) {
+  if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+    void navigator.locks.request('dlm-cart', run);
+    return;
+  }
+  run();
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const { getProductById, products, loading, error } = useCatalog();
   const [lines, setLines] = useState<CartLine[]>(readInitial);
@@ -81,10 +99,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    persist(lines);
-  }, [lines]);
-
-  useEffect(() => {
     const sync = (event: StorageEvent) => {
       if (event.key !== STORAGE_KEY) return;
       const next = readInitial();
@@ -96,41 +110,49 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const add = useCallback((productId: string, qty: number = 1) => {
-    const product = getProductById(productId);
-    const stock = product?.stock;
-    const prev = linesRef.current;
-    const existing = prev.find(l => l.productId === productId);
-    const current = existing?.qty ?? 0;
-    const capped = stock == null ? current + qty : Math.min(current + qty, stock);
-    if (capped <= 0 || capped <= current) return;
-    remember(existing
-      ? prev.map(l => l.productId === productId ? { ...l, qty: capped } : l)
-      : [...prev, { productId, qty: capped }]);
-    sayInCart(productId, capped);
+    withCartLock(() => {
+      const product = getProductById(productId);
+      const stock = product?.stock;
+      const prev = latestLines(linesRef.current);
+      const existing = prev.find(l => l.productId === productId);
+      const current = existing?.qty ?? 0;
+      const capped = stock == null ? current + qty : Math.min(current + qty, stock);
+      if (capped <= 0 || capped <= current) return;
+      remember(existing
+        ? prev.map(l => l.productId === productId ? { ...l, qty: capped } : l)
+        : [...prev, { productId, qty: capped }]);
+      sayInCart(productId, capped);
+    });
   }, [getProductById]);
 
   const remove = useCallback((productId: string) => {
-    remember(linesRef.current.filter(l => l.productId !== productId));
-    clearNotice();
+    withCartLock(() => {
+      remember(latestLines(linesRef.current).filter(l => l.productId !== productId));
+      clearNotice();
+    });
   }, []);
 
   const setQty = useCallback((productId: string, qty: number) => {
-    const stock = getProductById(productId)?.stock;
-    const prev = linesRef.current;
-    if (!prev.some(l => l.productId === productId)) return;
-    if (qty <= 0) {
-      remember(prev.filter(l => l.productId !== productId));
-      clearNotice();
-      return;
-    }
-    const capped = stock == null ? qty : Math.min(qty, stock);
-    remember(prev.map(l => l.productId === productId ? { ...l, qty: capped } : l));
-    sayInCart(productId, capped);
+    withCartLock(() => {
+      const stock = getProductById(productId)?.stock;
+      const prev = latestLines(linesRef.current);
+      if (!prev.some(l => l.productId === productId)) return;
+      if (qty <= 0) {
+        remember(prev.filter(l => l.productId !== productId));
+        clearNotice();
+        return;
+      }
+      const capped = stock == null ? qty : Math.min(qty, stock);
+      remember(prev.map(l => l.productId === productId ? { ...l, qty: capped } : l));
+      sayInCart(productId, capped);
+    });
   }, [getProductById]);
 
   const clear = useCallback(() => {
-    remember([]);
-    clearNotice();
+    withCartLock(() => {
+      remember([]);
+      clearNotice();
+    });
   }, []);
   const announce = useCallback((message: string) => {
     setNotice(message);
@@ -160,6 +182,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         next.push(line);
       }
       if (changed) {
+        linesRef.current = next;
+        persist(next);
         setNotice('Actualizamos tu carrito porque cambió la cosecha disponible.');
         setNoticeKind('info');
       }
