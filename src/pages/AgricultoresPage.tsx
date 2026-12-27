@@ -51,7 +51,8 @@ export function AgricultoresPage() {
   const available = products.filter(product => product.stock > 0);
   const preview = [...available].sort((a, b) => a.name.localeCompare(b.name, 'es')).slice(0, 4);
   const farmer = profile?.type === 'bonafide' || profile?.type === 'patio';
-  const publishTo = farmer ? '/cuenta' : '/onboarding';
+  const accountTo = profile?.isAdmin ? '/admin' : '/cuenta';
+  const publishTo = farmer || profile ? accountTo : '/onboarding';
   const publishHint = farmer
     ? profile?.status === 'active'
       ? 'Abre tu panel. Ahí anotas producto, precio y cantidad, y puedes corregirlos u ocultar la cosecha.'
@@ -164,7 +165,7 @@ export function AgricultoresPage() {
               </ul>
 
               <Link
-                to={`/onboarding/${t.id}`}
+                to={profile ? accountTo : `/onboarding/${t.id}`}
                 className="btn"
                 style={{
                   marginTop: 20,
@@ -173,7 +174,11 @@ export function AgricultoresPage() {
                   width: '100%',
                 }}
               >
-                Empezar onboarding {t.label} {Icons.arrow(16, t.id === 'bonafide' ? '#225A40' : '#F7F1E3')}
+                {profile
+                  ? (profile.type === 'consumidor' ? 'Ir a tu cuenta' : 'Ir a tu panel')
+                  : `Empezar onboarding ${t.label}`}
+                {' '}
+                {Icons.arrow(16, t.id === 'bonafide' ? '#225A40' : '#F7F1E3')}
               </Link>
             </div>
           ))}
@@ -309,34 +314,45 @@ export function AgricultoresPage() {
           borderRadius: 24,
           border: '1px solid rgba(184,98,58,0.2)',
         }}>
-          <div className="eyebrow">Únete</div>
+          <div className="eyebrow">{profile ? 'Tu cuenta' : 'Únete'}</div>
           <h2 className="section-title" style={{ marginTop: 6, marginBottom: 8 }}>
-            Empieza tu onboarding
+            {profile ? 'Ya tienes una cuenta abierta.' : 'Empieza tu onboarding'}
           </h2>
           <p style={{ color: 'var(--ink-soft)', fontSize: 15, lineHeight: 1.6, maxWidth: '50ch', marginTop: 0 }}>
-            Cuatro pasos guiados, sin contrato de exclusividad, sin cuotas mensuales.
-            Escoge el camino correcto y lo terminas en dos minutos.
+            {profile
+              ? 'Cada cuenta queda con un solo perfil. Abre la tuya para seguir.'
+              : 'Cuatro pasos guiados, sin contrato de exclusividad, sin cuotas mensuales. Escoge el camino correcto y lo terminas en dos minutos.'}
           </p>
 
-          <div style={{
-            display: 'grid', gap: 12, marginTop: 24,
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          }}>
-            <Link to="/onboarding/bonafide" className="btn btn-primary" style={{ width: '100%' }}>
-              Onboarding Bonafide {Icons.arrow(16, '#F7F1E3')}
-            </Link>
-            <Link to="/onboarding/patio" className="btn" style={{
-              width: '100%',
-              background: '#FAEBC2',
-              color: '#5a4a2a',
-            }}>
-              Onboarding Patio {Icons.arrow(16, '#5a4a2a')}
-            </Link>
-          </div>
+          {profile ? (
+            <div style={{ marginTop: 24 }}>
+              <Link to={accountTo} className="btn btn-primary">
+                {profile.type === 'consumidor' ? 'Ir a tu cuenta' : 'Ir a tu panel'} {Icons.arrow(16, '#F7F1E3')}
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div style={{
+                display: 'grid', gap: 12, marginTop: 24,
+                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              }}>
+                <Link to="/onboarding/bonafide" className="btn btn-primary" style={{ width: '100%' }}>
+                  Onboarding Bonafide {Icons.arrow(16, '#F7F1E3')}
+                </Link>
+                <Link to="/onboarding/patio" className="btn" style={{
+                  width: '100%',
+                  background: '#FAEBC2',
+                  color: '#5a4a2a',
+                }}>
+                  Onboarding Patio {Icons.arrow(16, '#5a4a2a')}
+                </Link>
+              </div>
 
-          <p className="mono" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 16 }}>
-            ¿No estás seguro? <Link to="/onboarding" className="text-link">Te ayudamos a escoger</Link>
-          </p>
+              <p className="mono" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 16 }}>
+                ¿No estás seguro? <Link to="/onboarding" className="text-link">Te ayudamos a escoger</Link>
+              </p>
+            </>
+          )}
         </div>
       </section>
     </>

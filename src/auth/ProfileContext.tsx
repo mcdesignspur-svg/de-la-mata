@@ -57,6 +57,7 @@ type ProfileDraft =
 type ProfileState = {
   profile: Profile | null;
   userId: string | null;
+  email: string;
   loading: boolean;
   signUp: (email: string, password: string, name: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<Profile | null>;
@@ -292,10 +293,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<ProfileState>(() => ({
-    profile, userId, loading, signUp, signIn, changePassword, saveProfile, refresh, clear,
-  }), [profile, userId, loading, signUp, signIn, changePassword, saveProfile, refresh, clear]);
-
-  void email;
+    profile, userId, email, loading, signUp, signIn, changePassword, saveProfile, refresh, clear,
+  }), [profile, userId, email, loading, signUp, signIn, changePassword, saveProfile, refresh, clear]);
 
   return <ProfileCtx.Provider value={value}>{children}</ProfileCtx.Provider>;
 }

@@ -33,7 +33,7 @@ export function ConsumidorOnboarding() {
     pickupId: '',
     cajitaInterested: true,
   });
-  const { signUp, saveProfile } = useProfile();
+  const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const returnTo = safeReturnTo(params.get('siguiente'));
@@ -42,7 +42,10 @@ export function ConsumidorOnboarding() {
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
 
   const stepValid = (() => {
-    if (step === 1) return draft.name.trim() && draft.email.includes('@') && draft.password.length >= 8 && isValidPhone(draft.phone);
+    if (step === 1) {
+      const identity = Boolean(userId) || (draft.email.includes('@') && draft.password.length >= 8);
+      return Boolean(draft.name.trim()) && identity && isValidPhone(draft.phone);
+    }
     if (step === 2) return draft.town.trim() && Number(draft.householdSize) > 0;
     if (step === 3) return Boolean(draft.pickupId);
     return true;
@@ -64,7 +67,7 @@ export function ConsumidorOnboarding() {
       return;
     }
     try {
-      await signUp(draft.email.trim(), draft.password, draft.name.trim());
+      if (!userId) await signUp(draft.email.trim(), draft.password, draft.name.trim());
       await saveProfile({
         type: 'consumidor',
         name: draft.name.trim(),
@@ -98,7 +101,10 @@ export function ConsumidorOnboarding() {
         : 'Revisa tus datos.'
       }
       subtitle={
-        step === 1 ? 'Nombre, correo, contraseña y teléfono. La finca ve el teléfono en el pedido para el recogido. Todavía no se envía un correo.'
+        step === 1
+          ? (userId
+            ? 'Ya entraste. Completa el nombre y el teléfono de esta cuenta. La finca ve el teléfono en el pedido para el recogido.'
+            : 'Nombre, correo, contraseña y teléfono. La finca ve el teléfono en el pedido para el recogido. Todavía no se envía un correo.')
         : step === 2 ? 'Esto nos ayuda a recomendar el tamaño de la cajita.'
         : step === 3 ? 'Escoge tu punto de recogido y decide si reservas la Cajita Local desde el principio.'
         : <>La cuenta se crea al confirmar. Después te llevamos a {returnTo?.startsWith('/checkout') ? <strong>tu reserva</strong> : returnTo?.startsWith('/cajita') || draft.cajitaInterested ? <strong>tu primera Cajita Local</strong> : <strong>el mercado</strong>}.</>
@@ -121,7 +127,7 @@ export function ConsumidorOnboarding() {
           </>
         ) : (
           <button type="button" className="btn btn-primary" onClick={() => void finish()} style={{ width: '100%' }}>
-            Crear cuenta
+            {userId ? 'Guardar perfil' : 'Crear cuenta'}
           </button>
         )
       }
@@ -134,22 +140,26 @@ export function ConsumidorOnboarding() {
               value={draft.name} onChange={e => update({ name: e.target.value })}
               placeholder="Marisol Rivera"/>
           </div>
-          <div className="field">
-            <label className="field-label" htmlFor="c-email">Correo</label>
-            <input id="c-email" className="field-input" type="email" autoComplete="email" inputMode="email"
-              value={draft.email} onChange={e => update({ email: e.target.value })}
-              placeholder="tu@correo.pr"/>
-          </div>
-          <div className="field">
-            <label className="field-label" htmlFor="c-password">Contraseña</label>
-            <PasswordField
-              id="c-password"
-              autoComplete="new-password"
-              value={draft.password}
-              onChange={password => update({ password })}
-              placeholder="Mínimo 8 caracteres"
-            />
-          </div>
+          {!userId && (
+            <>
+              <div className="field">
+                <label className="field-label" htmlFor="c-email">Correo</label>
+                <input id="c-email" className="field-input" type="email" autoComplete="email" inputMode="email"
+                  value={draft.email} onChange={e => update({ email: e.target.value })}
+                  placeholder="tu@correo.pr"/>
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="c-password">Contraseña</label>
+                <PasswordField
+                  id="c-password"
+                  autoComplete="new-password"
+                  value={draft.password}
+                  onChange={password => update({ password })}
+                  placeholder="Mínimo 8 caracteres"
+                />
+              </div>
+            </>
+          )}
           <div className="field">
             <label className="field-label" htmlFor="c-phone">Teléfono</label>
             <input id="c-phone" className="field-input" type="tel" autoComplete="tel" inputMode="tel"
@@ -247,7 +257,7 @@ export function ConsumidorOnboarding() {
           tier="Consumidor"
           summary={[
             ['Nombre', draft.name],
-            ['Correo', draft.email],
+            ['Correo', userId ? email : draft.email],
             ['Teléfono', formatPhone(draft.phone)],
             ['Pueblo', draft.town],
             ['Hogar', `${draft.householdSize} persona${Number(draft.householdSize) === 1 ? '' : 's'}`],
