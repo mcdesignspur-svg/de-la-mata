@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { OnboardingShell } from './onboarding/OnboardingShell';
 import { authErrorMessage, neon } from '../lib/neon';
+import { PasswordField } from '../components/PasswordField';
 
 export function NuevaContrasenaPage() {
   const [params] = useSearchParams();
@@ -59,26 +60,22 @@ export function NuevaContrasenaPage() {
         <form onSubmit={event => void onSubmit(event)} className="onboarding-field-grid">
           <div className="field">
             <label className="field-label" htmlFor="nueva-password">Contraseña nueva</label>
-            <input
+            <PasswordField
               id="nueva-password"
-              className="field-input"
-              type="password"
               autoComplete="new-password"
               value={password}
-              onChange={e => setPassword(e.target.value)}
+              onChange={setPassword}
               required
               minLength={8}
             />
           </div>
           <div className="field">
             <label className="field-label" htmlFor="nueva-confirm">Repite la contraseña</label>
-            <input
+            <PasswordField
               id="nueva-confirm"
-              className="field-input"
-              type="password"
               autoComplete="new-password"
               value={confirm}
-              onChange={e => setConfirm(e.target.value)}
+              onChange={setConfirm}
               required
               minLength={8}
             />

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useProfile } from '../../auth/ProfileContext';
+import { PasswordField } from '../../components/PasswordField';
 
 export function PasswordSection() {
   const { changePassword } = useProfile();
@@ -42,38 +43,32 @@ export function PasswordSection() {
       <form onSubmit={event => void onSubmit(event)} className="card card-pad" style={{ display: 'grid', gap: 12, padding: 16 }}>
         <div className="field">
           <label className="field-label" htmlFor="password-current">Contraseña actual</label>
-          <input
+          <PasswordField
             id="password-current"
-            className="field-input"
-            type="password"
             autoComplete="current-password"
             value={currentPassword}
-            onChange={e => setCurrentPassword(e.target.value)}
+            onChange={setCurrentPassword}
             required
           />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="password-new">Contraseña nueva</label>
-          <input
+          <PasswordField
             id="password-new"
-            className="field-input"
-            type="password"
             autoComplete="new-password"
             value={newPassword}
-            onChange={e => setNewPassword(e.target.value)}
+            onChange={setNewPassword}
             required
             minLength={8}
           />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="password-confirm">Repite la contraseña nueva</label>
-          <input
+          <PasswordField
             id="password-confirm"
-            className="field-input"
-            type="password"
             autoComplete="new-password"
             value={confirm}
-            onChange={e => setConfirm(e.target.value)}
+            onChange={setConfirm}
             required
             minLength={8}
           />

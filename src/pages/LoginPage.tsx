@@ -4,6 +4,7 @@ import { useProfile } from '../auth/ProfileContext';
 import { authErrorMessage } from '../lib/neon';
 import { safeReturnTo, withReturnTo } from '../lib/returnTo';
 import { OnboardingShell } from './onboarding/OnboardingShell';
+import { PasswordField } from '../components/PasswordField';
 
 export function LoginPage() {
   const { signIn, userId, loading, profile } = useProfile();
@@ -61,13 +62,11 @@ export function LoginPage() {
         </div>
         <div className="field">
           <label className="field-label" htmlFor="login-password">Contraseña</label>
-          <input
+          <PasswordField
             id="login-password"
-            className="field-input"
-            type="password"
             autoComplete="current-password"
             value={password}
-            onChange={e => setPassword(e.target.value)}
+            onChange={setPassword}
             required
             minLength={8}
           />
