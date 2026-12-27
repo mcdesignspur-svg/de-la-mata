@@ -193,7 +193,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     setPhone(formatPhone(profile.phone));
     setTown(profile.town);
     setHousehold(String(profile.householdSize));
-    setPickupId(profile.pickupId || pickupPoints[0]?.id || '');
+    setPickupId(pickupPoints.some(point => point.id === profile.pickupId) ? profile.pickupId : '');
     setEditing(true);
     setSaved(false);
     if (focusPhone) requestAnimationFrame(() => phoneRef.current?.focus());
@@ -439,6 +439,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-pickup">Punto de recogido</label>
                 <select id="cuenta-pickup" className="field-select" value={pickupId} onChange={e => setPickupId(e.target.value)} required>
+                  <option value="">Escoge un punto</option>
                   {pickupPoints.map(point => (
                     <option key={point.id} value={point.id}>{point.name}</option>
                   ))}
