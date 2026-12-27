@@ -532,6 +532,13 @@ button { font-family: inherit; }
 }
 .pickup-map-link:hover,
 .dest-link:hover { text-decoration: underline; }
+.cuenta-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+}
 
 /* ─────────────────────────────────────────────────────
    Chip
