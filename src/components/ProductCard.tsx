@@ -20,7 +20,7 @@ export function ProductCard({ product }: { product: Product }) {
   const harvestNote = visibleFreshnessNote(product);
 
   return (
-    <article className="product-card">
+    <article className="product-card" id={`producto-${product.id}`}>
       <div className="thumb">
         <ProduceGlyph kind={product.kind} size={84}/>
         <span className="freshness">{freshnessNote(product.freshness.grade).toUpperCase()}</span>

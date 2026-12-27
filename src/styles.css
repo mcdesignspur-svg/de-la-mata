@@ -774,6 +774,7 @@ button { font-family: inherit; }
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  scroll-margin-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 16px);
   transition: transform 160ms, box-shadow 160ms;
 }
 @media (hover: hover) {
