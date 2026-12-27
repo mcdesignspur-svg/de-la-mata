@@ -21,7 +21,7 @@ export function CheckoutPage() {
   const requestedTip = Number(params.get('aporte') ?? '0');
   const tip = [0, 2, 5, 10].includes(requestedTip) ? requestedTip : 0;
   const [confirmedId, setConfirmedId] = useState<string | null>(null);
-  const [confirmedSummary, setConfirmedSummary] = useState('');
+  const [confirmedItems, setConfirmedItems] = useState<{ id: string; name: string; farmSlug: string; qtyLabel: string }[]>([]);
   const [confirmedTip, setConfirmedTip] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -111,7 +111,12 @@ export function CheckoutPage() {
       setError(rpcError.message.replace(/\s+\.$/, '.'));
       return;
     }
-    setConfirmedSummary(lineItems.map(({ line, product }) => `${product.name} · ${formatQty(line.qty, product.unit)}`).join(' · '));
+    setConfirmedItems(lineItems.map(({ line, product }) => ({
+      id: product.id,
+      name: product.name,
+      farmSlug: product.farmSlug,
+      qtyLabel: formatQty(line.qty, product.unit),
+    })));
     setConfirmedTip(tip);
     setConfirmedId(typeof data === 'string' ? data : String(data));
     clear();
@@ -133,8 +138,16 @@ export function CheckoutPage() {
             {pickupPoint ? ` Próximo recogido: ${formatPickupWhen(pickupPoint.schedule)}. ` : ' '}
             El cobro todavía no se hace en la app. El estado queda en tu cuenta.
           </p>
-          {confirmedSummary && (
-            <p style={{ marginTop: 12, color: 'var(--ink-soft)' }}>{confirmedSummary}</p>
+          {confirmedItems.length > 0 && (
+            <div style={{ marginTop: 12, display: 'grid', gap: 2 }}>
+              {confirmedItems.map(item => (
+                <div key={item.id} style={{ color: 'var(--ink-soft)' }}>
+                  <Link to={`/finca/${item.farmSlug}#producto-${item.id}`} className="dest-link">{item.name}</Link>
+                  {' · '}
+                  {item.qtyLabel}
+                </div>
+              ))}
+            </div>
           )}
           {confirmedTip > 0 && (
             <p style={{ marginTop: 8, color: 'var(--ink-soft)' }}>

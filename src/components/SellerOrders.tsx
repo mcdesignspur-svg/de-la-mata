@@ -164,8 +164,16 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
                     {formatPhone(order.buyer_phone)}
                   </a>
                 )}
-                <div style={{ fontSize: 13, marginTop: 8 }}>
-                  {orderItems.map(item => `${item.name} · ${formatQty(Number(item.qty), getProductById(item.product_id)?.unit)}`).join(' · ')}
+                <div style={{ fontSize: 13, marginTop: 8, display: 'grid', gap: 2 }}>
+                  {orderItems.map(item => (
+                    <div key={`${item.order_id}-${item.product_id}`}>
+                      {farmSlug && item.product_id
+                        ? <Link to={`/finca/${farmSlug}#producto-${item.product_id}`} className="dest-link">{item.name}</Link>
+                        : item.name}
+                      {' · '}
+                      {formatQty(Number(item.qty), getProductById(item.product_id)?.unit)}
+                    </div>
+                  ))}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
                   {orderChargeNote(status) && <div>{orderChargeNote(status)}</div>}
