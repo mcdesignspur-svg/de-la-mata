@@ -1417,6 +1417,25 @@ button { font-family: inherit; }
 
 /* KPI cards (used in agricultor page) — fluid sizing for 3-up on phones */
 .kpi-card { padding: 14px; }
+.agri-kpi-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  min-height: 44px;
+}
+.agri-preview-card { padding: 8px 14px 4px; }
+.agri-preview-product {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+.agri-preview-farm {
+  margin-left: 62px;
+  font-size: 12px;
+}
 @media (min-width: 700px) { .kpi-card { padding: 20px; } }
 .kpi-value {
   font-weight: 500;
