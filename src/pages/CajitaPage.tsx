@@ -181,7 +181,7 @@ export function CajitaPage() {
           cajitaInterested: profile.cajitaInterested,
         });
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'No se pudo guardar el teléfono.');
+        setError(authErrorMessage(err) || 'No se pudo guardar el teléfono.');
         return;
       }
     }
@@ -262,7 +262,7 @@ export function CajitaPage() {
         cajitaInterested: profile.cajitaInterested,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar el teléfono.');
+      setError(authErrorMessage(err) || 'No se pudo guardar el teléfono.');
     } finally {
       setSavingPhone(false);
     }

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { categories, freshnessNote, unitDisplay } from '../data/products';
 import type { FreshnessGrade } from '../data/products';
 import type { ProduceKind } from './primitives';
-import { neon } from '../lib/neon';
+import { authErrorMessage, neon } from '../lib/neon';
 import { useCatalog } from '../catalog/CatalogContext';
 import { FreshnessBadge } from './FreshnessBadge';
 import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
@@ -38,7 +38,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
       .select('id, name, kind, stock, base_price, unit, freshness_grade, active')
       .eq('farm_slug', farmSlug)
       .order('name');
-    if (queryError) setError(queryError.message);
+    if (queryError) setError(authErrorMessage(queryError));
     else setRows((data ?? []) as Listing[]);
   };
 
@@ -73,7 +73,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
     }
     const { error: updateError } = await neon.from('products').update(patch).eq('id', row.id);
     if (updateError) {
-      setError(updateError.message);
+      setError(authErrorMessage(updateError));
       return;
     }
     await load();
@@ -108,7 +108,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
       organic: getFarmBySlug(farmSlug)?.organic ?? false,
     });
     if (insertError) {
-      setError(insertError.message);
+      setError(authErrorMessage(insertError));
       return;
     }
     setName('');

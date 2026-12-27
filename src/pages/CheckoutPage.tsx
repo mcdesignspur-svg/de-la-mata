@@ -368,7 +368,7 @@ export function CheckoutPage() {
         });
       } catch (err) {
         setBusy(false);
-        setError(err instanceof Error ? err.message : 'No se pudo guardar el teléfono.');
+        setError(authErrorMessage(err) || 'No se pudo guardar el teléfono.');
         return;
       }
     }

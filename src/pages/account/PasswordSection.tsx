@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useProfile } from '../../auth/ProfileContext';
+import { authErrorMessage } from '../../lib/neon';
 import { PasswordField } from '../../components/PasswordField';
 
 export function PasswordSection() {
@@ -35,7 +36,7 @@ export function PasswordSection() {
       setConfirm('');
       setSaved(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cambiar la contraseña.');
+      setError(authErrorMessage(err) || 'No se pudo cambiar la contraseña.');
     } finally {
       setBusy(false);
     }

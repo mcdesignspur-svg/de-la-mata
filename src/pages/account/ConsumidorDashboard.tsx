@@ -6,7 +6,7 @@ import { useCart } from '../../cart/CartContext';
 import { useProfile } from '../../auth/ProfileContext';
 import { effectivePrice, formatQty } from '../../data/products';
 import { useCatalog } from '../../catalog/CatalogContext';
-import { neon } from '../../lib/neon';
+import { authErrorMessage, neon } from '../../lib/neon';
 import { canCancelReservation, formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../../lib/orderStatus';
 import { labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel } from '../../lib/pickup';
@@ -61,6 +61,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const [cajita, setCajita] = useState<CajitaRow | null>(null);
   const cajitaPickup = cajita ? getPickupById(cajita.pickup_id) : undefined;
   const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [loadingOrders, setLoadingOrders] = useState(true);
   const phoneRef = useRef<HTMLInputElement>(null);
 
@@ -124,15 +125,15 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
 
   const saveDetails = async (event: FormEvent) => {
     event.preventDefault();
-    setError(null);
+    setSaveError(null);
     setSaved(false);
     const householdSize = Number(household);
     if (!name.trim() || !town.trim() || !pickupId || !Number.isInteger(householdSize) || householdSize < 1 || householdSize > 20) {
-      setError('Revisa el nombre, el pueblo, las personas del hogar y el punto de recogido.');
+      setSaveError('Revisa el nombre, el pueblo, las personas del hogar y el punto de recogido.');
       return;
     }
     if (!isValidPhone(phone)) {
-      setError(PHONE_HINT);
+      setSaveError(PHONE_HINT);
       return;
     }
     setSaving(true);
@@ -150,7 +151,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
       setEditing(false);
       setSaved(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudieron guardar los cambios.');
+      setSaveError(authErrorMessage(err) || 'No se pudieron guardar los cambios.');
     } finally {
       setSaving(false);
     }
@@ -220,6 +221,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     setPickupId(pickupPoints.some(point => point.id === profile.pickupId) ? profile.pickupId : '');
     setEditing(true);
     setSaved(false);
+    setSaveError(null);
     if (focusPhone) requestAnimationFrame(() => phoneRef.current?.focus());
   };
 
@@ -489,7 +491,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                   </div>
                 )}
               </div>
-              {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
+              {saveError && <p style={{ color: 'var(--tierra)', margin: 0 }}>{saveError}</p>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
                 <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>Cancelar</button>

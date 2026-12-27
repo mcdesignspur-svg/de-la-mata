@@ -4,7 +4,7 @@ import type { PatioProfile } from '../../auth/ProfileContext';
 import { ProducerListings } from '../../components/ProducerListings';
 import { SellerOrders } from '../../components/SellerOrders';
 import { FarmerProfileEditor } from './FarmerProfileEditor';
-import { neon } from '../../lib/neon';
+import { authErrorMessage, neon } from '../../lib/neon';
 import { formatMonthPR, puertoRicoMonthStart } from '../../lib/returnTo';
 import { useRefreshOnVisible, useRefreshWhileVisible } from '../../lib/useRefreshOnVisible';
 
@@ -24,7 +24,7 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
       .select('order_id, line_total')
       .eq('farm_slug', profile.farmSlug);
     if (itemError) {
-      setError(itemError.message);
+      setError(authErrorMessage(itemError));
       return;
     }
     const rows = (items ?? []) as { order_id: string; line_total: number }[];
@@ -41,7 +41,7 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
       .neq('status', 'cancelado')
       .gte('created_at', puertoRicoMonthStart().toISOString());
     if (orderError) {
-      setError(orderError.message);
+      setError(authErrorMessage(orderError));
       return;
     }
     const active = new Set(((orders ?? []) as { id: string }[]).map(order => order.id));
