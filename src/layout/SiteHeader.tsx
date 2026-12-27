@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Link, useLocation } from 'react-router-dom';
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { LeafMark, Icons } from '../components/primitives';
 import { useCart } from '../cart/CartContext';
 import { useProfile, profileLabels } from '../auth/ProfileContext';
@@ -19,6 +19,7 @@ export function SiteHeader() {
   const { getProductById } = useCatalog();
   const { profile, loading, clear } = useProfile();
   const location = useLocation();
+  const navigate = useNavigate();
   const here = `${location.pathname}${location.search}`;
   const entrarTo = loginHref(here);
   const uneteTo = isBuyerReturn(here)
@@ -27,6 +28,8 @@ export function SiteHeader() {
   const cartLabel = cartCountLabel(lines, id => getProductById(id)?.unit);
   const [open, setOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
   // Close profile menu on outside click
@@ -83,9 +86,13 @@ export function SiteHeader() {
               <button
                 type="button"
                 className="profile-pill"
+                aria-label={`${firstName}. Abrir menú de cuenta`}
                 aria-haspopup="menu"
                 aria-expanded={profileMenuOpen}
-                onClick={() => setProfileMenuOpen(o => !o)}
+                onClick={() => {
+                  setProfileMenuOpen(o => !o);
+                  setLeaveError(null);
+                }}
               >
                 <span className="profile-avatar" aria-hidden="true">
                   {firstName.charAt(0).toUpperCase()}
@@ -114,16 +121,32 @@ export function SiteHeader() {
                         Mi Cajita Local
                       </Link>
                     )}
+                    {leaveError && (
+                      <p className="profile-menu-error" role="alert">{leaveError}</p>
+                    )}
                     <button
                       type="button"
                       role="menuitem"
+                      disabled={leaving}
                       onClick={() => {
-                        void clear();
-                        setProfileMenuOpen(false);
+                        void (async () => {
+                          setLeaving(true);
+                          setLeaveError(null);
+                          try {
+                            await clear();
+                            setProfileMenuOpen(false);
+                            navigate('/', { replace: true });
+                            window.scrollTo({ top: 0 });
+                          } catch {
+                            setLeaveError('No se pudo cerrar la sesión. Inténtalo de nuevo.');
+                          } finally {
+                            setLeaving(false);
+                          }
+                        })();
                       }}
                       className="profile-menu-signout"
                     >
-                      Salir
+                      {leaving ? 'Saliendo…' : 'Salir'}
                     </button>
                   </div>
                 </div>
