@@ -8,10 +8,18 @@ import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
 import { formatPickupDate, formatPickupWhen, formatSchedule, labelPickupType, pickupHours, pickupMoment, pickupStillToday, pickupTodayLabel, savePickupChoice } from '../lib/pickup';
 import { labelOrderStatus } from '../lib/orderStatus';
+import { labelCajitaSize } from '../lib/cajita';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 
 type OpenOrder = {
   id: string;
+  status: string;
+  pickup_id: string;
+};
+
+type OpenCajita = {
+  id: string;
+  size: string;
   status: string;
   pickup_id: string;
 };
@@ -24,6 +32,7 @@ export function MapaPage() {
   const requestedPickup = params.get('punto') ?? '';
   const [selectedPickup, setSelectedPickup] = useState('');
   const [openOrders, setOpenOrders] = useState<OpenOrder[]>([]);
+  const [cajita, setCajita] = useState<OpenCajita | null>(null);
   const [ordersReady, setOrdersReady] = useState(false);
   const detailRef = useRef<HTMLDivElement>(null);
   const active = pickupPoints.find(p => p.id === selectedPickup)
@@ -34,8 +43,11 @@ export function MapaPage() {
   const pickupIds = pickupPoints.map(point => point.id).join(',');
   const openOrder = openOrders[0];
   const openPickup = openOrder ? getPickupById(openOrder.pickup_id) : undefined;
+  const cajitaPickup = cajita ? getPickupById(cajita.pickup_id) : undefined;
   const openPickupIds = useMemo(() => new Set(openOrders.map(order => order.pickup_id)), [openOrders]);
   const orderHere = Boolean(openOrder && openOrder.pickup_id === shownId);
+  const cajitaHere = Boolean(cajita && cajita.pickup_id === shownId);
+  const hasPickupNotice = openOrders.length > 0 || Boolean(cajita);
 
   useEffect(() => {
     if (sessionLoading) {
@@ -44,22 +56,32 @@ export function MapaPage() {
     }
     if (!userId || profile?.type !== 'consumidor') {
       setOpenOrders([]);
+      setCajita(null);
       setOrdersReady(true);
       return;
     }
     let cancelled = false;
     setOrdersReady(false);
-    void neon
-      .from('orders')
-      .select('id, status, pickup_id')
-      .eq('buyer_user_id', userId)
-      .in('status', ['reservado', 'empacado'])
-      .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        setOpenOrders(error ? [] : ((data ?? []) as OpenOrder[]));
-        setOrdersReady(true);
-      });
+    void Promise.all([
+      neon
+        .from('orders')
+        .select('id, status, pickup_id')
+        .eq('buyer_user_id', userId)
+        .in('status', ['reservado', 'empacado'])
+        .order('created_at', { ascending: false }),
+      neon
+        .from('cajita_reservations')
+        .select('id, size, status, pickup_id')
+        .eq('user_id', userId)
+        .in('status', ['reservada', 'pausada'])
+        .order('created_at', { ascending: false })
+        .limit(1),
+    ]).then(([orderResult, cajitaResult]) => {
+      if (cancelled) return;
+      setOpenOrders(orderResult.error ? [] : ((orderResult.data ?? []) as OpenOrder[]));
+      setCajita(cajitaResult.error ? null : (((cajitaResult.data ?? []) as OpenCajita[])[0] ?? null));
+      setOrdersReady(true);
+    });
     return () => { cancelled = true; };
   }, [sessionLoading, userId, profile?.type]);
 
@@ -68,11 +90,11 @@ export function MapaPage() {
     if (!requestedPickup || !pickupIds.split(',').includes(requestedPickup)) return;
     setSelectedPickup(requestedPickup);
     savePickupChoice(requestedPickup);
-    if (openOrders.length > 0) return;
+    if (hasPickupNotice) return;
     requestAnimationFrame(() => {
       detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-  }, [ordersReady, requestedPickup, pickupIds, openOrders.length]);
+  }, [ordersReady, requestedPickup, pickupIds, hasPickupNotice]);
 
   const choosePickup = (id: string) => {
     setSelectedPickup(id);
@@ -130,6 +152,39 @@ export function MapaPage() {
               )}
               {openOrders.length > 1 && (
                 <Link to="/cuenta" className="btn btn-ghost">Ver mis reservas</Link>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {cajita && (
+        <section className="container" style={{ marginBottom: 24 }}>
+          <div className="card card-pad">
+            <div className="eyebrow">Cajita</div>
+            <p style={{ margin: '8px 0 12px' }}>
+              {cajita.status === 'pausada'
+                ? 'Tu cajita está pausada. '
+                : 'Tienes una cajita por recoger. '}
+              {cajitaPickup
+                ? <>
+                    {cajita.status === 'pausada'
+                      ? 'El punto guardado es '
+                      : cajitaHere ? 'Se recoge aquí, en ' : 'Se recoge en '}
+                    <Link to={`/mapa?punto=${cajitaPickup.id}`} className="pickup-map-link">{cajitaPickup.name}</Link>
+                    {cajita.status === 'reservada' ? ` · próximo recogido ${formatPickupWhen(cajitaPickup.schedule)}` : ''}
+                  </>
+                : 'El punto de recogido está en tu cajita'}
+              {cajita.status === 'reservada' ? ` · Cajita ${labelCajitaSize(cajita.size)}.` : '.'}
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <Link to="/cajita" className="btn btn-primary">
+                Ver mi cajita
+              </Link>
+              {cajitaPickup && !cajitaHere && (
+                <button type="button" className="btn btn-ghost" onClick={() => choosePickup(cajitaPickup.id)}>
+                  Ver ese punto
+                </button>
               )}
             </div>
           </div>
@@ -301,6 +356,7 @@ export function MapaPage() {
               </div>
               <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flexShrink: 0 }}>
                 {openPickupIds.has(p.id) && <span className="badge badge-organic">Por recoger</span>}
+                {cajita?.status === 'reservada' && cajita.pickup_id === p.id && <span className="badge badge-organic">Cajita</span>}
                 {pickupStillToday(p.schedule) && <span className="badge badge-organic">Hoy</span>}
               </span>
             </button>

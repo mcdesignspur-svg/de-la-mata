@@ -11,9 +11,17 @@ import { formatTodayPR, greetingForNow } from '../lib/returnTo';
 import { neon } from '../lib/neon';
 import { formatPickupWhen } from '../lib/pickup';
 import { labelOrderStatus } from '../lib/orderStatus';
+import { labelCajitaSize } from '../lib/cajita';
 
 type OpenOrder = {
   id: string;
+  status: string;
+  pickup_id: string;
+};
+
+type OpenCajita = {
+  id: string;
+  size: string;
   status: string;
   pickup_id: string;
 };
@@ -48,6 +56,7 @@ export function HomePage() {
   const { hash } = useLocation();
   const { products, farms, loading, getPickupById } = useCatalog();
   const [openOrders, setOpenOrders] = useState<OpenOrder[]>([]);
+  const [cajita, setCajita] = useState<OpenCajita | null>(null);
   const firstName = profile?.name.split(' ')[0];
   const hello = greetingForNow();
   const greeting = firstName ? `${hello}, ${firstName}.` : `${hello}.`;
@@ -55,23 +64,34 @@ export function HomePage() {
   const browsing = Boolean(searchLabel) || filter !== 'all' || organicOnly;
   const openOrder = openOrders[0];
   const openPickup = openOrder ? getPickupById(openOrder.pickup_id) : undefined;
+  const cajitaPickup = cajita ? getPickupById(cajita.pickup_id) : undefined;
 
   useEffect(() => {
     if (sessionLoading || !userId || profile?.type !== 'consumidor') {
       setOpenOrders([]);
+      setCajita(null);
       return;
     }
     let cancelled = false;
-    void neon
-      .from('orders')
-      .select('id, status, pickup_id')
-      .eq('buyer_user_id', userId)
-      .in('status', ['reservado', 'empacado'])
-      .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        setOpenOrders(error ? [] : ((data ?? []) as OpenOrder[]));
-      });
+    void Promise.all([
+      neon
+        .from('orders')
+        .select('id, status, pickup_id')
+        .eq('buyer_user_id', userId)
+        .in('status', ['reservado', 'empacado'])
+        .order('created_at', { ascending: false }),
+      neon
+        .from('cajita_reservations')
+        .select('id, size, status, pickup_id')
+        .eq('user_id', userId)
+        .in('status', ['reservada', 'pausada'])
+        .order('created_at', { ascending: false })
+        .limit(1),
+    ]).then(([orderResult, cajitaResult]) => {
+      if (cancelled) return;
+      setOpenOrders(orderResult.error ? [] : ((orderResult.data ?? []) as OpenOrder[]));
+      setCajita(cajitaResult.error ? null : (((cajitaResult.data ?? []) as OpenCajita[])[0] ?? null));
+    });
     return () => { cancelled = true; };
   }, [sessionLoading, userId, profile?.type]);
 
@@ -338,15 +358,37 @@ export function HomePage() {
         <div className="hero-cajita">
           <div style={{ position: 'relative', zIndex: 1 }}>
             <div className="eyebrow" style={{ color: 'var(--maduro)' }}>Cajita Local · CSA</div>
-            <h2>Comparte la cosecha</h2>
-            <p>
-              Reserva una cajita semanal y recógela en el punto que escojas.
-              Todavía no se cobra.
-            </p>
-            <Link to="/cajita" className="btn btn-accent" style={{ marginTop: 20 }}>
-              Reservar cajita
-              {Icons.arrow(16, '#225A40')}
-            </Link>
+            {cajita ? (
+              <>
+                <h2>{cajita.status === 'pausada' ? 'Tu cajita está pausada' : 'Tu cajita ya está reservada'}</h2>
+                <p>
+                  {cajita.status === 'pausada'
+                    ? 'Puedes reanudarla cuando quieras. Todavía no se cobra.'
+                    : <>
+                        Cajita {labelCajitaSize(cajita.size)}
+                        {cajitaPickup ? <> · se recoge en {cajitaPickup.name}</> : null}
+                        {cajitaPickup ? ` · próximo recogido ${formatPickupWhen(cajitaPickup.schedule)}` : ''}.
+                        {' '}Todavía no se cobra.
+                      </>}
+                </p>
+                <Link to="/cajita" className="btn btn-accent" style={{ marginTop: 20 }}>
+                  Ver mi cajita
+                  {Icons.arrow(16, '#225A40')}
+                </Link>
+              </>
+            ) : (
+              <>
+                <h2>Comparte la cosecha</h2>
+                <p>
+                  Reserva una cajita semanal y recógela en el punto que escojas.
+                  Todavía no se cobra.
+                </p>
+                <Link to="/cajita" className="btn btn-accent" style={{ marginTop: 20 }}>
+                  Reservar cajita
+                  {Icons.arrow(16, '#225A40')}
+                </Link>
+              </>
+            )}
           </div>
           <div className="deco">
             <LeafMark size={280} color="#F7F1E3"/>
