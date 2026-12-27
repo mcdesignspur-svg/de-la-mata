@@ -4,15 +4,27 @@ import { Icons } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useCart } from '../cart/CartContext';
-import { formatPickupDate, formatSchedule, labelPickupType, pickupHours, pickupMoment, pickupStillToday, pickupTodayLabel, savePickupChoice } from '../lib/pickup';
+import { useProfile } from '../auth/ProfileContext';
+import { neon } from '../lib/neon';
+import { formatPickupDate, formatPickupWhen, formatSchedule, labelPickupType, pickupHours, pickupMoment, pickupStillToday, pickupTodayLabel, savePickupChoice } from '../lib/pickup';
+import { labelOrderStatus } from '../lib/orderStatus';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 
+type OpenOrder = {
+  id: string;
+  status: string;
+  pickup_id: string;
+};
+
 export function MapaPage() {
-  const { pickupPoints } = useCatalog();
+  const { pickupPoints, getPickupById } = useCatalog();
   const { itemCount } = useCart();
+  const { profile, userId, loading: sessionLoading } = useProfile();
   const [params, setParams] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
   const [selectedPickup, setSelectedPickup] = useState('');
+  const [openOrders, setOpenOrders] = useState<OpenOrder[]>([]);
+  const [ordersReady, setOrdersReady] = useState(false);
   const detailRef = useRef<HTMLDivElement>(null);
   const active = pickupPoints.find(p => p.id === selectedPickup)
     ?? pickupPoints.find(p => p.id === requestedPickup)
@@ -20,15 +32,47 @@ export function MapaPage() {
   const shownId = active?.id ?? '';
   const pinPositions = useMemo(() => spreadPins(pickupPoints), [pickupPoints]);
   const pickupIds = pickupPoints.map(point => point.id).join(',');
+  const openOrder = openOrders[0];
+  const openPickup = openOrder ? getPickupById(openOrder.pickup_id) : undefined;
+  const openPickupIds = useMemo(() => new Set(openOrders.map(order => order.pickup_id)), [openOrders]);
+  const orderHere = Boolean(openOrder && openOrder.pickup_id === shownId);
 
   useEffect(() => {
+    if (sessionLoading) {
+      setOrdersReady(false);
+      return;
+    }
+    if (!userId || profile?.type !== 'consumidor') {
+      setOpenOrders([]);
+      setOrdersReady(true);
+      return;
+    }
+    let cancelled = false;
+    setOrdersReady(false);
+    void neon
+      .from('orders')
+      .select('id, status, pickup_id')
+      .eq('buyer_user_id', userId)
+      .in('status', ['reservado', 'empacado'])
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        setOpenOrders(error ? [] : ((data ?? []) as OpenOrder[]));
+        setOrdersReady(true);
+      });
+    return () => { cancelled = true; };
+  }, [sessionLoading, userId, profile?.type]);
+
+  useEffect(() => {
+    if (!ordersReady) return;
     if (!requestedPickup || !pickupIds.split(',').includes(requestedPickup)) return;
     setSelectedPickup(requestedPickup);
     savePickupChoice(requestedPickup);
+    if (openOrders.length > 0) return;
     requestAnimationFrame(() => {
       detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-  }, [requestedPickup, pickupIds]);
+  }, [ordersReady, requestedPickup, pickupIds, openOrders.length]);
 
   const choosePickup = (id: string) => {
     setSelectedPickup(id);
@@ -55,6 +99,42 @@ export function MapaPage() {
           El dibujo es aproximado: la dirección y el horario son los que cuentan.
         </p>
       </section>
+
+      {openOrder && (
+        <section className="container" style={{ marginBottom: 24 }}>
+          <div className="card card-pad">
+            <div className="eyebrow">Por recoger</div>
+            <p style={{ margin: '8px 0 12px' }}>
+              {openOrders.length > 1
+                ? `Tienes ${openOrders.length} pedidos por recoger. El más reciente `
+                : openOrder.status === 'empacado'
+                  ? 'Tu pedido ya está empacado. '
+                  : 'Tienes un pedido por recoger. '}
+              {openPickup
+                ? <>
+                    {orderHere ? 'Se recoge aquí, en ' : 'Se recoge en '}
+                    <Link to={`/mapa?punto=${openPickup.id}`} className="pickup-map-link">{openPickup.name}</Link>
+                    {` · próximo recogido ${formatPickupWhen(openPickup.schedule)}`}
+                  </>
+                : 'El punto de recogido está en tu reserva'}
+              {openOrders.length === 1 ? ` · ${labelOrderStatus(openOrder.status)}.` : '.'}
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <Link to={`/checkout?reserva=${openOrder.id}`} className="btn btn-primary">
+                Ver reserva
+              </Link>
+              {openPickup && !orderHere && (
+                <button type="button" className="btn btn-ghost" onClick={() => choosePickup(openPickup.id)}>
+                  Ver ese punto
+                </button>
+              )}
+              {openOrders.length > 1 && (
+                <Link to="/cuenta" className="btn btn-ghost">Ver mis reservas</Link>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="container" style={{ marginBottom: 80 }}>
         <div style={{
@@ -219,7 +299,10 @@ export function MapaPage() {
                   {pickupHours(p.schedule) ? <> · <span style={{ whiteSpace: 'nowrap' }}>{pickupHours(p.schedule)}</span></> : null}
                 </div>
               </div>
-              {pickupStillToday(p.schedule) && <span className="badge badge-organic" style={{ flexShrink: 0 }}>Hoy</span>}
+              <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flexShrink: 0 }}>
+                {openPickupIds.has(p.id) && <span className="badge badge-organic">Por recoger</span>}
+                {pickupStillToday(p.schedule) && <span className="badge badge-organic">Hoy</span>}
+              </span>
             </button>
           ))}
         </div>
