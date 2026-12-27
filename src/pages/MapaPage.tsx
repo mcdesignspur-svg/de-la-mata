@@ -10,6 +10,7 @@ import { formatPickupDate, formatPickupWhen, formatSchedule, labelPickupType, pi
 import { labelOrderStatus } from '../lib/orderStatus';
 import { labelCajitaSize } from '../lib/cajita';
 import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
+import { subscribeCajitaChanged } from '../lib/cajitaSync';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 
 type OpenOrder = {
@@ -107,6 +108,21 @@ export function MapaPage() {
       setCajita(cajitaResult.error ? null : (((cajitaResult.data ?? []) as OpenCajita[])[0] ?? null));
     });
   }, Boolean(!sessionLoading && userId && profile?.type === 'consumidor'));
+  const reloadCajitaRef = useRef(() => {});
+  reloadCajitaRef.current = () => {
+    if (sessionLoading || !userId || profile?.type !== 'consumidor') return;
+    void neon
+      .from('cajita_reservations')
+      .select('id, size, status, pickup_id')
+      .eq('user_id', userId)
+      .in('status', ['reservada', 'pausada'])
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .then(({ data, error }) => {
+        setCajita(error ? null : (((data ?? []) as OpenCajita[])[0] ?? null));
+      });
+  };
+  useEffect(() => subscribeCajitaChanged(() => { reloadCajitaRef.current(); }), []);
 
   useEffect(() => {
     if (!ordersReady) return;

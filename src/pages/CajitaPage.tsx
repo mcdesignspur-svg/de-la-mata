@@ -11,6 +11,7 @@ import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
 import { unitDisplay } from '../data/products';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
+import { announceCajitaChanged, subscribeCajitaChanged } from '../lib/cajitaSync';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
   { id: 'pareja',    label: 'Pareja',    weight: '6 lb',  price: 28, serves: '2 personas · semana' },
@@ -125,6 +126,9 @@ export function CajitaPage() {
     return () => { reservationLoad.current += 1; };
   }, [userId]);
   useRefreshOnVisible(() => { loadReservation(true); }, Boolean(userId));
+  const loadReservationRef = useRef(loadReservation);
+  loadReservationRef.current = loadReservation;
+  useEffect(() => subscribeCajitaChanged(() => { loadReservationRef.current(true); }), []);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -198,6 +202,7 @@ export function CajitaPage() {
           setError(existing.status === 'pausada'
             ? 'Ya tienes una cajita. Está pausada.'
             : 'Ya tienes una cajita reservada.');
+          announceCajitaChanged();
           requestAnimationFrame(() => {
             document.getElementById('cajita-reserva')?.scrollIntoView({ block: 'start' });
           });
@@ -223,6 +228,7 @@ export function CajitaPage() {
       setSize(kept.size);
       setPickup(kept.pickup_id);
       setEditing(false);
+      announceCajitaChanged();
       window.scrollTo({ top: 0 });
     };
     if (navigator.locks?.request) await navigator.locks.request('dlm-cajita', save);
@@ -279,9 +285,11 @@ export function CajitaPage() {
     if (status === 'cancelada') {
       setReservation(null);
       setEditing(false);
+      announceCajitaChanged();
       return;
     }
     setReservation({ ...reservation, status });
+    announceCajitaChanged();
   };
 
   const selected = sizes.find(s => s.id === size)!;

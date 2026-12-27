@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { LeafMark, Icons, ProduceGlyph } from '../components/primitives';
 import { ProductCard } from '../components/ProductCard';
@@ -13,6 +13,7 @@ import { formatPickupWhen } from '../lib/pickup';
 import { labelOrderStatus } from '../lib/orderStatus';
 import { labelCajitaSize } from '../lib/cajita';
 import { useRefreshOnVisible } from '../lib/useRefreshOnVisible';
+import { subscribeCajitaChanged } from '../lib/cajitaSync';
 
 type OpenOrder = {
   id: string;
@@ -122,6 +123,9 @@ export function HomePage() {
     return () => { cancelled = true; };
   }, [sessionLoading, userId, profile?.type]);
   useRefreshOnVisible(loadPickupNotices, Boolean(!sessionLoading && userId && profile?.type === 'consumidor'));
+  const loadPickupNoticesRef = useRef(loadPickupNotices);
+  loadPickupNoticesRef.current = loadPickupNotices;
+  useEffect(() => subscribeCajitaChanged(() => { loadPickupNoticesRef.current(); }), []);
 
   useEffect(() => {
     const next = new URLSearchParams();

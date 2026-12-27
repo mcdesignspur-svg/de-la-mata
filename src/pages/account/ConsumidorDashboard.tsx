@@ -13,6 +13,7 @@ import { formatPickupWhen, formatSchedule, pickupTodayLabel } from '../../lib/pi
 import { PickupDirectionsLink } from '../../components/PickupDirectionsLink';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { useRefreshOnVisible } from '../../lib/useRefreshOnVisible';
+import { subscribeCajitaChanged } from '../../lib/cajitaSync';
 
 type OrderRow = {
   id: string;
@@ -114,6 +115,9 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
 
   useEffect(() => { void load(); }, [profile.userId]);
   useRefreshOnVisible(() => { void load(true); }, Boolean(profile.userId));
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  useEffect(() => subscribeCajitaChanged(() => { void loadRef.current(true); }), []);
 
   const saveDetails = async (event: FormEvent) => {
     event.preventDefault();
