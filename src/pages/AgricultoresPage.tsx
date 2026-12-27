@@ -200,9 +200,15 @@ export function AgricultoresPage() {
             ) : (
               <div style={{ display: 'grid', gap: 8 }}>
                 {preview.map(product => (
-                  <div key={product.id} className="card" style={{
-                    padding: 14, display: 'flex', alignItems: 'center', gap: 14,
-                  }}>
+                  <Link
+                    key={product.id}
+                    to={`/finca/${product.farmSlug}#producto-${product.id}`}
+                    className="card"
+                    style={{
+                      padding: 14, display: 'flex', alignItems: 'center', gap: 14,
+                      color: 'inherit', textDecoration: 'none',
+                    }}
+                  >
                     <ProduceGlyph kind={product.kind} size={48}/>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 14, fontWeight: 600 }}>{product.name}</div>
@@ -211,7 +217,7 @@ export function AgricultoresPage() {
                     <div className="serif" style={{ fontSize: 17, fontWeight: 500, color: 'var(--savia)', flexShrink: 0 }}>
                       ${effectivePrice(product).toFixed(2)}
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}
