@@ -34,10 +34,11 @@ function titleFor(pathname: string, farmName: string | undefined, catalogReady: 
 
 export function RouteTitle() {
   const { pathname } = useLocation();
-  const { getFarmBySlug, loading } = useCatalog();
+  const { getFarmBySlug, loading, error } = useCatalog();
   const farm = getFarmBySlug(farmSlugFrom(pathname));
+  const catalogReady = !loading && !error;
   useEffect(() => {
-    document.title = titleFor(pathname, farm?.name, !loading);
-  }, [pathname, farm?.name, loading]);
+    document.title = titleFor(pathname, farm?.name, catalogReady);
+  }, [pathname, farm?.name, catalogReady]);
   return null;
 }

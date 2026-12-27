@@ -9,7 +9,7 @@ import { CatalogStatus } from '../components/CatalogStatus';
 export function FincaPage() {
   const { slug } = useParams();
   const { hash } = useLocation();
-  const { getFarmBySlug, getProductsByFarm, loading } = useCatalog();
+  const { getFarmBySlug, getProductsByFarm, loading, error } = useCatalog();
   const farm = slug ? getFarmBySlug(slug) : undefined;
   const productCount = farm ? getProductsByFarm(farm.slug).length : 0;
 
@@ -19,7 +19,7 @@ export function FincaPage() {
     node?.scrollIntoView({ block: 'start' });
   }, [loading, hash, productCount, slug]);
 
-  if (loading) {
+  if (loading || error) {
     return <CatalogStatus eyebrow="Finca"><span /></CatalogStatus>;
   }
 

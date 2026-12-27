@@ -23,7 +23,7 @@ export function CatalogStatus({
         <div className="eyebrow">{eyebrow}</div>
         <h1>No pudimos cargar el catálogo.</h1>
         <p className="lede">{error}</p>
-        <button type="button" className="btn btn-primary" style={{ marginTop: 16 }} onClick={() => void reload()}>
+        <button type="button" className="btn btn-primary" style={{ marginTop: 16, minHeight: 44 }} onClick={() => void reload()}>
           Intentar de nuevo
         </button>
       </section>
