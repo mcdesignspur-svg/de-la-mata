@@ -692,6 +692,13 @@ button { font-family: inherit; }
   padding-top: 28px;
   padding-bottom: 20px;
 }
+.page-hero.is-browsing {
+  padding-top: 16px;
+  padding-bottom: 8px;
+}
+.page-hero.is-browsing h1 {
+  margin-bottom: 4px;
+}
 @media (min-width: 700px) {
   .page-hero { padding-top: 48px; padding-bottom: 32px; }
 }
