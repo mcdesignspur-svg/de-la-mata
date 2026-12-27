@@ -78,6 +78,7 @@ export function CheckoutPage() {
   const [savedLoading, setSavedLoading] = useState(false);
   const [savedMissing, setSavedMissing] = useState(false);
   const [openReservationLoading, setOpenReservationLoading] = useState(false);
+  const [openReservationId, setOpenReservationId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [phone, setPhone] = useState('');
@@ -139,11 +140,13 @@ export function CheckoutPage() {
       return;
     }
     if (!userId || profile?.type !== 'consumidor') {
+      setOpenReservationId('');
       setOpenReservationLoading(false);
       return;
     }
     let cancelled = false;
-    setOpenReservationLoading(true);
+    // Un punto en la URL es el arranque de otro pedido. No tape esa elección con la reserva abierta.
+    if (!pickupFromQuery) setOpenReservationLoading(true);
     void neon
       .from('orders')
       .select('id')
@@ -154,11 +157,12 @@ export function CheckoutPage() {
       .then(({ data, error: orderError }) => {
         if (cancelled) return;
         const id = !orderError ? ((data ?? []) as { id: string }[])[0]?.id : undefined;
-        if (id) setParams({ reserva: id }, { replace: true });
+        setOpenReservationId(id ?? '');
+        if (id && !pickupFromQuery) setParams({ reserva: id }, { replace: true });
         else setOpenReservationLoading(false);
       });
     return () => { cancelled = true; };
-  }, [viewingReservation, lineItems.length, sessionLoading, userId, profile?.type, setParams]);
+  }, [viewingReservation, lineItems.length, sessionLoading, userId, profile?.type, pickupFromQuery, setParams]);
 
   useEffect(() => {
     if (!reservationRequested) {
@@ -393,9 +397,11 @@ export function CheckoutPage() {
             <Link to="/mercado" className="btn btn-primary">
               Ir al mercado {Icons.arrow(16, '#F7F1E3')}
             </Link>
-            {profile?.type === 'consumidor' && (
+            {openReservationId ? (
+              <Link to={`/checkout?reserva=${openReservationId}`} className="btn btn-ghost">Ver mi reserva</Link>
+            ) : profile?.type === 'consumidor' ? (
               <Link to="/cuenta" className="btn btn-ghost">Ver mis reservas</Link>
-            )}
+            ) : null}
           </div>
         </section>
         )
