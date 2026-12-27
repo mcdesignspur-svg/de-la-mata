@@ -15,7 +15,7 @@ const nav = [
 ];
 
 export function SiteHeader() {
-  const { lines, itemCount } = useCart();
+  const { lines, itemCount, clear: clearCart } = useCart();
   const { getProductById } = useCatalog();
   const { profile, loading, clear } = useProfile();
   const location = useLocation();
@@ -134,6 +134,7 @@ export function SiteHeader() {
                           setLeaveError(null);
                           try {
                             await clear();
+                            clearCart();
                             setProfileMenuOpen(false);
                             navigate('/', { replace: true });
                             window.scrollTo({ top: 0 });

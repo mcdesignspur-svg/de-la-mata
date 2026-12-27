@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProfile } from '../../auth/ProfileContext';
+import { useCart } from '../../cart/CartContext';
 
 export function SessionSection() {
   const { email, clear } = useProfile();
+  const { clear: clearCart } = useCart();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -13,6 +15,7 @@ export function SessionSection() {
     setError(null);
     try {
       await clear();
+      clearCart();
       navigate('/', { replace: true });
       window.scrollTo({ top: 0 });
     } catch {
