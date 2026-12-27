@@ -128,7 +128,7 @@ export function MapaPage() {
             </div>
           </div>
 
-          <div ref={detailRef} style={{ scrollMarginTop: 'calc(var(--header-h) + env(safe-area-inset-top, 0px) + 16px)' }}>
+          <div ref={detailRef} style={{ scrollMarginTop: 'var(--scroll-under-chrome)' }}>
             <div style={{ marginBottom: 16 }}>
               <div className="eyebrow">Detalle del punto</div>
               <h2 className="section-title">{active.name}</h2>
