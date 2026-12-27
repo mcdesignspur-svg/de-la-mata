@@ -148,13 +148,12 @@ export function CajitaPage() {
         return;
       }
     }
-    const payload = {
+    const details = {
       user_id: userId,
       size,
       pickup_id: selectedPickup,
       name: (profile?.name || name).trim(),
       email: (profile?.email || email).trim(),
-      status: 'reservada' as const,
     };
     const updating = Boolean(reservation && reservation.id !== 'nueva');
     if (!updating) {
@@ -185,8 +184,8 @@ export function CajitaPage() {
       }
     }
     const query = updating && reservation
-      ? neon.from('cajita_reservations').update(payload).eq('id', reservation.id).neq('status', 'cancelada').select('id, size, pickup_id, status').maybeSingle()
-      : neon.from('cajita_reservations').insert(payload).select('id, size, pickup_id, status').single();
+      ? neon.from('cajita_reservations').update(details).eq('id', reservation.id).neq('status', 'cancelada').select('id, size, pickup_id, status').maybeSingle()
+      : neon.from('cajita_reservations').insert({ ...details, status: 'reservada' as const }).select('id, size, pickup_id, status').single();
     const { data, error: saveError } = await query;
     if (saveError || !data) {
       if (reservation && reservation.id !== 'nueva' && !saveError) {
