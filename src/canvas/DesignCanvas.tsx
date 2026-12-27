@@ -5,6 +5,7 @@ import {
   useRef, useEffect, useCallback,
   type ReactNode, type CSSProperties,
 } from 'react';
+import { Link } from 'react-router-dom';
 
 const DC = {
   bg: '#f0eee9',
@@ -37,6 +38,7 @@ export function DesignCanvas({
   const vpRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const tf = useRef({ x: 0, y: 0, scale: 1 });
+  const zoomBy = useRef<(factor: number) => void>(() => {});
 
   const apply = useCallback(() => {
     const { x, y, scale } = tf.current;
@@ -100,16 +102,61 @@ export function DesignCanvas({
       isGesturing = false;
     };
 
+    const fitToViewport = () => {
+      if (vp.clientWidth >= 900) {
+        tf.current = { x: 0, y: 0, scale: 1 };
+      } else {
+        const scale = Math.min(1, Math.max(minScale, (vp.clientWidth - 16) / 640));
+        tf.current = { x: 8, y: 0, scale };
+      }
+      apply();
+    };
+    fitToViewport();
+    window.addEventListener('resize', fitToViewport);
+    zoomBy.current = (factor: number) => {
+      const rect = vp.getBoundingClientRect();
+      zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, factor);
+    };
+
     let drag: { id: number; lx: number; ly: number } | null = null;
+    const active = new Map<number, { x: number; y: number }>();
+    let pinch: { dist: number; scale: number } | null = null;
+    const pointerDistance = () => {
+      const points = [...active.values()];
+      if (points.length < 2) return 0;
+      return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+    };
+    const pointerMidpoint = () => {
+      const points = [...active.values()];
+      return {
+        x: (points[0].x + points[1].x) / 2,
+        y: (points[0].y + points[1].y) / 2,
+      };
+    };
     const onPointerDown = (e: PointerEvent) => {
-      const onBg = e.target === vp || e.target === worldRef.current;
-      if (!(e.button === 1 || (e.button === 0 && onBg))) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('a, button, input, select, textarea')) return;
+      if (e.button !== 0 && e.button !== 1) return;
       e.preventDefault();
       vp.setPointerCapture(e.pointerId);
+      active.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (active.size >= 2) {
+        drag = null;
+        pinch = { dist: pointerDistance(), scale: tf.current.scale };
+        vp.style.cursor = '';
+        return;
+      }
       drag = { id: e.pointerId, lx: e.clientX, ly: e.clientY };
       vp.style.cursor = 'grabbing';
     };
     const onPointerMove = (e: PointerEvent) => {
+      if (active.has(e.pointerId)) active.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && active.size >= 2 && pinch.dist > 0) {
+        const mid = pointerMidpoint();
+        const desired = pinch.scale * (pointerDistance() / pinch.dist);
+        zoomAt(mid.x, mid.y, desired / tf.current.scale);
+        return;
+      }
       if (!drag || e.pointerId !== drag.id) return;
       tf.current.x += e.clientX - drag.lx;
       tf.current.y += e.clientY - drag.ly;
@@ -117,8 +164,10 @@ export function DesignCanvas({
       apply();
     };
     const onPointerUp = (e: PointerEvent) => {
+      active.delete(e.pointerId);
+      if (active.size < 2) pinch = null;
       if (!drag || e.pointerId !== drag.id) return;
-      vp.releasePointerCapture(e.pointerId);
+      if (vp.hasPointerCapture(e.pointerId)) vp.releasePointerCapture(e.pointerId);
       drag = null;
       vp.style.cursor = '';
     };
@@ -132,6 +181,7 @@ export function DesignCanvas({
     vp.addEventListener('pointerup', onPointerUp);
     vp.addEventListener('pointercancel', onPointerUp);
     return () => {
+      window.removeEventListener('resize', fitToViewport);
       vp.removeEventListener('wheel', onWheel);
       vp.removeEventListener('gesturestart', onGestureStart as EventListener);
       vp.removeEventListener('gesturechange', onGestureChange as EventListener);
@@ -157,9 +207,15 @@ export function DesignCanvas({
         position: 'relative',
         fontFamily: DC.font,
         boxSizing: 'border-box',
+        userSelect: 'none',
         ...style,
       }}
     >
+      <div className="deck-controls">
+        <Link to="/" className="deck-control">Volver</Link>
+        <button type="button" className="deck-control" aria-label="Alejar" onClick={() => zoomBy.current(0.8)}>−</button>
+        <button type="button" className="deck-control" aria-label="Acercar" onClick={() => zoomBy.current(1.25)}>+</button>
+      </div>
       <div
         ref={worldRef}
         style={{
@@ -184,7 +240,7 @@ export function DCSection({
 }: { title: ReactNode; subtitle?: ReactNode; children: ReactNode; gap?: number }) {
   return (
     <div style={{ marginBottom: 80, position: 'relative' }}>
-      <div style={{ padding: '0 60px 36px' }}>
+      <div style={{ padding: '0 60px 36px', maxWidth: 640 }}>
         <div style={{
           fontSize: 22, fontWeight: 600, color: DC.title,
           letterSpacing: -0.3, marginBottom: 4,
