@@ -6,6 +6,7 @@ import { SellerOrders } from '../../components/SellerOrders';
 import { FarmerProfileEditor } from './FarmerProfileEditor';
 import { neon } from '../../lib/neon';
 import { formatMonthPR, puertoRicoMonthStart } from '../../lib/returnTo';
+import { useRefreshOnVisible } from '../../lib/useRefreshOnVisible';
 
 const MONTHLY_CAP = 500;
 
@@ -13,49 +14,46 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
   const [sold, setSold] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadSold = async () => {
     if (!profile.farmSlug) {
       setSold(0);
       return;
     }
-    let cancelled = false;
-    const load = async () => {
-      const { data: items, error: itemError } = await neon
-        .from('order_items')
-        .select('order_id, line_total')
-        .eq('farm_slug', profile.farmSlug);
-      if (itemError) {
-        if (!cancelled) setError(itemError.message);
-        return;
-      }
-      const rows = (items ?? []) as { order_id: string; line_total: number }[];
-      const ids = [...new Set(rows.map(row => row.order_id))];
-      if (ids.length === 0) {
-        if (!cancelled) setSold(0);
-        return;
-      }
-      const { data: orders, error: orderError } = await neon
-        .from('orders')
-        .select('id, status, created_at')
-        .in('id', ids)
-        .neq('status', 'cancelado')
-        .gte('created_at', puertoRicoMonthStart().toISOString());
-      if (orderError) {
-        if (!cancelled) setError(orderError.message);
-        return;
-      }
-      const active = new Set(((orders ?? []) as { id: string }[]).map(order => order.id));
-      const total = rows
-        .filter(row => active.has(row.order_id))
-        .reduce((sum, row) => sum + Number(row.line_total), 0);
-      if (!cancelled) {
-        setSold(total);
-        setError(null);
-      }
-    };
-    void load();
-    return () => { cancelled = true; };
-  }, [profile.farmSlug]);
+    const { data: items, error: itemError } = await neon
+      .from('order_items')
+      .select('order_id, line_total')
+      .eq('farm_slug', profile.farmSlug);
+    if (itemError) {
+      setError(itemError.message);
+      return;
+    }
+    const rows = (items ?? []) as { order_id: string; line_total: number }[];
+    const ids = [...new Set(rows.map(row => row.order_id))];
+    if (ids.length === 0) {
+      setSold(0);
+      setError(null);
+      return;
+    }
+    const { data: orders, error: orderError } = await neon
+      .from('orders')
+      .select('id, status, created_at')
+      .in('id', ids)
+      .neq('status', 'cancelado')
+      .gte('created_at', puertoRicoMonthStart().toISOString());
+    if (orderError) {
+      setError(orderError.message);
+      return;
+    }
+    const active = new Set(((orders ?? []) as { id: string }[]).map(order => order.id));
+    const total = rows
+      .filter(row => active.has(row.order_id))
+      .reduce((sum, row) => sum + Number(row.line_total), 0);
+    setSold(total);
+    setError(null);
+  };
+
+  useEffect(() => { void loadSold(); }, [profile.farmSlug]);
+  useRefreshOnVisible(() => { void loadSold(); }, Boolean(profile.farmSlug));
 
   const used = sold ?? 0;
   const remaining = Math.max(0, MONTHLY_CAP - used);
