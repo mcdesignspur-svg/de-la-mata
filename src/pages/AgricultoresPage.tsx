@@ -46,7 +46,7 @@ const tiers: {
 ];
 
 export function AgricultoresPage() {
-  const { farms, products, pickupPoints } = useCatalog();
+  const { farms, products, pickupPoints, getFarmBySlug } = useCatalog();
   const { profile, loading: profileLoading } = useProfile();
   const available = products.filter(product => product.stock > 0);
   const preview = [...available].sort((a, b) => a.name.localeCompare(b.name, 'es')).slice(0, 4);
@@ -195,14 +195,14 @@ export function AgricultoresPage() {
           marginBottom: 24,
         }}>
           {[
-            { v: String(farms.length), u: farms.length === 1 ? 'finca' : 'fincas', c: 'var(--maduro)' },
-            { v: String(available.length), u: available.length === 1 ? 'producto' : 'productos', c: 'var(--cosecha)' },
-            { v: String(pickupPoints.length), u: pickupPoints.length === 1 ? 'recogido' : 'recogidos', c: 'var(--savia)' },
-          ].map((s, i) => (
-            <div key={i} className="card card-pad kpi-card">
+            { v: String(farms.length), u: farms.length === 1 ? 'finca' : 'fincas', c: 'var(--maduro)', to: '/mercado#fincas' },
+            { v: String(available.length), u: available.length === 1 ? 'producto' : 'productos', c: 'var(--cosecha)', to: '/mercado' },
+            { v: String(pickupPoints.length), u: pickupPoints.length === 1 ? 'recogido' : 'recogidos', c: 'var(--savia)', to: '/mapa' },
+          ].map(s => (
+            <Link key={s.u} to={s.to} className="card card-pad kpi-card agri-kpi-link">
               <div className="serif kpi-value" style={{ color: s.c }}>{s.v}</div>
               <div className="eyebrow" style={{ marginTop: 4 }}>{s.u}</div>
-            </div>
+            </Link>
           ))}
         </div>
 
@@ -230,26 +230,32 @@ export function AgricultoresPage() {
               <p style={{ margin: 0, color: 'var(--muted)' }}>Ahora mismo no hay producto disponible.</p>
             ) : (
               <div style={{ display: 'grid', gap: 8 }}>
-                {preview.map(product => (
-                  <Link
+                {preview.map(product => {
+                  const farm = getFarmBySlug(product.farmSlug);
+                  return (
+                  <div
                     key={product.id}
-                    to={`/finca/${product.farmSlug}#producto-${product.id}`}
-                    className="card"
-                    style={{
-                      padding: 14, display: 'flex', alignItems: 'center', gap: 14,
-                      color: 'inherit', textDecoration: 'none',
-                    }}
+                    className="card agri-preview-card"
                   >
-                    <ProduceGlyph kind={product.kind} size={48}/>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 600 }}>{product.name}</div>
-                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>{stockAvailabilityLabel(product.stock, product.unit)}</div>
-                    </div>
-                    <div className="serif" style={{ fontSize: 17, fontWeight: 500, color: 'var(--savia)', flexShrink: 0 }}>
-                      ${effectivePrice(product).toFixed(2)}
-                    </div>
-                  </Link>
-                ))}
+                    <Link
+                      to={`/finca/${product.farmSlug}#producto-${product.id}`}
+                      className="agri-preview-product"
+                    >
+                      <ProduceGlyph kind={product.kind} size={48}/>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 14, fontWeight: 600 }}>{product.name}</div>
+                        <div style={{ fontSize: 12, color: 'var(--muted)' }}>{stockAvailabilityLabel(product.stock, product.unit)}</div>
+                      </div>
+                      <div className="serif" style={{ fontSize: 17, fontWeight: 500, color: 'var(--savia)', flexShrink: 0 }}>
+                        ${effectivePrice(product).toFixed(2)}
+                      </div>
+                    </Link>
+                    {farm
+                      ? <Link to={`/finca/${farm.slug}`} className="dest-link agri-preview-farm">{farm.name}</Link>
+                      : <div style={{ fontSize: 12, color: 'var(--muted)' }}>{product.farmSlug}</div>}
+                  </div>
+                  );
+                })}
               </div>
             )}
           </div>

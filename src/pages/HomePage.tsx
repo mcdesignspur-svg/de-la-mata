@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { LeafMark, Icons, ProduceGlyph } from '../components/primitives';
 import { ProductCard } from '../components/ProductCard';
 import { categories, effectivePrice } from '../data/products';
@@ -29,13 +29,15 @@ function farmMatchesQuery(farm: { name: string; farmer: string; region: string; 
 }
 
 export function HomePage() {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
   const [filter, setFilter] = useState<ProduceKind | 'all'>(() => readKind(params.get('cultivo')));
   const [query, setQuery] = useState(() => params.get('q') ?? '');
   const [sort, setSort] = useState<MarketSort>(() => readSort(params.get('orden')));
   const [organicOnly, setOrganicOnly] = useState(() => params.get('organica') === '1');
   const { profile } = useProfile();
-  const { products, farms } = useCatalog();
+  const { hash } = useLocation();
+  const { products, farms, loading } = useCatalog();
   const firstName = profile?.name.split(' ')[0];
   const hello = greetingForNow();
   const greeting = firstName ? `${hello}, ${firstName}.` : `${hello}.`;
@@ -47,8 +49,10 @@ export function HomePage() {
     if (filter !== 'all') next.set('cultivo', filter);
     if (organicOnly) next.set('organica', '1');
     if (sort !== 'disponible') next.set('orden', sort);
-    setParams(next, { replace: true });
-  }, [query, filter, organicOnly, sort, setParams]);
+    const search = next.toString();
+    if (search === params.toString()) return;
+    navigate({ pathname: '/mercado', search: search ? `?${search}` : '', hash }, { replace: true });
+  }, [query, filter, organicOnly, sort, params, hash, navigate]);
 
   const filtered = useMemo(() => {
     let list = products;
@@ -79,6 +83,11 @@ export function HomePage() {
     const slugs = new Set(filtered.map(product => product.farmSlug));
     return farms.filter(farm => slugs.has(farm.slug) || farmMatchesQuery(farm, q));
   }, [farms, filtered, query]);
+
+  useEffect(() => {
+    if (loading || hash !== '#fincas') return;
+    document.getElementById('fincas')?.scrollIntoView({ block: 'start' });
+  }, [loading, hash, visibleFarms.length]);
 
   return (
     <CatalogStatus>
@@ -234,7 +243,7 @@ export function HomePage() {
       </section>
 
       {visibleFarms.length > 0 && (
-      <section className="container" style={{ marginBottom: 80 }}>
+      <section id="fincas" className="container" style={{ marginBottom: 80, scrollMarginTop: 'calc(var(--header-h) + env(safe-area-inset-top, 0px) + 16px)' }}>
         <div style={{ marginBottom: 16 }}>
           <div className="eyebrow">Fincas en el mercado</div>
           <h2 className="section-title">Conoce a quién te alimenta</h2>
