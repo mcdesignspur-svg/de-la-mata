@@ -181,6 +181,16 @@ function draftToRow(draft: ProfileDraft, userId: string, email: string) {
   };
 }
 
+const SESSION_KEY = 'dlm:session:v1';
+
+function announceSignedOut() {
+  try {
+    window.localStorage.setItem(SESSION_KEY, `out:${Date.now()}`);
+  } catch {
+    // storage may be unavailable; the other tab keeps its own session until reload
+  }
+}
+
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -229,6 +239,16 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh().catch(() => setLoading(false));
   }, [refresh]);
+
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key !== SESSION_KEY || !event.newValue?.startsWith('out:')) return;
+      // The other tab still holds the session in memory. Reload so it cannot keep reserving.
+      window.location.reload();
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
 
   const signUp = useCallback(async (nextEmail: string, password: string, name: string) => {
     const { error } = await neon.auth.signUp.email({ email: nextEmail, password, name });
@@ -290,6 +310,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     setUserId(null);
     setEmail('');
+    announceSignedOut();
   }, []);
 
   const value = useMemo<ProfileState>(() => ({
