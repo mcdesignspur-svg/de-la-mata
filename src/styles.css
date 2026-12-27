@@ -592,6 +592,15 @@ button { font-family: inherit; }
   min-width: 0;
   padding: 12px 8px;
 }
+.farm-stat-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  min-height: 44px;
+}
+.farm-buy {
+  scroll-margin-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 16px);
+}
 
 .farm-stat-value {
   font-size: 28px;
