@@ -51,10 +51,10 @@ export function CajitaPage() {
   const [savingPhone, setSavingPhone] = useState(false);
   const sizeChosen = useRef(false);
 
-  const profilePickup = profile?.type === 'consumidor' ? profile.pickupId : '';
+  const profilePickup = profile?.type === 'consumidor' && pickupPoints.some(point => point.id === profile.pickupId) ? profile.pickupId : '';
   const pickupFromMap = pickupPoints.some(point => point.id === requestedPickup) ? requestedPickup : '';
   const storedPickup = pickupPoints.some(point => point.id === readPickupChoice()) ? readPickupChoice() : '';
-  const selectedPickup = pickup || pickupFromMap || storedPickup || profilePickup || pickupPoints[0]?.id || '';
+  const selectedPickup = pickup || pickupFromMap || storedPickup || profilePickup || '';
 
   useEffect(() => {
     if (pickupFromMap) savePickupChoice(pickupFromMap);
@@ -111,6 +111,10 @@ export function CajitaPage() {
     }
     if (profile?.type !== 'consumidor') {
       setError('Solo una cuenta de consumidor puede reservar la cajita.');
+      return;
+    }
+    if (!selectedPickup) {
+      setError('Escoge un punto de recogido.');
       return;
     }
     if (!isValidPhone(profile.phone)) {
@@ -478,17 +482,24 @@ export function CajitaPage() {
                     id="cajita-pickup"
                     className="field-select"
                     value={selectedPickup}
+                    required
                     onChange={e => {
                       setPickup(e.target.value);
-                      savePickupChoice(e.target.value);
+                      if (e.target.value) savePickupChoice(e.target.value);
                     }}
                   >
+                    <option value="">Escoge un punto</option>
                     {pickupPoints.map(p => (
                       <option key={p.id} value={p.id}>
                         {p.name}
                       </option>
                     ))}
                   </select>
+                  {!selectedPoint && (
+                    <p style={{ fontSize: 13, color: 'var(--muted)', margin: '8px 0 0' }}>
+                      Escoge dónde vas a recoger la cajita.
+                    </p>
+                  )}
                   {selectedPoint && (
                     <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>
                       {selectedPoint.town}

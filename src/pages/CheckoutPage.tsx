@@ -35,10 +35,10 @@ export function CheckoutPage() {
       .filter((x): x is { line: typeof lines[number]; product: NonNullable<ReturnType<typeof getProductById>> } => Boolean(x.product));
   }, [lines, getProductById]);
 
-  const profilePickup = profile?.type === 'consumidor' ? profile.pickupId : '';
+  const profilePickup = profile?.type === 'consumidor' && pickupPoints.some(point => point.id === profile.pickupId) ? profile.pickupId : '';
   const pickupFromQuery = pickupPoints.some(point => point.id === requestedPickup) ? requestedPickup : '';
   const storedPickup = pickupPoints.some(point => point.id === readPickupChoice()) ? readPickupChoice() : '';
-  const selectedPickup = pickupFromQuery || storedPickup || profilePickup || pickupPoints[0]?.id || '';
+  const selectedPickup = pickupFromQuery || storedPickup || profilePickup || '';
   const checkoutQuery = new URLSearchParams();
   if (selectedPickup) checkoutQuery.set('punto', selectedPickup);
   if (tip > 0) checkoutQuery.set('aporte', String(tip));
@@ -60,7 +60,7 @@ export function CheckoutPage() {
   }, [pickupFromQuery]);
 
   const total = subtotal + tip;
-  const pickupPoint = pickupPoints.find(p => p.id === selectedPickup) ?? pickupPoints[0];
+  const pickupPoint = pickupPoints.find(p => p.id === selectedPickup);
 
   useEffect(() => {
     if (confirmedId) window.scrollTo({ top: 0 });
@@ -79,6 +79,11 @@ export function CheckoutPage() {
   const reserve = async () => {
     setBusy(true);
     setError(null);
+    if (!selectedPickup) {
+      setBusy(false);
+      setError('Escoge un punto de recogido.');
+      return;
+    }
     if (profile?.type === 'consumidor' && !isValidPhone(profile.phone)) {
       if (!isValidPhone(phone)) {
         setBusy(false);
@@ -278,6 +283,7 @@ export function CheckoutPage() {
                     value={selectedPickup}
                     onChange={e => setCheckoutChoice({ punto: e.target.value })}
                   >
+                    <option value="">Escoge un punto</option>
                     {pickupPoints.map(p => (
                       <option key={p.id} value={p.id}>
                         {p.name}
@@ -285,6 +291,11 @@ export function CheckoutPage() {
                     ))}
                   </select>
                 </div>
+                {!pickupPoint && (
+                  <p style={{ margin: '12px 0 0', fontSize: 13, color: 'var(--muted)' }}>
+                    Escoge dónde vas a recoger el pedido.
+                  </p>
+                )}
                 {pickupPoint && (
                   <div style={{
                     marginTop: 14, padding: 12, borderRadius: 12, background: 'var(--crema)',
