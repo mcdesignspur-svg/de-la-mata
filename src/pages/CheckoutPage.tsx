@@ -12,7 +12,7 @@ import { loginHref, withReturnTo } from '../lib/returnTo';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 import { isValidPhone, PHONE_HINT } from '../lib/phone';
-import { formatOrderDate, labelOrderStatus, orderChargeNote } from '../lib/orderStatus';
+import { canCancelReservation, formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../lib/orderStatus';
 
 const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -31,6 +31,7 @@ type SavedItem = {
   farmSlug: string;
   qty: number;
   qtyLabel: string;
+  fulfillmentStatus: string;
 };
 
 function reservationCopy(status: string): { eyebrow: string; title: string; note: string } {
@@ -137,6 +138,7 @@ export function CheckoutPage() {
   const shownPickup = pickupPoints.find(point => point.id === shownPickupId);
   const shownItems = savedItems.length > 0 ? savedItems : confirmedItems;
   const copy = reservationCopy(shownStatus);
+  const canCancel = canCancelReservation(shownStatus, shownItems.map(item => item.fulfillmentStatus));
 
   useEffect(() => {
     if (shownOrderId) window.scrollTo({ top: 0 });
@@ -225,12 +227,24 @@ export function CheckoutPage() {
         setSavedLoading(false);
         return;
       }
-      const withFarm = await neon
+      const withStatus = await neon
         .from('order_items')
-        .select('product_id, name, qty, farm_slug')
+        .select('product_id, name, qty, farm_slug, fulfillment_status')
         .eq('order_id', reservationId);
+      const itemResult = withStatus.error
+        ? await neon
+          .from('order_items')
+          .select('product_id, name, qty, farm_slug')
+          .eq('order_id', reservationId)
+        : withStatus;
       if (cancelled) return;
-      const itemRows = (withFarm.data ?? []) as { product_id: string; name: string; qty: number; farm_slug: string }[];
+      const itemRows = (itemResult.data ?? []) as Array<{
+        product_id: string;
+        name: string;
+        qty: number;
+        farm_slug: string;
+        fulfillment_status?: string;
+      }>;
       setSavedOrder({
         id: row.id,
         status: row.status,
@@ -245,6 +259,7 @@ export function CheckoutPage() {
         farmSlug: item.farm_slug,
         qty: Number(item.qty),
         qtyLabel: formatQty(Number(item.qty), getProductById(item.product_id)?.unit),
+        fulfillmentStatus: item.fulfillment_status ?? 'reservado',
       })));
       setSavedMissing(false);
       setSavedLoading(false);
@@ -306,6 +321,7 @@ export function CheckoutPage() {
       farmSlug: product.farmSlug,
       qty: line.qty,
       qtyLabel: formatQty(line.qty, product.unit),
+      fulfillmentStatus: 'reservado',
     })));
     setConfirmedTip(tip);
     setConfirmedTotal(total);
@@ -319,7 +335,7 @@ export function CheckoutPage() {
   };
 
   const cancelReservation = async () => {
-    if (!shownOrderId || shownStatus !== 'reservado') return;
+    if (!shownOrderId || !canCancel) return;
     if (!window.confirm('¿Cancelar esta reserva? El producto vuelve a estar disponible.')) return;
     setCancelError(null);
     setCancelling(true);
@@ -398,15 +414,40 @@ export function CheckoutPage() {
             {copy.note}
           </p>
           {shownPickup && shownStatus !== 'cancelado' && <PickupDirectionsLink point={shownPickup} />}
+          {shownStatus && shownStatus !== 'cancelado' && (
+            <div className="order-steps" aria-label="Estado del pedido">
+              {orderSteps.map(step => {
+                const currentIndex = orderSteps.indexOf(shownStatus as typeof orderSteps[number]);
+                const stepIndex = orderSteps.indexOf(step);
+                const state = stepIndex < currentIndex ? 'is-done' : stepIndex === currentIndex ? 'is-current' : '';
+                return (
+                  <span key={step} className={`order-step ${state}`.trim()}>
+                    {labelOrderStatus(step)}
+                  </span>
+                );
+              })}
+            </div>
+          )}
           {shownItems.length > 0 && (
-            <div style={{ marginTop: 12, display: 'grid', gap: 2 }}>
-              {shownItems.map(item => (
-                <div key={item.id} style={{ color: 'var(--ink-soft)' }}>
-                  <Link to={`/finca/${item.farmSlug}#producto-${item.id}`} className="dest-link">{item.name}</Link>
-                  {' · '}
-                  {item.qtyLabel}
-                </div>
-              ))}
+            <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
+              {shownItems.map(item => {
+                const farm = getFarmBySlug(item.farmSlug);
+                return (
+                  <div key={item.id} style={{ color: 'var(--ink-soft)' }}>
+                    <div>
+                      <Link to={`/finca/${item.farmSlug}#producto-${item.id}`} className="dest-link">{item.name}</Link>
+                      {' · '}
+                      {item.qtyLabel}
+                      {shownStatus !== 'cancelado' ? ` · ${labelOrderStatus(item.fulfillmentStatus)}` : ''}
+                    </div>
+                    <div>
+                      {farm
+                        ? <Link to={`/finca/${farm.slug}`} className="dest-link">{farm.name}</Link>
+                        : item.farmSlug}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
           {shownTip > 0 && (
@@ -416,6 +457,11 @@ export function CheckoutPage() {
           )}
           {orderChargeNote(shownStatus) && (
             <p style={{ marginTop: 8, color: 'var(--ink-soft)' }}>{orderChargeNote(shownStatus)}</p>
+          )}
+          {shownStatus === 'reservado' && !canCancel && (
+            <p style={{ marginTop: 8, color: 'var(--ink-soft)' }}>
+              Una finca ya empezó a preparar el pedido. Ya no se puede cancelar.
+            </p>
           )}
           {cancelError && <p style={{ color: 'var(--tierra)' }}>{cancelError}</p>}
           {reorderNote && <p style={{ color: 'var(--savia)' }}>{reorderNote}</p>}
@@ -427,7 +473,7 @@ export function CheckoutPage() {
               </button>
             )}
             <Link to="/cuenta" className="btn btn-ghost">Ver mis reservas</Link>
-            {shownStatus === 'reservado' && (
+            {canCancel && (
               <button type="button" className="btn btn-ghost" disabled={cancelling} onClick={() => void cancelReservation()}>
                 {cancelling ? 'Cancelando…' : 'Cancelar reserva'}
               </button>

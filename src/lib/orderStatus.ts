@@ -13,6 +13,12 @@ export function labelOrderStatus(status: string): string {
 
 export const orderSteps: OrderStatus[] = ['reservado', 'empacado', 'recogido'];
 
+/** The buyer can cancel only while every farm still has the order as reserved. */
+export function canCancelReservation(status: string, itemStatuses: string[]): boolean {
+  if (status !== 'reservado') return false;
+  return itemStatuses.every(itemStatus => itemStatus === 'reservado');
+}
+
 /** The app does not charge yet. Cancelled orders omit the note. */
 export function orderChargeNote(status: string): string {
   return status === 'cancelado' ? '' : 'Sin cobro todavía';
