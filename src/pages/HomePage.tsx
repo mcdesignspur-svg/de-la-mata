@@ -236,7 +236,7 @@ export function HomePage() {
       </section>
 
       {visibleFarms.length > 0 && (
-      <section id="fincas" className="container" style={{ marginBottom: 80, scrollMarginTop: 'calc(var(--header-h) + env(safe-area-inset-top, 0px) + 16px)' }}>
+      <section id="fincas" className="container" style={{ marginBottom: 80, scrollMarginTop: 'var(--scroll-under-chrome)' }}>
         <div style={{ marginBottom: 16 }}>
           <div className="eyebrow">Fincas en el mercado</div>
           <h2 className="section-title">Conoce a quién te alimenta</h2>

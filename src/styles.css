@@ -18,6 +18,8 @@
   --line-soft: rgba(34, 90, 64, 0.06);
 
   --header-h: 56px;
+  --cart-notice-h: 0px;
+  --scroll-under-chrome: calc(var(--header-h) + env(safe-area-inset-top, 0px) + var(--cart-notice-h) + 16px);
   --container-max: 1200px;
   --container-pad: 16px;
 }
@@ -609,7 +611,7 @@ button { font-family: inherit; }
   min-height: 44px;
 }
 .farm-buy {
-  scroll-margin-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 16px);
+  scroll-margin-top: var(--scroll-under-chrome);
 }
 
 .farm-stat-value {
@@ -811,7 +813,7 @@ button { font-family: inherit; }
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  scroll-margin-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 16px);
+  scroll-margin-top: var(--scroll-under-chrome);
   transition: transform 160ms, box-shadow 160ms;
 }
 @media (hover: hover) {
