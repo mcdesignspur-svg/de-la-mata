@@ -4,6 +4,7 @@ import type { FarmTier } from '../data/farms';
 import { effectivePrice, stockAvailabilityLabel } from '../data/products';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
+import { useProfile } from '../auth/ProfileContext';
 
 const tiers: {
   id: FarmTier;
@@ -46,8 +47,44 @@ const tiers: {
 
 export function AgricultoresPage() {
   const { farms, products, pickupPoints } = useCatalog();
+  const { profile, loading: profileLoading } = useProfile();
   const available = products.filter(product => product.stock > 0);
   const preview = [...available].sort((a, b) => a.name.localeCompare(b.name, 'es')).slice(0, 4);
+  const farmer = profile?.type === 'bonafide' || profile?.type === 'patio';
+  const publishTo = farmer ? '/cuenta' : '/onboarding';
+  const publishHint = farmer
+    ? profile?.status === 'active'
+      ? 'Abre tu panel. Ahí anotas producto, precio y cantidad, y puedes corregirlos u ocultar la cosecha.'
+      : 'Abre tu panel. Cuando se apruebe la cuenta, publicas desde ahí.'
+    : profile?.type === 'consumidor'
+      ? 'Esta cuenta es de consumidor. La cosecha se publica desde una cuenta de agricultor.'
+      : 'Crea tu cuenta de agricultor. Después anotas producto, precio y cantidad.';
+  const publishCard = (actionable: boolean) => (
+    <>
+      {actionable && (
+        <div style={{
+          width: 48, height: 48, borderRadius: 12, background: 'var(--cosecha)',
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          flexShrink: 0,
+        }}>
+          {Icons.plus(24, '#fff')}
+        </div>
+      )}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 15, fontWeight: 600 }}>Publicar cosecha</div>
+        <div style={{ fontSize: 12, color: 'var(--muted)' }}>{publishHint}</div>
+      </div>
+    </>
+  );
+  const publishStyle = {
+    padding: 16,
+    border: '1px dashed var(--cosecha)',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 14,
+    color: 'inherit',
+    textDecoration: 'none',
+  } as const;
 
   return (
     <CatalogStatus eyebrow="Agricultores">
@@ -170,25 +207,19 @@ export function AgricultoresPage() {
         </div>
 
         <div style={{ display: 'grid', gap: 16 }}>
-          <div className="card card-pad" style={{
-            padding: 16,
-            border: '1px dashed var(--cosecha)',
-            display: 'flex', alignItems: 'center', gap: 14,
-          }}>
-            <div style={{
-              width: 48, height: 48, borderRadius: 12, background: 'var(--cosecha)',
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0,
-            }}>
-              {Icons.plus(24, '#fff')}
+          {profileLoading ? (
+            <div className="card card-pad" style={publishStyle}>
+              {publishCard(false)}
             </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 600 }}>Publicar cosecha</div>
-              <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                Anota producto, precio y cantidad. Puedes corregirlos u ocultar la cosecha después.
-              </div>
+          ) : profile?.type === 'consumidor' ? (
+            <div className="card card-pad" style={{ ...publishStyle, border: '1px solid var(--line-soft)' }}>
+              {publishCard(false)}
             </div>
-          </div>
+          ) : (
+            <Link to={publishTo} className="card card-pad" style={publishStyle}>
+              {publishCard(true)}
+            </Link>
+          )}
 
           <div>
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
