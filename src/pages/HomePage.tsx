@@ -24,6 +24,10 @@ function foldSearch(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
+function farmMatchesQuery(farm: { name: string; farmer: string; region: string; barrio: string }, q: string): boolean {
+  return [farm.name, farm.farmer, farm.region, farm.barrio].some(value => foldSearch(value).includes(q));
+}
+
 export function HomePage() {
   const [params, setParams] = useSearchParams();
   const [filter, setFilter] = useState<ProduceKind | 'all'>(() => readKind(params.get('cultivo')));
@@ -55,8 +59,7 @@ export function HomePage() {
       list = list.filter(p => {
         const farm = farms.find(f => f.slug === p.farmSlug);
         return foldSearch(p.name).includes(q)
-          || (farm ? foldSearch(farm.name).includes(q) : false)
-          || (farm ? foldSearch(farm.farmer).includes(q) : false);
+          || (farm ? farmMatchesQuery(farm, q) : false);
       });
     }
     const sorted = [...list];
@@ -69,6 +72,13 @@ export function HomePage() {
     });
     return sorted;
   }, [filter, query, sort, organicOnly, products, farms]);
+
+  const visibleFarms = useMemo(() => {
+    const q = foldSearch(query.trim());
+    if (!q) return farms;
+    const slugs = new Set(filtered.map(product => product.farmSlug));
+    return farms.filter(farm => slugs.has(farm.slug) || farmMatchesQuery(farm, q));
+  }, [farms, filtered, query]);
 
   return (
     <CatalogStatus>
@@ -103,7 +113,7 @@ export function HomePage() {
             type="search"
             className="market-search"
             aria-label="Buscar en el mercado"
-            placeholder="Buscar yautía, café, mangó…"
+            placeholder="Buscar yautía, café, Utuado…"
             value={query}
             onChange={e => setQuery(e.target.value)}
           />
@@ -209,7 +219,7 @@ export function HomePage() {
             borderRadius: 16, padding: 32, textAlign: 'center',
             color: 'var(--muted)',
           }}>
-            No hay producto para esa búsqueda — prueba otro cultivo o limpia el filtro.
+            No hay producto para esa búsqueda — prueba otro cultivo, otro pueblo o limpia el filtro.
             <div style={{ marginTop: 16 }}>
               <button type="button" className="btn btn-ghost" onClick={() => { setQuery(''); setFilter('all'); setOrganicOnly(false); }}>
                 Limpiar búsqueda
@@ -223,6 +233,7 @@ export function HomePage() {
         )}
       </section>
 
+      {visibleFarms.length > 0 && (
       <section className="container" style={{ marginBottom: 80 }}>
         <div style={{ marginBottom: 16 }}>
           <div className="eyebrow">Fincas en el mercado</div>
@@ -233,7 +244,7 @@ export function HomePage() {
           gap: 16,
           gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
         }}>
-          {farms.map(f => (
+          {visibleFarms.map(f => (
             <Link key={f.slug} to={`/finca/${f.slug}`} className="card card-pad" style={{ display: 'block' }}>
               <div className="farm-mark" aria-hidden="true">
                 <span>{f.name.trim().charAt(0)}</span>
@@ -257,6 +268,7 @@ export function HomePage() {
           ))}
         </div>
       </section>
+      )}
 
       <TriajeExplainer/>
 
