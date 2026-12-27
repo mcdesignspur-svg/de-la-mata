@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { OnboardingShell, scrollOnboardingTop } from './OnboardingShell';
 import { ConfirmationCard } from './BonafideOnboarding';
@@ -39,12 +39,6 @@ export function ConsumidorOnboarding() {
   const returnTo = safeReturnTo(params.get('siguiente'));
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!draft.pickupId && pickupPoints[0]) {
-      setDraft(d => ({ ...d, pickupId: pickupPoints[0].id }));
-    }
-  }, [draft.pickupId, pickupPoints]);
-
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
 
   const stepValid = (() => {
@@ -65,6 +59,10 @@ export function ConsumidorOnboarding() {
 
   const finish = async () => {
     setError(null);
+    if (!draft.pickupId) {
+      setError('Escoge un punto de recogido.');
+      return;
+    }
     try {
       await signUp(draft.email.trim(), draft.password, draft.name.trim());
       await saveProfile({
@@ -74,7 +72,7 @@ export function ConsumidorOnboarding() {
         phone: draft.phone.trim(),
         town: draft.town.trim(),
         householdSize: Number(draft.householdSize),
-        pickupId: draft.pickupId || pickupPoints[0]?.id || '',
+        pickupId: draft.pickupId,
         cajitaInterested: draft.cajitaInterested,
       });
       navigate(returnTo ?? (draft.cajitaInterested ? '/cajita' : '/mercado'), { replace: true });
@@ -193,12 +191,18 @@ export function ConsumidorOnboarding() {
             <label className="field-label" htmlFor="c-pickup">Punto de recogido</label>
             <select id="c-pickup" className="field-select"
               value={draft.pickupId} onChange={e => update({ pickupId: e.target.value })}>
+              <option value="">Escoge un punto</option>
               {pickupPoints.map(p => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
             </select>
+            {!draft.pickupId && (
+              <p style={{ fontSize: 13, color: 'var(--muted)', margin: '8px 0 0' }}>
+                Escoge dónde vas a recoger.
+              </p>
+            )}
             {pickupPoints.find(p => p.id === draft.pickupId) && (
               <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>
                 {pickupPoints.find(p => p.id === draft.pickupId)?.town}
