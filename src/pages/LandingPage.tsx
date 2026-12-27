@@ -303,7 +303,7 @@ export function LandingPage() {
             </h2>
             <p className="landing-purpose-copy" style={{ marginBottom: 0 }}>
               Puedes crear cuenta, ver la cosecha publicada y reservar un pedido o una Cajita Local.
-              El cobro todavía no se hace en la app. El pitch del concepto sigue en <Link to="/deck" style={{ color: 'var(--savia)', textDecoration: 'underline' }}>/deck</Link>.
+              El cobro todavía no se hace en la app. El pitch del concepto sigue en <Link to="/deck" className="landing-inline-link">/deck</Link>.
             </p>
             <div className="landing-cta-actions">
               <Link to="/mercado" className="btn btn-primary">

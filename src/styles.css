@@ -1581,12 +1581,22 @@ button { font-family: inherit; }
 
 .landing-link-muted {
   display: none;
+  align-items: center;
+  min-height: 44px;
   font-size: 14px;
   font-weight: 500;
   color: var(--ink-soft);
   padding: 8px 12px;
   border-radius: 100px;
   transition: background 120ms, color 120ms;
+}
+.landing-inline-link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--savia);
+  text-decoration: underline;
 }
 
 .landing-link-muted:hover {
