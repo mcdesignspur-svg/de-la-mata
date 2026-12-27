@@ -360,11 +360,20 @@ export function CheckoutPage() {
       p_tip: tip,
       p_items: lineItems.map(({ line }) => ({ productId: line.productId, qty: line.qty })),
     });
-    setBusy(false);
     if (rpcError) {
-      setError(rpcError.message.replace(/\s+\.$/, '.'));
+      const message = rpcError.message.replace(/\s+\.$/, '.');
+      const harvestChanged = /No hay suficiente|ya no está disponible|no está activa/.test(message);
+      if (harvestChanged) {
+        await reload();
+        setBusy(false);
+        setError('La cosecha cambió. Revisa el carrito antes de reservar otra vez.');
+        return;
+      }
+      setBusy(false);
+      setError(message);
       return;
     }
+    setBusy(false);
     const orderId = typeof data === 'string' ? data : String(data);
     setConfirmedItems(lineItems.map(({ line, product }) => ({
       id: product.id,
