@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { OnboardingShell } from './onboarding/OnboardingShell';
 import { authErrorMessage, neon } from '../lib/neon';
+import { useProfile } from '../auth/ProfileContext';
 import { loginHref, safeReturnTo } from '../lib/returnTo';
 
 export function RecuperarPage() {
+  const { profile, userId, loading } = useProfile();
   const [params] = useSearchParams();
   const next = safeReturnTo(params.get('siguiente'));
   const entrarTo = loginHref(next ?? '');
@@ -30,6 +32,16 @@ export function RecuperarPage() {
       setBusy(false);
     }
   };
+
+  if (loading) {
+    return (
+      <OnboardingShell eyebrow="Cuenta" title="Cargando tu cuenta…" exitTo={entrarTo}>
+        <p style={{ margin: 0, color: 'var(--muted)' }}>Un momento.</p>
+      </OnboardingShell>
+    );
+  }
+  if (profile) return <Navigate to="/cuenta" replace />;
+  if (userId) return <Navigate to="/onboarding" replace />;
 
   return (
     <OnboardingShell
