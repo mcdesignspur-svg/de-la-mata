@@ -38,7 +38,7 @@ export function PasswordSection() {
   };
 
   return (
-    <section className="container" style={{ marginBottom: 80 }}>
+    <section className="container" style={{ marginBottom: 32 }}>
       <h2 className="section-title" style={{ marginBottom: 16 }}>Contraseña</h2>
       <form onSubmit={event => void onSubmit(event)} className="card card-pad" style={{ display: 'grid', gap: 12, padding: 16 }}>
         <div className="field">

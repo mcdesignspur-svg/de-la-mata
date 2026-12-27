@@ -4,6 +4,7 @@ import { BonafideDashboard } from './BonafideDashboard';
 import { PatioDashboard } from './PatioDashboard';
 import { ConsumidorDashboard } from './ConsumidorDashboard';
 import { PasswordSection } from './PasswordSection';
+import { SessionSection } from './SessionSection';
 
 export function AccountPage() {
   const { profile, loading, userId } = useProfile();
@@ -12,11 +13,14 @@ export function AccountPage() {
   if (!profile) return <Navigate to="/onboarding" replace/>;
   if (profile.status === 'rejected') {
     return (
-      <section className="container page-hero">
-        <div className="eyebrow">Cuenta</div>
-        <h1>Esta cuenta no fue aprobada.</h1>
-        <p className="lede">Si crees que es un error, escribe a hola@delamata.pr.</p>
-      </section>
+      <>
+        <section className="container page-hero">
+          <div className="eyebrow">Cuenta</div>
+          <h1>Esta cuenta no fue aprobada.</h1>
+          <p className="lede">Si crees que es un error, escribe a hola@delamata.pr.</p>
+        </section>
+        <SessionSection />
+      </>
     );
   }
 
@@ -26,6 +30,7 @@ export function AccountPage() {
       {profile.type === 'patio' && <PatioDashboard profile={profile}/>}
       {profile.type === 'consumidor' && <ConsumidorDashboard profile={profile}/>}
       <PasswordSection />
+      <SessionSection />
     </>
   );
 }
