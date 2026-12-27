@@ -18,10 +18,11 @@ export function ProductCard({ product }: { product: Product }) {
   const discounted = isDiscounted(product);
   const discountPct = Math.round((1 - product.freshness.priceMultiplier) * 100);
   const harvestNote = visibleFreshnessNote(product);
+  const productTo = `/finca/${product.farmSlug}#producto-${product.id}`;
 
   return (
     <article className="product-card" id={`producto-${product.id}`}>
-      <div className="thumb">
+      <Link to={productTo} className="thumb" aria-label={`Ver ${product.name}`}>
         <ProduceGlyph kind={product.kind} size={84}/>
         <span className="freshness">{freshnessNote(product.freshness.grade).toUpperCase()}</span>
         <div style={{ position: 'absolute', top: 10, right: 10 }}>
@@ -32,9 +33,11 @@ export function ProductCard({ product }: { product: Product }) {
             <span className="discount-tag">−{discountPct}%</span>
           </div>
         )}
-      </div>
+      </Link>
       <div className="body">
-        <div className="name">{product.name}</div>
+        <div className="name">
+          <Link to={productTo}>{product.name}</Link>
+        </div>
         {product.organic && <div className="product-organic">Marcada orgánica</div>}
         {harvestNote && <div className="product-note">{harvestNote}</div>}
         <div className="farm">
