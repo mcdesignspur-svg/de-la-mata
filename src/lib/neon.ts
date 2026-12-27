@@ -65,8 +65,11 @@ export function authErrorMessage(error: unknown): string {
   const message = error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
     ? error.message
     : '';
-  if (!neonConfigured || /failed to fetch|networkerror|load failed/i.test(message)) {
-    return 'No pudimos conectar con la base de datos. Revisa la configuración e inténtalo de nuevo.';
+  if (!neonConfigured) {
+    return 'Falta configurar la base de datos.';
+  }
+  if (/failed to fetch|networkerror|load failed|err_internet|offline/i.test(message)) {
+    return 'No hay conexión. Revisa la red e inténtalo de nuevo.';
   }
   if (/invalid email or password/i.test(message)) {
     return 'El correo o la contraseña no coinciden.';
