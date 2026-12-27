@@ -181,11 +181,21 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     if (!window.confirm('¿Cancelar esta reserva? El producto vuelve a estar disponible.')) return;
     setError(null);
     const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: id, p_status: 'cancelado' });
-    if (rpcError) setError('No se pudo cancelar la reserva.');
-    else {
-      await load();
-      await reload();
+    if (rpcError) {
+      const [{ data: order }, { data: orderItems }] = await Promise.all([
+        neon.from('orders').select('id, status').eq('id', id).maybeSingle(),
+        neon.from('order_items').select('fulfillment_status').eq('order_id', id),
+      ]);
+      await load(true);
+      const status = (order as { status?: string } | null)?.status;
+      const itemStatuses = ((orderItems ?? []) as { fulfillment_status?: string }[]).map(item => item.fulfillment_status ?? 'reservado');
+      if (!status || canCancelReservation(status, itemStatuses)) {
+        setError('No se pudo cancelar la reserva.');
+      }
+      return;
     }
+    await load();
+    await reload();
   };
 
   const needsPhone = !isValidPhone(profile.phone);
