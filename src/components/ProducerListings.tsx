@@ -61,6 +61,8 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
   const busyRef = useRef(false);
   const [busy, setBusy] = useState('');
   const [published, setPublished] = useState<string | null>(null);
+  // Reused when a publication may have been saved without an answer.
+  const pendingId = useRef('');
   const [rowNote, setRowNote] = useState<{ id: string; message: string; failed: boolean } | null>(null);
 
   const load = async () => {
@@ -174,9 +176,9 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
         setError('Tu sesión terminó. Entra otra vez para publicar.');
         return;
       }
-      const id = `${kind}-${farmSlug}-${Date.now()}`;
-      const { error: insertError } = await neon.from('products').insert({
-        id,
+      const retrying = Boolean(pendingId.current);
+      const id = pendingId.current || `${kind}-${farmSlug}-${Date.now()}`;
+      const listing = {
         farm_slug: farmSlug,
         kind,
         name: name.trim(),
@@ -186,11 +188,26 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
         ...gradeFields(grade),
         active: true,
         organic: getFarmBySlug(farmSlug)?.organic ?? false,
-      });
+      };
+      const { error: insertError } = await neon.from('products').insert({ id, ...listing });
       if (insertError) {
-        setError(errorText(insertError, 'No se pudo publicar la cosecha.'));
-        return;
+        const exists = retrying && insertError.code === '23505';
+        if (exists) {
+          const { error: updateError } = await neon.from('products').update(listing).eq('id', id);
+          if (updateError) {
+            setError(errorText(updateError, 'No se pudo publicar la cosecha.'));
+            return;
+          }
+        } else {
+          const { data: saved, error: checkError } = await neon.from('products').select('id').eq('id', id).maybeSingle();
+          if (!saved) {
+            pendingId.current = checkError ? id : '';
+            setError(errorText(insertError, 'No se pudo publicar la cosecha.'));
+            return;
+          }
+        }
       }
+      pendingId.current = '';
       setPublished(`${name.trim()} ya está en el mercado.`);
       setName('');
       await Promise.all([load(), reload()]);
