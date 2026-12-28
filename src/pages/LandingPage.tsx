@@ -210,12 +210,12 @@ export function LandingPage() {
           <div className="landing-hero-grid">
             <div className="landing-hero-copy">
               <div className="container landing-hero-inner">
-                <div className="mono landing-hero-badge">Marketplace · Puerto Rico</div>
+                <div className="mono landing-hero-badge">Mercado · Puerto Rico</div>
                 <h1 className="serif landing-hero-title">
                   Del surco<br />a la mesa.
                 </h1>
                 <p className="landing-hero-lede">
-                  De La Mata es un marketplace agrícola directo que conecta agricultores
+                  De La Mata es un mercado agrícola directo que conecta agricultores
                   puertorriqueños con vecinos de su zona — sin intermediarios, sin importaciones
                   de 4,000 millas, con el idioma del campo.
                 </p>
@@ -353,7 +353,7 @@ export function LandingPage() {
                           : { background: 'var(--savia)', color: 'var(--crema)' }),
                     }}
                   >
-                    {profile ? accountLabel : 'Empezar onboarding'} {Icons.arrow(16, r.title === 'Agricultor Bonafide' ? '#225A40' : '#F7F1E3')}
+                    {profile ? accountLabel : 'Empezar registro'} {Icons.arrow(16, r.title === 'Agricultor Bonafide' ? '#225A40' : '#F7F1E3')}
                   </Link>
                 </div>
               </div>

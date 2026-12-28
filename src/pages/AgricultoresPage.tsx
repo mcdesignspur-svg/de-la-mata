@@ -176,7 +176,7 @@ export function AgricultoresPage() {
               >
                 {profile
                   ? (profile.type === 'consumidor' ? 'Ir a tu cuenta' : 'Ir a tu panel')
-                  : `Empezar onboarding ${t.label}`}
+                  : `Empezar registro ${t.label}`}
                 {' '}
                 {Icons.arrow(16, t.id === 'bonafide' ? '#225A40' : '#F7F1E3')}
               </Link>
@@ -316,7 +316,7 @@ export function AgricultoresPage() {
         }}>
           <div className="eyebrow">{profile ? 'Tu cuenta' : 'Únete'}</div>
           <h2 className="section-title" style={{ marginTop: 6, marginBottom: 8 }}>
-            {profile ? 'Ya tienes una cuenta abierta.' : 'Empieza tu onboarding'}
+            {profile ? 'Ya tienes una cuenta abierta.' : 'Empieza tu registro'}
           </h2>
           <p style={{ color: 'var(--ink-soft)', fontSize: 15, lineHeight: 1.6, maxWidth: '50ch', marginTop: 0 }}>
             {profile
