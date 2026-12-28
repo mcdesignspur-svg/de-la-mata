@@ -59,6 +59,9 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [reorderNote, setReorderNote] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState('');
+  const cancellingRef = useRef(false);
+  const [cancelError, setCancelError] = useState<{ id: string; message: string } | null>(null);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [cajita, setCajita] = useState<CajitaRow | null>(null);
@@ -215,18 +218,22 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   };
 
   const cancelOrder = async (id: string) => {
+    if (cancellingRef.current) return;
     if (!window.confirm('¿Cancelar esta reserva? El producto vuelve a estar disponible.')) return;
-    setError(null);
-    if (!(await ensureSession())) {
-      setError('Tu sesión terminó. Entra otra vez para cancelar.');
-      return;
-    }
+    cancellingRef.current = true;
+    setCancellingId(id);
+    setCancelError(null);
+    const fail = (message: string) => setCancelError({ id, message });
     try {
+      if (!(await ensureSession())) {
+        fail('Tu sesión terminó. Entra otra vez para cancelar.');
+        return;
+      }
       const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: id, p_status: 'cancelado' });
       if (rpcError) {
         const message = authErrorMessage(rpcError);
         if (message !== rpcError.message) {
-          setError(message);
+          fail(message);
           return;
         }
         const [{ data: order }, { data: orderItems }] = await Promise.all([
@@ -237,17 +244,23 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         const status = (order as { status?: string } | null)?.status;
         const itemStatuses = ((orderItems ?? []) as { fulfillment_status?: string }[]).map(item => item.fulfillment_status ?? 'reservado');
         if (!status || canCancelReservation(status, itemStatuses)) {
-          setError('No se pudo cancelar la reserva.');
+          fail('No se pudo cancelar la reserva.');
         }
         return;
       }
+      setOrders(current => current.map(order => order.id === id ? { ...order, status: 'cancelado' } : order));
+      announceOrderChanged();
+      await load(true);
+      await reload();
     } catch (err) {
-      setError(authErrorMessage(err) || 'No se pudo cancelar la reserva.');
-      return;
+      const message = authErrorMessage(err);
+      fail(err && typeof err === 'object' && 'message' in err && message === err.message
+        ? 'No se pudo cancelar la reserva.'
+        : message);
+    } finally {
+      cancellingRef.current = false;
+      setCancellingId('');
     }
-    await load();
-    announceOrderChanged();
-    await reload();
   };
 
   const needsPhone = !isValidPhone(profile.phone);
@@ -355,9 +368,12 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
             </button>
           )}
           {canCancel && (
-            <button type="button" className="btn btn-ghost" onClick={() => void cancelOrder(order.id)}>
-              Cancelar reserva
+            <button type="button" className="btn btn-ghost" disabled={Boolean(cancellingId)} onClick={() => void cancelOrder(order.id)}>
+              {cancellingId === order.id ? 'Cancelando…' : 'Cancelar reserva'}
             </button>
+          )}
+          {canCancel && cancelError?.id === order.id && (
+            <p role="alert" style={{ margin: 0, fontSize: 14, color: 'var(--tierra)', width: '100%' }}>{cancelError.message}</p>
           )}
           {order.status === 'reservado' && !canCancel && (
             <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-soft)', width: '100%' }}>
@@ -596,7 +612,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
 
       <section className="container" style={{ marginBottom: 32 }}>
         <h2 className="section-title" style={{ marginBottom: 16 }}>Mis reservas</h2>
-        {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
+        {error && !(orders.length > 0 && cancelError?.message === error) && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
         {error && orders.length === 0 && !loadingOrders && (
           <button
             type="button"
