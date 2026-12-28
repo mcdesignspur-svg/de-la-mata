@@ -5,6 +5,7 @@ import {
 import { authErrorMessage, neon, neonConfigured, readLiveSession } from '../lib/neon';
 import { useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
+import { clearPickupChoice } from '../lib/pickup';
 
 export type ProfileType = 'bonafide' | 'patio' | 'consumidor';
 export type ProfileStatus = 'pending' | 'active' | 'rejected';
@@ -332,6 +333,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       if (event.key !== SESSION_KEY || !event.newValue) return;
       if (event.newValue.startsWith('out:')) {
         // The other tab still holds the session in memory. Reload so it cannot keep reserving.
+        clearPickupChoice();
         window.location.reload();
         return;
       }
@@ -453,6 +455,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(async () => {
     await neon.auth.signOut();
+    clearPickupChoice();
     createdEmail.current = '';
     userIdRef.current = null;
     setProfile(null);
