@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { OnboardingShell, scrollOnboardingTop } from './OnboardingShell';
 import { ConfirmationCard } from './BonafideOnboarding';
@@ -8,7 +8,7 @@ import { useProfile } from '../../auth/ProfileContext';
 import { authErrorMessage } from '../../lib/neon';
 import { safeReturnTo } from '../../lib/returnTo';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
-import { formatSchedule } from '../../lib/pickup';
+import { formatSchedule, readPickupChoice, savePickupChoice } from '../../lib/pickup';
 import { AccountFields, isValidAccount } from './AccountFields';
 
 const TOTAL_STEPS = 4;
@@ -42,6 +42,15 @@ export function ConsumidorOnboarding() {
   const savingRef = useRef(false);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
+
+  const returnPickup = returnTo ? new URLSearchParams(returnTo.split('#')[0]?.split('?')[1] ?? '').get('punto') ?? '' : '';
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current || pickupPoints.length === 0) return;
+    prefilled.current = true;
+    const chosen = [returnPickup, readPickupChoice()].find(id => id && pickupPoints.some(point => point.id === id));
+    if (chosen) setDraft(d => (d.pickupId ? d : { ...d, pickupId: chosen }));
+  }, [pickupPoints, returnPickup]);
 
   const household = Number(draft.householdSize);
   const householdValid = Number.isInteger(household) && household >= 1 && household <= 20;
@@ -87,7 +96,14 @@ export function ConsumidorOnboarding() {
         pickupId: draft.pickupId,
         cajitaInterested: draft.cajitaInterested,
       });
-      navigate(returnTo ?? (draft.cajitaInterested ? '/cajita' : '/mercado'), { replace: true });
+      savePickupChoice(draft.pickupId);
+      let destination = returnTo ?? (draft.cajitaInterested ? '/cajita' : '/mercado');
+      if (returnPickup) {
+        const url = new URL(destination, window.location.origin);
+        url.searchParams.set('punto', draft.pickupId);
+        destination = `${url.pathname}${url.search}${url.hash}`;
+      }
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(authErrorMessage(err));
       scrollOnboardingTop();

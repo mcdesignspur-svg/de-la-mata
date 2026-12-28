@@ -198,6 +198,14 @@ export function savePickupChoice(id: string) {
   }
 }
 
+export function clearPickupChoice() {
+  try {
+    window.sessionStorage.removeItem(PICKUP_CHOICE_KEY);
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
 export function readPickupChoice(): string {
   try {
     return window.sessionStorage.getItem(PICKUP_CHOICE_KEY)?.trim() ?? '';
