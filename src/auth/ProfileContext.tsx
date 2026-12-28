@@ -312,6 +312,19 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         setSessionError(null);
         return null;
       }
+      // Another account was opened in this browser. Start over so nothing from the previous one carries over.
+      if (userIdRef.current && id !== userIdRef.current) {
+        userIdRef.current = null;
+        profileVersion.current += 1;
+        clearPickupChoice();
+        try {
+          window.localStorage.removeItem('dlm:cart:v1');
+        } catch {
+          // storage may be unavailable
+        }
+        window.location.reload();
+        return null;
+      }
       // Keep the open account if the profile cannot be read. A failed check is not a sign-out.
       const next = await loadProfile(id);
       if (signOuts !== signOutCount.current) return null;
@@ -330,13 +343,14 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, [loadProfile]);
 
   const ensureSession = useCallback(async () => {
-    if (!userIdRef.current) return false;
+    const expected = userIdRef.current;
+    if (!expected) return false;
     try {
       await refresh(true);
     } catch {
-      return Boolean(userIdRef.current);
+      // Keep the open account when the check itself fails.
     }
-    return Boolean(userIdRef.current);
+    return userIdRef.current === expected;
   }, [refresh]);
 
   useEffect(() => {
@@ -443,6 +457,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     const id = data?.user?.id;
     const sessionEmail = data?.user?.email;
     if (!id || !sessionEmail) throw new Error('Necesitas crear la cuenta primero.');
+    if (id !== userIdRef.current) throw new Error('Tu sesión terminó. Entra otra vez.');
     if (!isValidPhone(draft.phone)) throw new Error(PHONE_HINT);
     const row = draftToRow({ ...draft, phone: formatPhone(draft.phone) }, id, sessionEmail);
     const { data: saved, error } = await neon.from('profiles').upsert(row).select('*').single();
