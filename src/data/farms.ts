@@ -179,3 +179,15 @@ export function isValidCuerdas(value: number): boolean {
   return Number.isFinite(value) && value >= CUERDAS_MIN && value <= CUERDAS_MAX
     && Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
 }
+
+const BONAFIDE_ID = /^PR-?(\d{3,})$/i;
+
+export function isValidBonafideId(value: string): boolean {
+  return BONAFIDE_ID.test(value.trim());
+}
+
+/** Writes every Bonafide number the same way, as PR-10427. */
+export function formatBonafideId(value: string): string {
+  const digits = BONAFIDE_ID.exec(value.trim())?.[1];
+  return digits ? `PR-${digits}` : value.trim().toUpperCase();
+}

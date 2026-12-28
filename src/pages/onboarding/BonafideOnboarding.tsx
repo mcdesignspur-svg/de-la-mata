@@ -4,11 +4,11 @@ import { OnboardingShell, scrollOnboardingTop } from './OnboardingShell';
 import { Icons } from '../../components/primitives';
 import { useProfile } from '../../auth/ProfileContext';
 import { authErrorMessage } from '../../lib/neon';
-import { isValidPhone, PHONE_HINT } from '../../lib/phone';
+import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { AccountFields, isValidAccount } from './AccountFields';
 import { SignupError } from './SignupError';
 import { useSignupDraft } from '../../lib/signupDraft';
-import { CUERDAS_MAX, CUERDAS_MIN, isValidCuerdas } from '../../data/farms';
+import { CUERDAS_MAX, CUERDAS_MIN, formatBonafideId, isValidBonafideId, isValidCuerdas } from '../../data/farms';
 
 const TOTAL_STEPS = 4;
 
@@ -49,7 +49,7 @@ export function BonafideOnboarding() {
       return Boolean(draft.name.trim()) && identity && isValidPhone(draft.phone);
     }
     if (step === 2) return draft.farmName.trim() && draft.town.trim() && cuerdasValid;
-    if (step === 3) return /^PR-?\d{3,}$/i.test(draft.bonafideId.trim());
+    if (step === 3) return isValidBonafideId(draft.bonafideId);
     return true;
   })();
 
@@ -84,7 +84,7 @@ export function BonafideOnboarding() {
         farmName: draft.farmName.trim(),
         town: draft.town.trim(),
         cuerdas: Number(draft.cuerdas),
-        bonafideId: draft.bonafideId.trim().toUpperCase(),
+        bonafideId: formatBonafideId(draft.bonafideId),
       });
       navigate('/cuenta', { replace: true });
     } catch (err) {
@@ -244,12 +244,13 @@ export function BonafideOnboarding() {
         <ConfirmationCard
           tier="Bonafide"
           summary={[
-            ['Nombre', draft.name],
-            ['Correo', userId ? email : draft.email],
-            ['Finca', draft.farmName],
-            ['Pueblo', draft.town],
-            ['Cuerdas', draft.cuerdas],
-            ['Bonafide', draft.bonafideId.toUpperCase()],
+            ['Nombre', draft.name.trim()],
+            ['Correo', userId ? email : draft.email.trim()],
+            ['Teléfono', formatPhone(draft.phone)],
+            ['Finca', draft.farmName.trim()],
+            ['Pueblo', draft.town.trim()],
+            ['Cuerdas', String(cuerdas)],
+            ['Bonafide', formatBonafideId(draft.bonafideId)],
           ]}
           nextSteps={[
             'Al crear la cuenta guardamos tu número Bonafide. Todavía no consultamos el registro externo.',

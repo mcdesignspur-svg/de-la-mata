@@ -5,7 +5,8 @@ import { ConfirmationCard } from './BonafideOnboarding';
 import { Icons } from '../../components/primitives';
 import { useProfile } from '../../auth/ProfileContext';
 import { authErrorMessage } from '../../lib/neon';
-import { isValidPhone, PHONE_HINT } from '../../lib/phone';
+import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
+import { formatBonafideId, isValidBonafideId } from '../../data/farms';
 import { AccountFields, isValidAccount } from './AccountFields';
 import { SignupError } from './SignupError';
 import { useSignupDraft } from '../../lib/signupDraft';
@@ -54,7 +55,7 @@ export function PatioOnboarding() {
       return Boolean(draft.name.trim()) && identity && isValidPhone(draft.phone);
     }
     if (step === 2) return draft.town.trim() && draft.produces.trim() && draft.monthlyEstimate;
-    if (step === 3) return draft.vouchedByName.trim() && /^PR-?\d{3,}$/i.test(draft.vouchedByBonafide.trim());
+    if (step === 3) return draft.vouchedByName.trim() && isValidBonafideId(draft.vouchedByBonafide);
     return true;
   })();
 
@@ -84,7 +85,7 @@ export function PatioOnboarding() {
         produces: draft.produces.trim(),
         monthlyEstimate: draft.monthlyEstimate,
         vouchedByName: draft.vouchedByName.trim(),
-        vouchedByBonafide: draft.vouchedByBonafide.trim().toUpperCase(),
+        vouchedByBonafide: formatBonafideId(draft.vouchedByBonafide),
       });
       navigate('/cuenta', { replace: true });
     } catch (err) {
@@ -196,7 +197,7 @@ export function PatioOnboarding() {
               {monthlyOptions.map(o => <option key={o} value={o}>{o}</option>)}
             </select>
             <p className="mono" style={{ fontSize: 11, color: 'var(--muted)', margin: '4px 0 0' }}>
-              El tier Patio tiene un tope mensual para mantener simplicidad legal.
+              Cosecha de Patio tiene un tope mensual para mantener simplicidad legal.
             </p>
           </div>
         </div>
@@ -222,7 +223,7 @@ export function PatioOnboarding() {
             background: 'var(--crema)', borderRadius: 12, padding: 14,
             fontSize: 13, color: 'var(--ink-soft)', lineHeight: 1.5,
           }}>
-            <strong>¿Por qué necesitamos esto?</strong> El Tier Patio existe para
+            <strong>¿Por qué necesitamos esto?</strong> Cosecha de Patio existe para
             sumar al vecino con árboles del solar sin que tenga que registrarse formalmente.
             Pedimos el nombre y el número de un Bonafide. Al crear la cuenta guardamos esos datos.
             No comprobamos que esa persona esté cerca ni que el número esté en un registro.
@@ -235,12 +236,13 @@ export function PatioOnboarding() {
         <ConfirmationCard
           tier="Cosecha de Patio"
           summary={[
-            ['Nombre', draft.name],
-            ['Correo', userId ? email : draft.email],
-            ['Pueblo', draft.town],
-            ['Produce', draft.produces.length > 60 ? draft.produces.slice(0, 60) + '…' : draft.produces],
+            ['Nombre', draft.name.trim()],
+            ['Correo', userId ? email : draft.email.trim()],
+            ['Teléfono', formatPhone(draft.phone)],
+            ['Pueblo', draft.town.trim()],
+            ['Produce', draft.produces.trim()],
             ['Estimado/mes', draft.monthlyEstimate],
-            ['Recomendado por', `${draft.vouchedByName} · ${draft.vouchedByBonafide.toUpperCase()}`],
+            ['Recomendado por', `${draft.vouchedByName.trim()} · ${formatBonafideId(draft.vouchedByBonafide)}`],
           ]}
           nextSteps={[
             `Al crear la cuenta guardamos la recomendación de ${draft.vouchedByName || 'tu recomendante'}. No se envía un correo.`,
