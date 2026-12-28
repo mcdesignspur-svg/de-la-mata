@@ -21,6 +21,8 @@ type Props = {
   exitTo?: string;
   /** swap the savia-50% background tint for white when content needs more breathing room */
   variant?: 'tinted' | 'plain';
+  /** Called when Enter is pressed in a text field, so the keyboard can move to the next step. */
+  onEnter?: () => void;
 };
 
 export function scrollOnboardingTop() {
@@ -37,6 +39,7 @@ export function OnboardingShell({
   footer,
   exitTo = '/',
   variant = 'tinted',
+  onEnter,
 }: Props) {
   return (
     <div className={`onboarding-shell ${variant}`}>
@@ -71,7 +74,17 @@ export function OnboardingShell({
         {eyebrow && <div className="eyebrow">{eyebrow}</div>}
         {title && <h1 className="onboarding-title serif">{title}</h1>}
         {subtitle && <p className="onboarding-subtitle">{subtitle}</p>}
-        <div className="onboarding-content">{children}</div>
+        <div
+          className="onboarding-content"
+          onKeyDown={onEnter ? event => {
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+            if (!(event.target instanceof HTMLInputElement)) return;
+            event.preventDefault();
+            onEnter();
+          } : undefined}
+        >
+          {children}
+        </div>
       </main>
 
       {footer && (
