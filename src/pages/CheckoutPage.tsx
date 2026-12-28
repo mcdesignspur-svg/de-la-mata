@@ -14,6 +14,7 @@ import { loginHref, withReturnTo } from '../lib/returnTo';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 import { isValidPhone, PHONE_HINT } from '../lib/phone';
+import { clearPhoneDraft, readPhoneDraft, savePhoneDraft } from '../lib/phoneDraft';
 import { canCancelReservation, lateCancelNote, formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../lib/orderStatus';
 import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
 import { announceOrderChanged, subscribeOrderChanged } from '../lib/orderSync';
@@ -407,10 +408,14 @@ export function CheckoutPage() {
   useEffect(() => subscribeOrderChanged(() => { void refreshReservationRef.current(); }), []);
 
   useEffect(() => {
-    if (profile?.type === 'consumidor' && profile.phone.trim() && !isValidPhone(profile.phone)) {
-      setPhone(current => current || profile.phone);
-    }
-  }, [profile]);
+    if (!userId || profile?.type !== 'consumidor' || isValidPhone(profile.phone)) return;
+    const draft = readPhoneDraft(userId);
+    setPhone(current => current || draft || profile.phone);
+  }, [userId, profile]);
+  useEffect(() => {
+    if (!userId || profile?.type !== 'consumidor' || isValidPhone(profile.phone) || !phone.trim()) return;
+    savePhoneDraft(userId, phone);
+  }, [userId, profile, phone]);
 
   const checkPendingAttempt = async () => {
     const pending = readAttempt();
@@ -467,6 +472,7 @@ export function CheckoutPage() {
           pickupId: profile.pickupId,
           cajitaInterested: profile.cajitaInterested,
         });
+        if (userId) clearPhoneDraft(userId);
       } catch (err) {
         setBusy(false);
         setError(authErrorMessage(err) || 'No se pudo guardar el teléfono.');

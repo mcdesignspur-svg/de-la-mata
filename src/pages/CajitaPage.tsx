@@ -10,6 +10,7 @@ import { loginHref, withReturnTo } from '../lib/returnTo';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
+import { clearPhoneDraft, readPhoneDraft, savePhoneDraft } from '../lib/phoneDraft';
 import { unitDisplay } from '../data/products';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
@@ -96,6 +97,17 @@ export function CajitaPage() {
   useEffect(() => {
     if (pickupFromMap) savePickupChoice(pickupFromMap);
   }, [pickupFromMap]);
+
+  const needsPhone = profile?.type === 'consumidor' && !isValidPhone(profile.phone);
+  useEffect(() => {
+    if (!userId || !needsPhone) return;
+    const draft = readPhoneDraft(userId);
+    if (draft) setPhone(current => current || draft);
+  }, [userId, needsPhone]);
+  useEffect(() => {
+    if (!userId || !needsPhone || !phone.trim()) return;
+    savePhoneDraft(userId, phone);
+  }, [userId, needsPhone, phone]);
 
   useEffect(() => {
     if (!profile) return;
@@ -193,6 +205,7 @@ export function CajitaPage() {
           pickupId: profile.pickupId,
           cajitaInterested: profile.cajitaInterested,
         });
+        if (userId) clearPhoneDraft(userId);
       } catch (err) {
         setError(authErrorMessage(err) || 'No se pudo guardar el teléfono.');
         return;
@@ -286,6 +299,7 @@ export function CajitaPage() {
         pickupId: profile.pickupId,
         cajitaInterested: profile.cajitaInterested,
       });
+      if (userId) clearPhoneDraft(userId);
     } catch (err) {
       setError(authErrorMessage(err) || 'No se pudo guardar el teléfono.');
     } finally {
