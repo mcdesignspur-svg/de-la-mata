@@ -25,7 +25,7 @@ type Draft = {
 };
 
 export function ConsumidorOnboarding() {
-  const { pickupPoints } = useCatalog();
+  const { pickupPoints, loading: catalogLoading, error: catalogError, reload: reloadCatalog } = useCatalog();
   const [step, setStep] = useState(1);
   const [draft, setDraft] = useState<Draft>({
     name: '', email: '', password: '', phone: '', town: '',
@@ -219,6 +219,33 @@ export function ConsumidorOnboarding() {
 
       {step === 3 && (
         <div className="onboarding-field-grid">
+          {pickupPoints.length === 0 ? (
+            <div className="field">
+              <div className="field-label">Punto de recogido</div>
+              {catalogLoading ? (
+                <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--muted)' }}>Cargando los puntos de recogido…</p>
+              ) : (
+                <>
+                  <p style={{ margin: '4px 0 4px', fontSize: 14, fontWeight: 600 }}>
+                    {catalogError ? 'No pudimos cargar los puntos de recogido.' : 'No hay puntos de recogido disponibles ahora.'}
+                  </p>
+                  {catalogError && (
+                    <p style={{ margin: '0 0 12px', fontSize: 14, color: 'var(--tierra)' }}>
+                      {catalogError.startsWith('No hay conexión') ? catalogError : 'Inténtalo de nuevo en un momento.'}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    style={{ alignSelf: 'flex-start', minHeight: 44, marginTop: catalogError ? 0 : 8 }}
+                    onClick={() => void reloadCatalog()}
+                  >
+                    Intentar de nuevo
+                  </button>
+                </>
+              )}
+            </div>
+          ) : (
           <div className="field">
             <label className="field-label" htmlFor="c-pickup">Punto de recogido</label>
             <select id="c-pickup" className="field-select"
@@ -245,6 +272,7 @@ export function ConsumidorOnboarding() {
               </div>
             )}
           </div>
+          )}
 
           <div className="field">
             <div className="field-label">¿Quieres reservar la Cajita Local?</div>
