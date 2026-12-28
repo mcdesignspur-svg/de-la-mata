@@ -37,12 +37,15 @@ export function BonafideOnboarding() {
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
 
+  const cuerdas = Number(draft.cuerdas);
+  const cuerdasValid = Number.isFinite(cuerdas) && cuerdas > 0;
+
   const stepValid = (() => {
     if (step === 1) {
       const identity = Boolean(userId) || (draft.email.includes('@') && draft.password.length >= 8);
       return Boolean(draft.name.trim()) && identity && isValidPhone(draft.phone);
     }
-    if (step === 2) return draft.farmName.trim() && draft.town.trim() && Number(draft.cuerdas) > 0;
+    if (step === 2) return draft.farmName.trim() && draft.town.trim() && cuerdasValid;
     if (step === 3) return /^PR-?\d{3,}$/i.test(draft.bonafideId.trim());
     return true;
   })();
@@ -56,6 +59,7 @@ export function BonafideOnboarding() {
   };
 
   const back = () => {
+    setError(null);
     if (step > 1) {
       setStep(s => s - 1);
       scrollOnboardingTop();
@@ -129,9 +133,12 @@ export function BonafideOnboarding() {
             </button>
           </>
         ) : (
-          <button type="button" className="btn btn-primary" onClick={() => void finish()} disabled={saving} style={{ width: '100%' }}>
-            {saving ? 'Guardando…' : userId ? 'Guardar perfil' : 'Crear cuenta'}
-          </button>
+          <>
+            <button type="button" className="btn btn-ghost" onClick={back} disabled={saving}>Atrás</button>
+            <button type="button" className="btn btn-primary" onClick={() => void finish()} disabled={saving} style={{ flex: 1 }}>
+              {saving ? 'Guardando…' : userId ? 'Guardar perfil' : 'Crear cuenta'}
+            </button>
+          </>
         )
       }
     >
@@ -192,10 +199,15 @@ export function BonafideOnboarding() {
             </div>
             <div className="field">
               <label className="field-label" htmlFor="b-cuerdas">Cuerdas en producción</label>
-              <input id="b-cuerdas" className="field-input" type="number" inputMode="numeric"
-                min="1" step="1"
+              <input id="b-cuerdas" className="field-input" type="number" inputMode="decimal"
+                min="0.5" step="0.5"
                 value={draft.cuerdas} onChange={e => update({ cuerdas: e.target.value })}
                 placeholder="32"/>
+              {draft.cuerdas.trim() && !cuerdasValid && (
+                <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--tierra)' }}>
+                  Escribe cuántas cuerdas tienes en producción.
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -270,11 +282,11 @@ export function ConfirmationCard({
         <div className="serif" style={{ fontSize: 22, fontWeight: 500, marginTop: 4 }}>
           Resumen de {tier}
         </div>
-        <div style={{ display: 'grid', gap: 8, marginTop: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, marginTop: 16 }}>
           {summary.map(([k, v]) => (
             <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, gap: 16 }}>
-              <span style={{ color: 'var(--muted)' }}>{k}</span>
-              <span style={{ fontWeight: 600, textAlign: 'right' }}>{v || '—'}</span>
+              <span style={{ color: 'var(--muted)', flexShrink: 0 }}>{k}</span>
+              <span style={{ fontWeight: 600, textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere' }}>{v || '—'}</span>
             </div>
           ))}
         </div>

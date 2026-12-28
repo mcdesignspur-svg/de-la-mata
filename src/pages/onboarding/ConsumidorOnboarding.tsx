@@ -43,12 +43,15 @@ export function ConsumidorOnboarding() {
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
 
+  const household = Number(draft.householdSize);
+  const householdValid = Number.isInteger(household) && household >= 1 && household <= 20;
+
   const stepValid = (() => {
     if (step === 1) {
       const identity = Boolean(userId) || (draft.email.includes('@') && draft.password.length >= 8);
       return Boolean(draft.name.trim()) && identity && isValidPhone(draft.phone);
     }
-    if (step === 2) return draft.town.trim() && Number(draft.householdSize) > 0;
+    if (step === 2) return draft.town.trim() && householdValid;
     if (step === 3) return Boolean(draft.pickupId);
     return true;
   })();
@@ -59,6 +62,7 @@ export function ConsumidorOnboarding() {
     scrollOnboardingTop();
   };
   const back = () => {
+    setError(null);
     if (step > 1) { setStep(s => s - 1); scrollOnboardingTop(); }
   };
 
@@ -135,9 +139,12 @@ export function ConsumidorOnboarding() {
             </button>
           </>
         ) : (
-          <button type="button" className="btn btn-primary" onClick={() => void finish()} disabled={saving} style={{ width: '100%' }}>
-            {saving ? 'Guardando…' : userId ? 'Guardar perfil' : 'Crear cuenta'}
-          </button>
+          <>
+            <button type="button" className="btn btn-ghost" onClick={back} disabled={saving}>Atrás</button>
+            <button type="button" className="btn btn-primary" onClick={() => void finish()} disabled={saving} style={{ flex: 1 }}>
+              {saving ? 'Guardando…' : userId ? 'Guardar perfil' : 'Crear cuenta'}
+            </button>
+          </>
         )
       }
     >
@@ -195,11 +202,17 @@ export function ConsumidorOnboarding() {
               min="1" max="20" step="1"
               value={draft.householdSize} onChange={e => update({ householdSize: e.target.value })}
               placeholder="2"/>
-            <p className="mono" style={{ fontSize: 11, color: 'var(--muted)', margin: '4px 0 0' }}>
-              {Number(draft.householdSize) <= 2 && 'Sugerimos cajita Pareja · 6 lb'}
-              {Number(draft.householdSize) > 2 && Number(draft.householdSize) <= 4 && 'Sugerimos cajita Familia · 12 lb'}
-              {Number(draft.householdSize) > 4 && 'Sugerimos cajita Comunidad · 20 lb'}
-            </p>
+            {householdValid ? (
+              <p className="mono" style={{ fontSize: 11, color: 'var(--muted)', margin: '4px 0 0' }}>
+                {household <= 2 && 'Sugerimos cajita Pareja · 6 lb'}
+                {household > 2 && household <= 4 && 'Sugerimos cajita Familia · 12 lb'}
+                {household > 4 && 'Sugerimos cajita Comunidad · 20 lb'}
+              </p>
+            ) : (
+              <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--tierra)' }}>
+                Escribe un número entero de 1 a 20.
+              </p>
+            )}
           </div>
         </div>
       )}
