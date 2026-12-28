@@ -7,6 +7,7 @@ import { useProfile } from '../../auth/ProfileContext';
 import { authErrorMessage } from '../../lib/neon';
 import { isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { AccountFields, isValidAccount } from './AccountFields';
+import { SignupError } from './SignupError';
 
 const TOTAL_STEPS = 4;
 
@@ -97,6 +98,7 @@ export function PatioOnboarding() {
   return (
     <OnboardingShell
       step={step}
+      onEnter={step < TOTAL_STEPS ? next : undefined}
       totalSteps={TOTAL_STEPS}
       eyebrow="Cosecha de Patio · Tier 2"
       exitTo="/onboarding"
@@ -227,7 +229,7 @@ export function PatioOnboarding() {
         </div>
       )}
 
-      {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
+      <SignupError error={error} email={draft.email} returnTo={'/cuenta'} />
       {step === 4 && (
         <ConfirmationCard
           tier="Cosecha de Patio"

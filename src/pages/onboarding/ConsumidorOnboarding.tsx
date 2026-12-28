@@ -10,6 +10,7 @@ import { safeReturnTo } from '../../lib/returnTo';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { formatSchedule, readPickupChoice, savePickupChoice } from '../../lib/pickup';
 import { AccountFields, isValidAccount } from './AccountFields';
+import { SignupError } from './SignupError';
 
 const TOTAL_STEPS = 4;
 
@@ -120,6 +121,7 @@ export function ConsumidorOnboarding() {
   return (
     <OnboardingShell
       step={step}
+      onEnter={step < TOTAL_STEPS ? next : undefined}
       totalSteps={TOTAL_STEPS}
       eyebrow="Consumidor"
       exitTo={returnTo ?? '/onboarding'}
@@ -307,7 +309,7 @@ export function ConsumidorOnboarding() {
         </div>
       )}
 
-      {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
+      <SignupError error={error} email={draft.email} returnTo={returnTo ?? '/cuenta'} />
       {step === 4 && (
         <ConfirmationCard
           tier="Consumidor"
