@@ -33,8 +33,45 @@ type SavedItem = {
   name: string;
   farmSlug: string;
   qty: number;
+  unitPrice: number;
+  lineTotal: number;
   fulfillmentStatus: string;
 };
+
+async function loadSavedItems(orderId: string): Promise<{ items: SavedItem[]; error: { message: string } | null }> {
+  const withStatus = await neon
+    .from('order_items')
+    .select('product_id, name, qty, farm_slug, unit_price, line_total, fulfillment_status')
+    .eq('order_id', orderId);
+  const result = isMissingColumn(withStatus.error)
+    ? await neon
+      .from('order_items')
+      .select('product_id, name, qty, farm_slug, unit_price, line_total')
+      .eq('order_id', orderId)
+    : withStatus;
+  if (result.error) return { items: [], error: result.error };
+  const rows = (result.data ?? []) as Array<{
+    product_id: string;
+    name: string;
+    qty: number;
+    farm_slug: string;
+    unit_price: number;
+    line_total: number;
+    fulfillment_status?: string;
+  }>;
+  return {
+    error: null,
+    items: rows.map(item => ({
+      id: item.product_id,
+      name: item.name,
+      farmSlug: item.farm_slug,
+      qty: Number(item.qty),
+      unitPrice: Number(item.unit_price),
+      lineTotal: Number(item.line_total),
+      fulfillmentStatus: item.fulfillment_status ?? 'reservado',
+    })),
+  };
+}
 
 function reservationCopy(status: string): { eyebrow: string; title: string; note: string } {
   if (status === 'cancelado') {
@@ -257,28 +294,12 @@ export function CheckoutPage() {
         setSavedLoading(false);
         return;
       }
-      const withStatus = await neon
-        .from('order_items')
-        .select('product_id, name, qty, farm_slug, fulfillment_status')
-        .eq('order_id', reservationId);
-      const itemResult = isMissingColumn(withStatus.error)
-        ? await neon
-          .from('order_items')
-          .select('product_id, name, qty, farm_slug')
-          .eq('order_id', reservationId)
-        : withStatus;
+      const itemResult = await loadSavedItems(reservationId);
       if (cancelled) return;
       if (itemResult.error) {
         fail(itemResult.error);
         return;
       }
-      const itemRows = (itemResult.data ?? []) as Array<{
-        product_id: string;
-        name: string;
-        qty: number;
-        farm_slug: string;
-        fulfillment_status?: string;
-      }>;
       setSavedOrder({
         id: row.id,
         status: row.status,
@@ -287,13 +308,7 @@ export function CheckoutPage() {
         createdAt: row.created_at,
         pickupId: row.pickup_id,
       });
-      setSavedItems(itemRows.map(item => ({
-        id: item.product_id,
-        name: item.name,
-        farmSlug: item.farm_slug,
-        qty: Number(item.qty),
-        fulfillmentStatus: item.fulfillment_status ?? 'reservado',
-      })));
+      setSavedItems(itemResult.items);
       setSavedMissing(false);
       setSavedLoading(false);
     })();
@@ -302,8 +317,8 @@ export function CheckoutPage() {
 
   const reservationIdRef = useRef(reservationId);
   reservationIdRef.current = reservationId;
-  const refreshReservation = async () => {
-    const id = confirmedId ?? reservationId;
+  const refreshReservation = async (orderId?: string) => {
+    const id = orderId ?? confirmedId ?? reservationId;
     if (!id || !userId || sessionLoading) return null;
     const { data, error: orderError } = await neon
       .from('orders')
@@ -312,31 +327,9 @@ export function CheckoutPage() {
       .maybeSingle();
     const row = data as { id: string; status: string; tip: number; total: number; created_at: string; pickup_id: string; buyer_user_id: string } | null;
     if (orderError || !row || row.buyer_user_id !== userId) return null;
-    const withStatus = await neon
-      .from('order_items')
-      .select('product_id, name, qty, farm_slug, fulfillment_status')
-      .eq('order_id', id);
-    const itemResult = isMissingColumn(withStatus.error)
-      ? await neon
-        .from('order_items')
-        .select('product_id, name, qty, farm_slug')
-        .eq('order_id', id)
-      : withStatus;
+    const itemResult = await loadSavedItems(id);
     if (itemResult.error || reservationIdRef.current !== id) return null;
-    const itemRows = (itemResult.data ?? []) as Array<{
-      product_id: string;
-      name: string;
-      qty: number;
-      farm_slug: string;
-      fulfillment_status?: string;
-    }>;
-    const nextItems = itemRows.map(item => ({
-      id: item.product_id,
-      name: item.name,
-      farmSlug: item.farm_slug,
-      qty: Number(item.qty),
-      fulfillmentStatus: item.fulfillment_status ?? 'reservado',
-    }));
+    const nextItems = itemResult.items;
     setSavedOrder({
       id: row.id,
       status: row.status,
@@ -426,6 +419,22 @@ export function CheckoutPage() {
         setError('El carrito cambió. Revísalo antes de reservar.');
         return;
       }
+      // The order is priced by the database, so confirm the prices on screen are still current.
+      const { data: priceRows, error: priceError } = await neon
+        .from('products')
+        .select('id, base_price, price_multiplier')
+        .in('id', lineItems.map(({ product }) => product.id));
+      if (priceError) {
+        setError(authErrorMessage(priceError));
+        return;
+      }
+      const currentPrices = new Map(((priceRows ?? []) as { id: string; base_price: number; price_multiplier: number }[])
+        .map(row => [row.id, Math.round(Number(row.base_price) * Number(row.price_multiplier) * 100) / 100]));
+      if (lineItems.some(({ product }) => currentPrices.has(product.id) && currentPrices.get(product.id) !== effectivePrice(product))) {
+        await reload();
+        setError('Cambió el precio de un producto. Revisa el total antes de reservar otra vez.');
+        return;
+      }
       const { data, error: rpcError } = await neon.rpc('place_order', {
         p_pickup_id: selectedPickup,
         p_tip: tip,
@@ -448,6 +457,8 @@ export function CheckoutPage() {
         name: product.name,
         farmSlug: product.farmSlug,
         qty: line.qty,
+        unitPrice: effectivePrice(product),
+        lineTotal: Math.round(effectivePrice(product) * line.qty * 100) / 100,
         fulfillmentStatus: 'reservado',
       })));
       setConfirmedTip(tip);
@@ -459,7 +470,7 @@ export function CheckoutPage() {
       setParams({ reserva: orderId }, { replace: true });
       clear();
       announceOrderChanged();
-      await reload();
+      await Promise.all([reload(), refreshReservation(orderId)]);
     };
     try {
       if (navigator.locks?.request) await navigator.locks.request('dlm-place-order', place);
@@ -591,13 +602,17 @@ export function CheckoutPage() {
             <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
               {shownItems.map(item => {
                 const farm = getFarmBySlug(item.farmSlug);
+                const unit = getProductById(item.id)?.unit;
                 return (
                   <div key={item.id} style={{ color: 'var(--ink-soft)' }}>
                     <div>
                       <Link to={`/finca/${item.farmSlug}#producto-${item.id}`} className="dest-link">{item.name}</Link>
                       {' · '}
-                      {formatQty(item.qty, getProductById(item.id)?.unit)}
+                      {formatQty(item.qty, unit)}
                       {shownStatus !== 'cancelado' ? ` · ${labelOrderStatus(item.fulfillmentStatus)}` : ''}
+                    </div>
+                    <div style={{ fontSize: 14 }}>
+                      {`$${item.unitPrice.toFixed(2)}${unit ? `/${priceUnitLabel(unit)}` : ' cada uno'} · $${item.lineTotal.toFixed(2)}`}
                     </div>
                     <div>
                       {farm
