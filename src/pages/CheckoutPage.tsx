@@ -192,6 +192,7 @@ export function CheckoutPage() {
   const [openReservationChecked, setOpenReservationChecked] = useState(false);
   const [openReservationId, setOpenReservationId] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [cappedPatio, setCappedPatio] = useState<{ text: string; ids: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [phone, setPhone] = useState('');
   const needsPhone = profile?.type === 'consumidor' && !isValidPhone(profile.phone);
@@ -571,6 +572,17 @@ export function CheckoutPage() {
         if (harvestChanged) {
           await reload();
           setError('La cosecha cambió. Revisa el carrito antes de reservar otra vez.');
+          return;
+        }
+        const capped = /^El patio de (.+) llegó al tope de (\$\d+) este mes\.$/.exec(message);
+        if (capped) {
+          const fromPatio = lineItems.filter(({ product }) => getFarmBySlug(product.farmSlug)?.name === capped[1]);
+          const next = fromPatio.length < lineItems.length
+            ? 'Quita sus productos del carrito para reservar el resto.'
+            : 'Escoge productos de otra finca.';
+          const text = `${capped[1]} llegó a su tope de ${capped[2]} este mes. ${next}`;
+          setCappedPatio({ text, ids: fromPatio.map(({ product }) => product.id) });
+          setError(text);
           return;
         }
         setError(authErrorMessage(rpcError));
@@ -1054,7 +1066,10 @@ export function CheckoutPage() {
                 </div>
               </div>
 
-              {error && <p role="alert" style={{ color: 'var(--tierra)' }}>{error}</p>}
+              {error && !(cappedPatio?.text === error && cappedPatio.ids.length > 0
+                && !lines.some(line => cappedPatio.ids.includes(line.productId))) && (
+                <p role="alert" style={{ color: 'var(--tierra)' }}>{error}</p>
+              )}
 
               {sessionLoading ? (
                 <p style={{ marginTop: 16, color: 'var(--muted)' }}>Cargando tu cuenta…</p>
