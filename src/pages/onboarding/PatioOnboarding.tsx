@@ -6,7 +6,7 @@ import { Icons } from '../../components/primitives';
 import { useProfile } from '../../auth/ProfileContext';
 import { authErrorMessage } from '../../lib/neon';
 import { isValidPhone, PHONE_HINT } from '../../lib/phone';
-import { PasswordField } from '../../components/PasswordField';
+import { AccountFields, isValidAccount } from './AccountFields';
 
 const TOTAL_STEPS = 4;
 
@@ -48,7 +48,7 @@ export function PatioOnboarding() {
 
   const stepValid = (() => {
     if (step === 1) {
-      const identity = Boolean(userId) || (draft.email.includes('@') && draft.password.length >= 8);
+      const identity = Boolean(userId) || isValidAccount(draft.email, draft.password);
       return Boolean(draft.name.trim()) && identity && isValidPhone(draft.phone);
     }
     if (step === 2) return draft.town.trim() && draft.produces.trim() && draft.monthlyEstimate;
@@ -150,24 +150,14 @@ export function PatioOnboarding() {
               placeholder="Doña Luisa Padilla"/>
           </div>
           {!userId && (
-            <>
-              <div className="field">
-                <label className="field-label" htmlFor="p-email">Correo</label>
-                <input id="p-email" className="field-input" type="email" autoComplete="email" inputMode="email"
-                  value={draft.email} onChange={e => update({ email: e.target.value })}
-                  placeholder="luisa@correo.pr"/>
-              </div>
-              <div className="field">
-                <label className="field-label" htmlFor="p-password">Contraseña</label>
-                <PasswordField
-                  id="p-password"
-                  autoComplete="new-password"
-                  value={draft.password}
-                  onChange={password => update({ password })}
-                  placeholder="Mínimo 8 caracteres"
-                />
-              </div>
-            </>
+            <AccountFields
+              prefix="p"
+              email={draft.email}
+              password={draft.password}
+              emailPlaceholder="luisa@correo.pr"
+              onEmail={value => update({ email: value })}
+              onPassword={password => update({ password })}
+            />
           )}
           <div className="field">
             <label className="field-label" htmlFor="p-phone">Teléfono</label>

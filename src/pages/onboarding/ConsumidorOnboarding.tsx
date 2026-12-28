@@ -9,7 +9,7 @@ import { authErrorMessage } from '../../lib/neon';
 import { safeReturnTo } from '../../lib/returnTo';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { formatSchedule } from '../../lib/pickup';
-import { PasswordField } from '../../components/PasswordField';
+import { AccountFields, isValidAccount } from './AccountFields';
 
 const TOTAL_STEPS = 4;
 
@@ -48,7 +48,7 @@ export function ConsumidorOnboarding() {
 
   const stepValid = (() => {
     if (step === 1) {
-      const identity = Boolean(userId) || (draft.email.includes('@') && draft.password.length >= 8);
+      const identity = Boolean(userId) || isValidAccount(draft.email, draft.password);
       return Boolean(draft.name.trim()) && identity && isValidPhone(draft.phone);
     }
     if (step === 2) return draft.town.trim() && householdValid;
@@ -157,24 +157,14 @@ export function ConsumidorOnboarding() {
               placeholder="Marisol Rivera"/>
           </div>
           {!userId && (
-            <>
-              <div className="field">
-                <label className="field-label" htmlFor="c-email">Correo</label>
-                <input id="c-email" className="field-input" type="email" autoComplete="email" inputMode="email"
-                  value={draft.email} onChange={e => update({ email: e.target.value })}
-                  placeholder="tu@correo.pr"/>
-              </div>
-              <div className="field">
-                <label className="field-label" htmlFor="c-password">Contraseña</label>
-                <PasswordField
-                  id="c-password"
-                  autoComplete="new-password"
-                  value={draft.password}
-                  onChange={password => update({ password })}
-                  placeholder="Mínimo 8 caracteres"
-                />
-              </div>
-            </>
+            <AccountFields
+              prefix="c"
+              email={draft.email}
+              password={draft.password}
+              emailPlaceholder="tu@correo.pr"
+              onEmail={value => update({ email: value })}
+              onPassword={password => update({ password })}
+            />
           )}
           <div className="field">
             <label className="field-label" htmlFor="c-phone">Teléfono</label>
