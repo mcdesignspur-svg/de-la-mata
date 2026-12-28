@@ -321,7 +321,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
                   <div>
                     {pickup
                       ? <Link to={`/mapa?punto=${pickup.id}`} className="pickup-map-link">{pickup.name}</Link>
-                      : order.pickup_id}
+                      : 'Punto de recogido ya no disponible'}
                   </div>
                   <div>
                     {[

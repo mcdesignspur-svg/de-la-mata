@@ -331,7 +331,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
           <div>
             {orderPickup
               ? <Link to={`/mapa?punto=${orderPickup.id}`} className="pickup-map-link">{orderPickup.name}</Link>
-              : catalogMissing ? 'Punto de recogido elegido' : order.pickup_id}
+              : catalogMissing ? 'Punto de recogido elegido' : 'Punto de recogido ya no disponible'}
           </div>
           <div>
             {[
@@ -383,7 +383,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                 <div>
                   {farm
                     ? <Link to={`/finca/${farm.slug}`} className="dest-link">{farm.name}</Link>
-                    : catalogMissing ? null : item.farm_slug}
+                    : catalogMissing ? null : 'Finca ya no está en el mercado'}
                 </div>
               </div>
               );
@@ -503,7 +503,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               <p style={{ margin: '8px 0 12px' }}>
                 Cajita {labelCajitaSize(cajita.size)} · {labelCajitaStatus(cajita.status)} · {cajitaPickup
                   ? <Link to={`/mapa?punto=${cajitaPickup.id}`} className="pickup-map-link">{cajitaPickup.name}</Link>
-                  : catalogMissing ? 'punto de recogido elegido' : cajita.pickup_id}
+                  : catalogMissing ? 'punto de recogido elegido' : 'punto de recogido ya no disponible'}
                 {cajitaPickup ? ` · ${cajitaPickup.street} · ${cajitaPickup.town}` : ''}.
                 {cajita.status === 'pausada'
                   ? ' Está pausada.'
