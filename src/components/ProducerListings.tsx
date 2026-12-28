@@ -63,6 +63,18 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
   const [published, setPublished] = useState<string | null>(null);
   // Reused when a publication may have been saved without an answer.
   const pendingId = useRef('');
+  // What the farmer is typing, kept while the list refreshes underneath.
+  const [edits, setEdits] = useState<Record<string, { value: string; from: number }>>({});
+  const editValue = (key: string, current: number) => edits[key]?.value ?? String(Number(current));
+  const setEdit = (key: string, value: string, current: number) => setEdits(all => ({
+    ...all,
+    [key]: { value, from: all[key]?.from ?? Number(current) },
+  }));
+  const dropEdits = (id: string, fields: ('price' | 'stock')[] = ['price', 'stock']) => setEdits(all => {
+    const next = { ...all };
+    for (const field of fields) delete next[`${field}-${id}`];
+    return next;
+  });
   const [rowNote, setRowNote] = useState<{ id: string; message: string; failed: boolean } | null>(null);
 
   const load = async () => {
@@ -135,6 +147,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
           return;
         }
         if (!data || data.length === 0) {
+          dropEdits(row.id, ['stock']);
           fail('La cantidad cambió mientras editabas. Revisa la cantidad actual y guarda otra vez.');
           await Promise.all([load(), reload()]);
           return;
@@ -147,6 +160,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
         }
       }
       setRows(current => current.map(item => item.id === row.id ? { ...item, ...patch } : item));
+      if (patch.base_price != null || patch.stock != null) dropEdits(row.id);
       setRowNote({ id: row.id, message: 'Guardamos el cambio.', failed: false });
       await Promise.all([load(), reload()]);
     } catch (err) {
@@ -320,28 +334,30 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
               <label className="field" style={{ margin: 0 }}>
                 <span className="field-label">Precio</span>
                 <input
-                  key={`price-${row.id}-${row.base_price}`}
+                  aria-label={`Precio de ${row.name}`}
                   className="field-input"
                   type="number"
                   inputMode="decimal"
                   disabled={busy === row.id}
                   min="0.01"
                   step="0.01"
-                  defaultValue={Number(row.base_price)}
+                  value={editValue(`price-${row.id}`, row.base_price)}
+                  onChange={event => setEdit(`price-${row.id}`, event.target.value, row.base_price)}
                   id={`price-${row.id}`}
                 />
               </label>
               <label className="field" style={{ margin: 0 }}>
                 <span className="field-label">Cantidad</span>
                 <input
-                  key={`stock-${row.id}-${row.stock}`}
+                  aria-label={`Cantidad de ${row.name}`}
                   className="field-input"
                   type="number"
                   inputMode="numeric"
                   disabled={busy === row.id}
                   min="0"
                   step="1"
-                  defaultValue={Number(row.stock)}
+                  value={editValue(`stock-${row.id}`, row.stock)}
+                  onChange={event => setEdit(`stock-${row.id}`, event.target.value, row.stock)}
                   id={`stock-${row.id}`}
                 />
               </label>
@@ -367,12 +383,21 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
                 className="btn btn-ghost"
                 disabled={Boolean(busy)}
                 onClick={() => {
-                  const price = (document.getElementById(`price-${row.id}`) as HTMLInputElement).valueAsNumber;
-                  const stock = (document.getElementById(`stock-${row.id}`) as HTMLInputElement).valueAsNumber;
+                  const priceEdit = edits[`price-${row.id}`];
+                  const stockEdit = edits[`stock-${row.id}`];
+                  const read = (value: string) => value.trim() === '' ? NaN : Number(value);
                   const patch: Partial<Listing> = {};
-                  if (price !== Number(row.base_price)) patch.base_price = price;
-                  if (stock !== Number(row.stock)) patch.stock = stock;
+                  if (priceEdit && read(priceEdit.value) !== Number(row.base_price)) patch.base_price = read(priceEdit.value);
+                  if (stockEdit && read(stockEdit.value) !== Number(row.stock)) {
+                    if (stockEdit.from !== Number(row.stock)) {
+                      dropEdits(row.id, ['stock']);
+                      setRowNote({ id: row.id, message: 'La cantidad cambió mientras editabas. Revisa la cantidad actual y guarda otra vez.', failed: true });
+                      return;
+                    }
+                    patch.stock = read(stockEdit.value);
+                  }
                   if (Object.keys(patch).length === 0) {
+                    dropEdits(row.id);
                     setRowNote({ id: row.id, message: 'No hay cambios que guardar.', failed: false });
                     return;
                   }
