@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { sessionEndedNotice, useProfile } from '../auth/ProfileContext';
 import { authErrorMessage } from '../lib/neon';
@@ -7,6 +7,25 @@ import { OnboardingShell } from './onboarding/OnboardingShell';
 import { useCatalog } from '../catalog/CatalogContext';
 import { PasswordField } from '../components/PasswordField';
 
+const EMAIL_KEY = 'dlm:entrar:correo';
+
+function readLoginEmail(): string {
+  try {
+    return window.sessionStorage.getItem(EMAIL_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function saveLoginEmail(value: string) {
+  try {
+    if (value) window.sessionStorage.setItem(EMAIL_KEY, value);
+    else window.sessionStorage.removeItem(EMAIL_KEY);
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
 export function LoginPage() {
   const { signIn, userId, loading, profile, sessionError, refresh } = useProfile();
   const { reload } = useCatalog();
@@ -14,11 +33,16 @@ export function LoginPage() {
   const [params] = useSearchParams();
   const next = safeReturnTo(params.get('siguiente'));
   const location = useLocation();
-  const [email, setEmail] = useState(() => (location.state as { email?: string } | null)?.email ?? '');
+  const incomingEmail = (location.state as { email?: string } | null)?.email?.trim() ?? '';
+  const [email, setEmail] = useState(() => incomingEmail || readLoginEmail());
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+
+  useEffect(() => {
+    saveLoginEmail(email.trim());
+  }, [email]);
 
   const buyerReturn = isBuyerReturn(next);
   const createTo = buyerReturn
