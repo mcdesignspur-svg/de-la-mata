@@ -48,12 +48,14 @@ export function PatioOnboarding() {
   const savingRef = useRef(false);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
-  const stepReady = useRef(false);
+  const lastStep = useRef<number | null>(null);
   useEffect(() => {
-    if (!stepReady.current) {
-      stepReady.current = true;
+    // StrictMode runs this twice on the first mount. Only save a real step change.
+    if (lastStep.current === null || lastStep.current === step) {
+      lastStep.current = step;
       return;
     }
+    lastStep.current = step;
     saveSignupStep('patio', step);
   }, [step]);
 
