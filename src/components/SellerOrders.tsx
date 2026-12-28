@@ -47,6 +47,8 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
   const { ensureSession } = useProfile();
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [items, setItems] = useState<OrderItemRow[]>([]);
+  // Includes hidden harvest, which the market catalog leaves out.
+  const [listings, setListings] = useState<Record<string, { unit: string; active: boolean }>>({});
   const [error, setError] = useState<string | null>(null);
   const [loadingOrders, setLoadingOrders] = useState(true);
   const loadedRef = useRef(false);
@@ -99,6 +101,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
       done();
       return;
     }
+    const listingsRequest = neon.from('products').select('id, unit, active').eq('farm_slug', farmSlug).then(result => result);
     const withName = await neon
       .from('orders')
       .select('id, status, total, created_at, pickup_id, buyer_name, buyer_phone')
@@ -115,7 +118,12 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
       fail(orderResult.error);
       return;
     }
+    const listingResult = await listingsRequest;
     if (request !== loadId.current) return;
+    if (!listingResult.error) {
+      const rows = (listingResult.data ?? []) as { id: string; unit: string; active: boolean }[];
+      setListings(Object.fromEntries(rows.map(row => [row.id, { unit: row.unit, active: row.active }])));
+    }
     const nextOrders = ((orderResult.data ?? []) as Array<Omit<OrderRow, 'buyer_name' | 'buyer_phone'> & { buyer_name?: string; buyer_phone?: string }>).map(order => ({
       ...order,
       buyer_name: order.buyer_name ?? '',
@@ -229,15 +237,21 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
                   </a>
                 )}
                 <div style={{ fontSize: 13, marginTop: 8, display: 'grid', gap: 2 }}>
-                  {orderItems.map(item => (
-                    <div key={`${item.order_id}-${item.product_id}`}>
-                      {farmSlug && item.product_id
-                        ? <Link to={`/finca/${farmSlug}#producto-${item.product_id}`} className="dest-link">{item.name}</Link>
-                        : item.name}
-                      {' · '}
-                      {formatQty(Number(item.qty), getProductById(item.product_id)?.unit)}
-                    </div>
-                  ))}
+                  {orderItems.map(item => {
+                    const listing = listings[item.product_id];
+                    const unit = listing?.unit ?? getProductById(item.product_id)?.unit;
+                    return (
+                      <div key={`${item.order_id}-${item.product_id}`} style={{ overflowWrap: 'anywhere' }}>
+                        {farmSlug && item.product_id && listing?.active !== false
+                          ? <Link to={`/finca/${farmSlug}#producto-${item.product_id}`} className="dest-link">{item.name}</Link>
+                          : item.name}
+                        {' · '}
+                        {formatQty(Number(item.qty), unit)}
+                        {` · $${Number(item.line_total).toFixed(2)}`}
+                        {listing?.active === false ? ' · oculto del mercado' : ''}
+                      </div>
+                    );
+                  })}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
                   {orderChargeNote(status) && <div>{orderChargeNote(status)}</div>}
