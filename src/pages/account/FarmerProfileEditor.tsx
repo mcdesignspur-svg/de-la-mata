@@ -1,8 +1,9 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useProfile, type BonafideProfile, type PatioProfile } from '../../auth/ProfileContext';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { authErrorMessage } from '../../lib/neon';
+import { clearProfileDraft, draftText, readProfileDraft, saveProfileDraft } from '../../lib/profileDraft';
 import { CUERDAS_MAX, CUERDAS_MIN, isValidCuerdas } from '../../data/farms';
 
 type FarmerProfile = BonafideProfile | PatioProfile;
@@ -10,17 +11,32 @@ type FarmerProfile = BonafideProfile | PatioProfile;
 export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
   const { saveProfile, ensureSession } = useProfile();
   const { reload } = useCatalog();
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(profile.name);
-  const [phone, setPhone] = useState(formatPhone(profile.phone));
-  const [town, setTown] = useState(profile.town);
-  const [farmName, setFarmName] = useState(profile.type === 'bonafide' ? profile.farmName : '');
-  const [cuerdas, setCuerdas] = useState(profile.type === 'bonafide' ? String(profile.cuerdas) : '');
-  const [produces, setProduces] = useState(profile.type === 'patio' ? profile.produces : '');
+  const draft = readProfileDraft(profile.userId);
+  const restored = draft?.type === profile.type ? draft : null;
+  const [editing, setEditing] = useState(Boolean(restored));
+  const [name, setName] = useState(draftText(restored?.name, profile.name));
+  const [phone, setPhone] = useState(draftText(restored?.phone, formatPhone(profile.phone)));
+  const [town, setTown] = useState(draftText(restored?.town, profile.town));
+  const [farmName, setFarmName] = useState(draftText(restored?.farmName, profile.type === 'bonafide' ? profile.farmName : ''));
+  const [cuerdas, setCuerdas] = useState(draftText(restored?.cuerdas, profile.type === 'bonafide' ? String(profile.cuerdas) : ''));
+  const [produces, setProduces] = useState(draftText(restored?.produces, profile.type === 'patio' ? profile.produces : ''));
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!editing) return;
+    saveProfileDraft(profile.userId, {
+      type: profile.type,
+      name,
+      phone,
+      town,
+      farmName,
+      cuerdas,
+      produces,
+    });
+  }, [editing, profile.userId, profile.type, name, phone, town, farmName, cuerdas, produces]);
 
   const startEdit = () => {
     setName(profile.name);
@@ -96,6 +112,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
         });
       }
       await reload();
+      clearProfileDraft(profile.userId);
       setEditing(false);
       setSaved(true);
     } catch (err) {
@@ -168,7 +185,10 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
             {error && <p role="alert" style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
-              <button type="button" className="btn btn-ghost" disabled={saving} onClick={() => setEditing(false)}>Cancelar</button>
+              <button type="button" className="btn btn-ghost" disabled={saving} onClick={() => {
+                clearProfileDraft(profile.userId);
+                setEditing(false);
+              }}>Cancelar</button>
             </div>
           </form>
         )}

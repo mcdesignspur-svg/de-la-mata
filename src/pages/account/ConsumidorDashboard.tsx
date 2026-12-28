@@ -13,6 +13,7 @@ import { labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, savePickupChoice } from '../../lib/pickup';
 import { PickupDirectionsLink } from '../../components/PickupDirectionsLink';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
+import { clearProfileDraft, draftText, readProfileDraft, saveProfileDraft } from '../../lib/profileDraft';
 import { useRefreshOnVisible, useRefreshWhileVisible } from '../../lib/useRefreshOnVisible';
 import { subscribeCajitaChanged } from '../../lib/cajitaSync';
 import { announceOrderChanged, subscribeOrderChanged } from '../../lib/orderSync';
@@ -54,12 +55,14 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const catalogMissing = catalogLoading || Boolean(catalogError);
   const { saveProfile, ensureSession } = useProfile();
   const pickup = getPickupById(profile.pickupId);
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(profile.name);
-  const [phone, setPhone] = useState(profile.phone);
-  const [town, setTown] = useState(profile.town);
-  const [household, setHousehold] = useState(String(profile.householdSize));
-  const [pickupId, setPickupId] = useState(profile.pickupId);
+  const draft = readProfileDraft(profile.userId);
+  const restored = draft?.type === 'consumidor' ? draft : null;
+  const [editing, setEditing] = useState(Boolean(restored));
+  const [name, setName] = useState(draftText(restored?.name, profile.name));
+  const [phone, setPhone] = useState(draftText(restored?.phone, profile.phone));
+  const [town, setTown] = useState(draftText(restored?.town, profile.town));
+  const [household, setHousehold] = useState(draftText(restored?.household, String(profile.householdSize)));
+  const [pickupId, setPickupId] = useState(draftText(restored?.pickupId, profile.pickupId));
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [saved, setSaved] = useState(false);
@@ -82,6 +85,11 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [pastShown, setPastShown] = useState(PAST_PAGE);
   const phoneRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!editing) return;
+    saveProfileDraft(profile.userId, { type: 'consumidor', name, phone, town, household, pickupId });
+  }, [editing, profile.userId, name, phone, town, household, pickupId]);
 
   const load = async (quiet = false) => {
     const request = ++loadId.current;
@@ -202,6 +210,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         cajitaInterested: profile.cajitaInterested,
       });
       if (pickupChanged) savePickupChoice(pickupId);
+      clearProfileDraft(profile.userId);
       setEditing(false);
       setSaved(true);
     } catch (err) {
@@ -638,7 +647,10 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               {saveError && <p role="alert" style={{ color: 'var(--tierra)', margin: 0 }}>{saveError}</p>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
-                <button type="button" className="btn btn-ghost" disabled={saving} onClick={() => setEditing(false)}>Cancelar</button>
+                <button type="button" className="btn btn-ghost" disabled={saving} onClick={() => {
+                  clearProfileDraft(profile.userId);
+                  setEditing(false);
+                }}>Cancelar</button>
               </div>
             </form>
           )}
