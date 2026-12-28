@@ -738,6 +738,7 @@ export function CheckoutPage() {
                 <button
                   type="button"
                   className="btn btn-ghost cart-clear"
+                  disabled={busy}
                   onClick={() => {
                     if (window.confirm('¿Vaciar el carrito?')) clear();
                   }}
@@ -785,7 +786,7 @@ export function CheckoutPage() {
                           <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{harvestNote}</div>
                         )}
                         <div className="checkout-line-actions">
-                          <button type="button" className="qty-btn" onClick={() => setQty(line.productId, line.qty - 1)} aria-label={`Quitar ${stepUnitPhrase(product.unit)} de ${product.name}`}>
+                          <button type="button" className="qty-btn" disabled={busy} onClick={() => setQty(line.productId, line.qty - 1)} aria-label={`Quitar ${stepUnitPhrase(product.unit)} de ${product.name}`}>
                             {Icons.minus(16, '#225A40')}
                           </button>
                           <span className="qty-value" aria-live="polite">{formatQty(line.qty, product.unit)}</span>
@@ -794,12 +795,12 @@ export function CheckoutPage() {
                             className="qty-btn"
                             onClick={() => setQty(line.productId, line.qty + 1)}
                             aria-label={`Añadir ${stepUnitPhrase(product.unit)} de ${product.name}`}
-                            disabled={product.stock != null && line.qty >= product.stock}
+                            disabled={busy || (product.stock != null && line.qty >= product.stock)}
                             style={{ opacity: product.stock != null && line.qty >= product.stock ? 0.45 : 1 }}
                           >
                             {Icons.plus(16, '#225A40')}
                           </button>
-                          <button type="button" className="checkout-remove" onClick={() => remove(line.productId)}>
+                          <button type="button" className="checkout-remove" disabled={busy} onClick={() => remove(line.productId)}>
                             Quitar
                           </button>
                         </div>
@@ -822,6 +823,7 @@ export function CheckoutPage() {
                     id="checkout-pickup"
                     className="field-select"
                     value={selectedPickup}
+                    disabled={busy}
                     onChange={e => setCheckoutChoice({ punto: e.target.value })}
                   >
                     <option value="" disabled>Escoge un punto</option>
@@ -863,6 +865,7 @@ export function CheckoutPage() {
                     <button
                       key={t}
                       type="button"
+                      disabled={busy}
                       onClick={() => setCheckoutChoice({ aporte: t })}
                       className={`chip ${tip === t ? 'active' : ''}`}
                       style={{ cursor: 'pointer' }}
@@ -930,6 +933,7 @@ export function CheckoutPage() {
                       inputMode="tel"
                       autoComplete="tel"
                       value={phone}
+                      disabled={busy}
                       onChange={event => setPhone(event.target.value)}
                       placeholder="787-555-0100"
                     />
