@@ -204,3 +204,17 @@ export const freshnessMeta: Record<FreshnessGrade, { label: string; tagline: str
     bg: '#F4D5C2',
   },
 };
+
+/** How many products a farm still has for sale. */
+export function farmAvailabilityLabel(count: number): string {
+  if (count === 0) return 'Sin producto disponible';
+  return count === 1 ? '1 producto disponible' : `${count} productos disponibles`;
+}
+
+export function availableCountByFarm(products: { farmSlug: string; stock?: number }[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const product of products) {
+    if ((product.stock ?? 0) > 0) counts.set(product.farmSlug, (counts.get(product.farmSlug) ?? 0) + 1);
+  }
+  return counts;
+}
