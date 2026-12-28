@@ -1043,7 +1043,7 @@ export function CheckoutPage() {
                 </div>
               </div>
 
-              {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
+              {error && <p role="alert" style={{ color: 'var(--tierra)' }}>{error}</p>}
 
               {sessionLoading ? (
                 <p style={{ marginTop: 16, color: 'var(--muted)' }}>Cargando tu cuenta…</p>
