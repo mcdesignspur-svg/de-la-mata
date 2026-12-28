@@ -6,6 +6,7 @@ import { useProfile } from '../auth/ProfileContext';
 import { isBuyerReturn, loginHref, nuevaContrasenaHref, safeReturnTo, withReturnTo } from '../lib/returnTo';
 
 const SENT_KEY = 'dlm:recuperar:enviado';
+const DRAFT_KEY = 'dlm:recuperar:correo';
 
 function readSentEmail(): string {
   try {
@@ -24,6 +25,23 @@ function saveSentEmail(value: string | null) {
   }
 }
 
+function readDraftEmail(): string {
+  try {
+    return window.sessionStorage.getItem(DRAFT_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function saveDraftEmail(value: string) {
+  try {
+    if (value) window.sessionStorage.setItem(DRAFT_KEY, value);
+    else window.sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
 export function RecuperarPage() {
   const { profile, userId, loading } = useProfile();
   const [params] = useSearchParams();
@@ -32,7 +50,7 @@ export function RecuperarPage() {
   const location = useLocation();
   const incomingEmail = (location.state as { email?: string } | null)?.email?.trim() ?? '';
   const sentEmail = readSentEmail();
-  const [email, setEmail] = useState(() => incomingEmail || sentEmail);
+  const [email, setEmail] = useState(() => incomingEmail || sentEmail || readDraftEmail());
   const [error, setError] = useState<string | null>(null);
   // Reload should keep the confirmation, so a second tap does not send another link.
   const [sent, setSent] = useState(() => Boolean(sentEmail) && (!incomingEmail || incomingEmail === sentEmail));
@@ -42,6 +60,10 @@ export function RecuperarPage() {
   useEffect(() => {
     if (incomingEmail && sentEmail && incomingEmail !== sentEmail) saveSentEmail(null);
   }, [incomingEmail, sentEmail]);
+
+  useEffect(() => {
+    saveDraftEmail(email.trim());
+  }, [email]);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -102,6 +124,7 @@ export function RecuperarPage() {
               className="btn btn-ghost"
               onClick={() => {
                 saveSentEmail(null);
+                saveDraftEmail('');
                 setEmail('');
                 setSent(false);
               }}
