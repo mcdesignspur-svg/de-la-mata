@@ -96,6 +96,10 @@ button { font-family: inherit; }
 .site-main {
   flex: 1;
   background: var(--hueso);
+  overflow-wrap: anywhere;
+}
+.site-main a {
+  max-width: 100%;
 }
 .site-notices {
   position: sticky;

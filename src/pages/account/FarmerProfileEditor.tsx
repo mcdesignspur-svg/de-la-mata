@@ -138,7 +138,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
           <form onSubmit={event => void onSubmit(event)} style={{ display: 'grid', gap: 12 }}>
             <div className="field">
               <label className="field-label" htmlFor="agricultor-name">Nombre</label>
-              <input id="agricultor-name" className="field-input" disabled={saving} value={name} onChange={e => setName(e.target.value)} autoComplete="name" required />
+              <input id="agricultor-name" maxLength={80} className="field-input" disabled={saving} value={name} onChange={e => setName(e.target.value)} autoComplete="name" required />
             </div>
             <div className="field">
               <label className="field-label" htmlFor="agricultor-phone">Teléfono</label>
@@ -146,13 +146,13 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
             </div>
             <div className="field">
               <label className="field-label" htmlFor="agricultor-town">Pueblo</label>
-              <input id="agricultor-town" className="field-input" disabled={saving} value={town} onChange={e => setTown(e.target.value)} required />
+              <input id="agricultor-town" maxLength={80} className="field-input" disabled={saving} value={town} onChange={e => setTown(e.target.value)} required />
             </div>
             {profile.type === 'bonafide' ? (
               <>
                 <div className="field">
                   <label className="field-label" htmlFor="agricultor-farm">Nombre de la finca</label>
-                  <input id="agricultor-farm" className="field-input" disabled={saving} value={farmName} onChange={e => setFarmName(e.target.value)} required />
+                  <input id="agricultor-farm" maxLength={80} className="field-input" disabled={saving} value={farmName} onChange={e => setFarmName(e.target.value)} required />
                 </div>
                 <div className="field">
                   <label className="field-label" htmlFor="agricultor-cuerdas">Cuerdas</label>
@@ -162,7 +162,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
             ) : (
               <div className="field">
                 <label className="field-label" htmlFor="agricultor-produces">Qué produces</label>
-                <input id="agricultor-produces" className="field-input" disabled={saving} value={produces} onChange={e => setProduces(e.target.value)} required />
+                <input id="agricultor-produces" maxLength={200} className="field-input" disabled={saving} value={produces} onChange={e => setProduces(e.target.value)} required />
               </div>
             )}
             {error && <p role="alert" style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}

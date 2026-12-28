@@ -196,7 +196,7 @@ export function ConsumidorOnboarding() {
         <div className="onboarding-field-grid">
           <div className="field">
             <label className="field-label" htmlFor="c-name">Tu nombre</label>
-            <input id="c-name" className="field-input" type="text" autoComplete="name"
+            <input id="c-name" maxLength={80} className="field-input" type="text" autoComplete="name"
               value={draft.name} onChange={e => update({ name: e.target.value })}
               placeholder="Marisol Rivera"/>
           </div>
@@ -226,7 +226,7 @@ export function ConsumidorOnboarding() {
         <div className="onboarding-field-grid">
           <div className="field">
             <label className="field-label" htmlFor="c-town">Pueblo</label>
-            <input id="c-town" className="field-input" type="text"
+            <input id="c-town" maxLength={80} className="field-input" type="text"
               value={draft.town} onChange={e => update({ town: e.target.value })}
               placeholder="Arecibo"/>
           </div>
