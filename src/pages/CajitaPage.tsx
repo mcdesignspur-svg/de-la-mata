@@ -229,7 +229,16 @@ export function CajitaPage() {
       const query = updating && reservation
         ? neon.from('cajita_reservations').update(details).eq('id', reservation.id).neq('status', 'cancelada').select('id, size, pickup_id, status').maybeSingle()
         : neon.from('cajita_reservations').insert({ ...details, status: 'reservada' as const }).select('id, size, pickup_id, status').single();
-      const { data, error: saveError } = await query;
+      let { data, error: saveError } = await query;
+      if (saveError) {
+        // The cajita may have been saved even if its answer was lost.
+        const latest = (await keepOneActiveCajita(userId)).row;
+        if (latest && latest.size === details.size && latest.pickup_id === details.pickup_id
+          && (!updating || latest.id === reservation?.id)) {
+          data = latest;
+          saveError = null;
+        }
+      }
       if (saveError || !data) {
         if (reservation && reservation.id !== 'nueva' && !saveError) {
           loadReservation(true);
@@ -310,10 +319,20 @@ export function CajitaPage() {
         .select('id, size, pickup_id, status')
         .maybeSingle();
       if (result.error) {
-        setError(authErrorMessage(result.error));
-        return;
+        const { data: latest } = await neon
+          .from('cajita_reservations')
+          .select('id, size, pickup_id, status')
+          .eq('id', reservation.id)
+          .maybeSingle();
+        const row = latest as CajitaReservation | null;
+        if (row?.status !== status) {
+          setError(authErrorMessage(result.error));
+          return;
+        }
+        data = row;
+      } else {
+        data = result.data as typeof data;
       }
-      data = result.data as typeof data;
     } catch (err) {
       setError(authErrorMessage(err));
       return;
