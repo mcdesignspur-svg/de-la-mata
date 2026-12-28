@@ -530,6 +530,15 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                   ? ' Está pausada.'
                   : ` Próximo recogido: ${formatPickupWhen(cajitaPickup?.schedule ?? '')}.`}
                 {' '}Sin cobro todavía.
+                {isValidPhone(profile.phone) && (
+                  <>
+                    {' '}La finca tiene este teléfono para el recogido:{' '}
+                    <a href={`tel:${profile.phone.replace(/[^\d+]/g, '')}`} className="text-link" style={{ display: 'inline-flex' }}>
+                      {formatPhone(profile.phone)}
+                    </a>
+                    .
+                  </>
+                )}
               </p>
             ) : (
               <p style={{ margin: '8px 0 12px' }}>Tienes interés en la cajita semanal. La reserva se guarda sin cobro.</p>
