@@ -52,7 +52,7 @@ export function AgricultoresPage() {
   const preview = [...available].sort((a, b) => a.name.localeCompare(b.name, 'es')).slice(0, 4);
   const farmer = profile?.type === 'bonafide' || profile?.type === 'patio';
   const accountTo = profile?.isAdmin ? '/admin' : '/cuenta';
-  const publishTo = farmer || profile ? accountTo : '/onboarding';
+  const publishTo = farmer && profile?.status === 'active' ? '/cuenta#publicar' : profile ? accountTo : '/onboarding';
   const publishHint = farmer
     ? profile?.status === 'active'
       ? 'Abre tu panel. Ahí anotas producto, precio y cantidad, y puedes corregirlos u ocultar la cosecha.'

@@ -8,6 +8,7 @@ import { FreshnessBadge } from './FreshnessBadge';
 import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
 import { useProfile } from '../auth/ProfileContext';
 import { subscribeOrderChanged } from '../lib/orderSync';
+import { useAnchorScroll } from '../lib/pageScroll';
 
 type Listing = {
   id: string;
@@ -243,6 +244,8 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
     }
   };
 
+  useAnchorScroll(!pending, '#publicar');
+
   if (pending) {
     return (
       <section className="container" style={{ marginBottom: 32 }}>
@@ -255,7 +258,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
   }
 
   return (
-    <section className="container" style={{ marginBottom: 32 }}>
+    <section id="publicar" className="container" style={{ marginBottom: 32, scrollMarginTop: 'var(--scroll-under-chrome)' }}>
       <h2 className="section-title" style={{ marginBottom: 16 }}>Publicar cosecha</h2>
       <form onSubmit={onSubmit} noValidate className="card card-pad" style={{ display: 'grid', gap: 12 }}>
         <div className="field">
