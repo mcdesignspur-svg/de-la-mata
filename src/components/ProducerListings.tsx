@@ -42,6 +42,14 @@ function stockProblem(stock: number): string | null {
   return null;
 }
 
+function hasChanges(saved: Listing, patch: Partial<Listing>): boolean {
+  if (patch.stock != null && Number(saved.stock) !== patch.stock) return false;
+  if (patch.base_price != null && Number(saved.base_price) !== patch.base_price) return false;
+  if (patch.freshness_grade != null && saved.freshness_grade !== patch.freshness_grade) return false;
+  if (patch.active != null && saved.active !== patch.active) return false;
+  return true;
+}
+
 export function ProducerListings({ farmSlug, pending }: { farmSlug: string | null; pending: boolean }) {
   const { reload, getFarmBySlug } = useCatalog();
   const { ensureSession } = useProfile();
@@ -134,31 +142,33 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
         fail('Tu sesión terminó. Entra otra vez para cambiar la cosecha.');
         return;
       }
-      if (patch.stock != null) {
-        // Only replace the quantity the farmer saw, so a reservation made meanwhile is kept.
-        const { data, error: updateError } = await neon
+      const update = neon.from('products').update(patch).eq('id', row.id);
+      // Only replace the quantity the farmer saw, so a reservation made meanwhile is kept.
+      const guarded = patch.stock != null ? update.eq('stock', Number(row.stock)) : update;
+      const { data, error: updateError } = await guarded.select('id');
+      if (updateError) {
+        // The change may have been saved even though the answer never arrived.
+        const { data: saved } = await neon
           .from('products')
-          .update(patch)
+          .select('id, name, kind, stock, base_price, unit, freshness_grade, active')
           .eq('id', row.id)
-          .eq('stock', Number(row.stock))
-          .select('id');
-        if (updateError) {
+          .maybeSingle();
+        if (!saved || !hasChanges(saved as Listing, patch)) {
           fail(errorText(updateError, 'No se pudo guardar la cosecha.'));
           return;
         }
-        if (!data || data.length === 0) {
+      } else if (!data || data.length === 0) {
+        if (patch.stock != null) {
           dropEdits(row.id, ['stock']);
           fail('La cantidad cambió mientras editabas. Revisa la cantidad actual y guarda otra vez.');
-          await Promise.all([load(), reload()]);
-          return;
+        } else {
+          fail('No se pudo guardar la cosecha.');
         }
-      } else {
-        const { error: updateError } = await neon.from('products').update(patch).eq('id', row.id);
-        if (updateError) {
-          fail(errorText(updateError, 'No se pudo guardar la cosecha.'));
-          return;
-        }
+        await Promise.all([load(), reload()]);
+        return;
       }
+      // Drop any list refresh that started before this change.
+      loadId.current += 1;
       setRows(current => current.map(item => item.id === row.id ? { ...item, ...patch } : item));
       if (patch.base_price != null || patch.stock != null) dropEdits(row.id);
       setRowNote({ id: row.id, message: 'Guardamos el cambio.', failed: false });
@@ -177,7 +187,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
     setError(null);
     setPublished(null);
     const nextPrice = Number(price);
-    const nextStock = Number(stock);
+    const nextStock = stock.trim() === '' ? NaN : Number(stock);
     const problem = !name.trim() ? 'Escribe el nombre del producto.' : priceProblem(nextPrice) ?? stockProblem(nextStock);
     if (problem) {
       setError(problem);
