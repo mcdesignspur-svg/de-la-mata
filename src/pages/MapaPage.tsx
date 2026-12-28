@@ -6,7 +6,7 @@ import { CatalogStatus } from '../components/CatalogStatus';
 import { useCart } from '../cart/CartContext';
 import { useProfile } from '../auth/ProfileContext';
 import { neon } from '../lib/neon';
-import { formatPickupDate, formatPickupWhen, formatSchedule, labelPickupType, pickupHours, pickupMoment, pickupStillToday, pickupTodayLabel, savePickupChoice } from '../lib/pickup';
+import { formatPickupDate, formatPickupWhen, formatSchedule, labelPickupType, pickupHours, pickupMoment, pickupStillToday, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { labelOrderStatus } from '../lib/orderStatus';
 import { labelCajitaSize } from '../lib/cajita';
 import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
@@ -38,9 +38,15 @@ export function MapaPage() {
   const [cajita, setCajita] = useState<OpenCajita | null>(null);
   const [ordersReady, setOrdersReady] = useState(false);
   const detailRef = useRef<HTMLDivElement>(null);
-  const active = pickupPoints.find(p => p.id === selectedPickup)
-    ?? pickupPoints.find(p => p.id === requestedPickup)
-    ?? pickupPoints[0];
+  const preferred = [
+    selectedPickup,
+    requestedPickup,
+    openOrders[0]?.pickup_id,
+    cajita?.status === 'reservada' ? cajita.pickup_id : undefined,
+    readPickupChoice(),
+    profile?.type === 'consumidor' ? profile.pickupId : undefined,
+  ];
+  const active = preferred.map(id => pickupPoints.find(p => p.id === id)).find(Boolean) ?? pickupPoints[0];
   const shownId = active?.id ?? '';
   const pinPositions = useMemo(() => spreadPins(pickupPoints), [pickupPoints]);
   const pickupIds = pickupPoints.map(point => point.id).join(',');
@@ -369,14 +375,20 @@ export function MapaPage() {
                 {itemCount > 0 ? 'Reservar pedido aquí' : 'Usar este punto para un pedido'}
                 {Icons.arrow(16, '#F7F1E3')}
               </Link>
-              <Link
-                to={`/cajita?punto=${active.id}`}
-                className="btn btn-ghost"
-                style={{ width: '100%' }}
-                onClick={() => savePickupChoice(active.id)}
-              >
-                Reservar cajita aquí
-              </Link>
+              {cajita ? (
+                <Link to="/cajita" className="btn btn-ghost" style={{ width: '100%' }}>
+                  Ver mi cajita
+                </Link>
+              ) : (
+                <Link
+                  to={`/cajita?punto=${active.id}`}
+                  className="btn btn-ghost"
+                  style={{ width: '100%' }}
+                  onClick={() => savePickupChoice(active.id)}
+                >
+                  Reservar cajita aquí
+                </Link>
+              )}
             </div>
           </div>
         </div>
