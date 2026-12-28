@@ -27,6 +27,7 @@ function errorText(error: unknown, fallback: string): string {
 }
 
 const DRAFT_PREFIX = 'dlm:cosecha:';
+const EDITS_PREFIX = 'dlm:cosecha-edits:';
 const UNITS = ['lb', 'u', 'racimo', 'manojo'] as const;
 type ListingUnit = typeof UNITS[number];
 
@@ -89,6 +90,37 @@ function saveListingDraft(farmSlug: string | null, draft: ListingDraft) {
   }
 }
 
+type ListingEdit = { value: string; from: number };
+
+function readListingEdits(farmSlug: string | null): Record<string, ListingEdit> {
+  if (!farmSlug) return {};
+  try {
+    const raw = window.sessionStorage.getItem(EDITS_PREFIX + farmSlug);
+    if (!raw) return {};
+    const stored = JSON.parse(raw) as Record<string, unknown>;
+    const next: Record<string, ListingEdit> = {};
+    for (const [key, entry] of Object.entries(stored)) {
+      if (!/^(price|stock)-/.test(key) || !entry || typeof entry !== 'object') continue;
+      const value = (entry as { value?: unknown }).value;
+      const from = (entry as { from?: unknown }).from;
+      if (typeof value === 'string' && typeof from === 'number' && Number.isFinite(from)) next[key] = { value, from };
+    }
+    return next;
+  } catch {
+    return {};
+  }
+}
+
+function saveListingEdits(farmSlug: string | null, edits: Record<string, ListingEdit>) {
+  if (!farmSlug) return;
+  try {
+    if (Object.keys(edits).length === 0) window.sessionStorage.removeItem(EDITS_PREFIX + farmSlug);
+    else window.sessionStorage.setItem(EDITS_PREFIX + farmSlug, JSON.stringify(edits));
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
 const MAX_AMOUNT = 99999999.99;
 
 function priceProblem(price: number): string | null {
@@ -136,7 +168,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
   // Reused when a publication may have been saved without an answer.
   const pendingId = useRef('');
   // What the farmer is typing, kept while the list refreshes underneath.
-  const [edits, setEdits] = useState<Record<string, { value: string; from: number }>>({});
+  const [edits, setEdits] = useState<Record<string, ListingEdit>>(() => readListingEdits(farmSlug));
   const editValue = (key: string, current: number) => edits[key]?.value ?? String(Number(current));
   const setEdit = (key: string, value: string, current: number) => setEdits(all => ({
     ...all,
@@ -175,6 +207,9 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
   useEffect(() => {
     saveListingDraft(farmSlug, { name, kind, price, stock, unit, grade });
   }, [farmSlug, name, kind, price, stock, unit, grade]);
+  useEffect(() => {
+    saveListingEdits(farmSlug, edits);
+  }, [farmSlug, edits]);
   useRefreshOnVisible(() => { void load(); }, Boolean(farmSlug) && !pending);
   useRefreshWhileVisible(() => { void load(); }, Boolean(farmSlug) && !pending);
   const loadRef = useRef(load);
