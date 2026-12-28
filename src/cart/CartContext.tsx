@@ -9,6 +9,28 @@ const STORAGE_KEY = 'dlm:cart:v1';
 
 export type CartLine = { productId: string; qty: number };
 
+const TIP_KEY = 'dlm:aporte:v1';
+export const TIP_OPTIONS = [0, 2, 5, 10];
+
+/** The contribution chosen for this cart, kept while the person looks around the site. */
+export function readTipChoice(): number {
+  try {
+    const value = Number(window.sessionStorage.getItem(TIP_KEY) ?? '0');
+    return TIP_OPTIONS.includes(value) ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveTipChoice(value: number) {
+  try {
+    if (value > 0 && TIP_OPTIONS.includes(value)) window.sessionStorage.setItem(TIP_KEY, String(value));
+    else window.sessionStorage.removeItem(TIP_KEY);
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
 /** The cart as last saved, or the one on screen when the browser cannot store it. */
 export function readStoredCart(fallback: CartLine[]): CartLine[] {
   return latestLines(fallback);
@@ -97,6 +119,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   linesRef.current = lines;
 
   const remember = (next: CartLine[]) => {
+    if (next.length === 0) saveTipChoice(0);
     linesRef.current = next;
     persist(next);
     setEmptiedInOtherTab(false);
@@ -114,12 +137,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const sync = (event: StorageEvent) => {
       if (event.key !== STORAGE_KEY) return;
       const next = readInitial();
+      if (next.length === 0) saveTipChoice(0);
       if (next.length > 0) setEmptiedInOtherTab(false);
       else if (linesRef.current.length > 0) setEmptiedInOtherTab(true);
       linesRef.current = next;
       setLines(next);
     };
     const ended = () => {
+      saveTipChoice(0);
       linesRef.current = [];
       setEmptiedInOtherTab(false);
       setLines([]);

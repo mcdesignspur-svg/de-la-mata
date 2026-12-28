@@ -7,6 +7,7 @@ import { authErrorMessage, neon, neonConfigured, readLiveSession } from '../lib/
 import { useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
 import { clearPickupChoice } from '../lib/pickup';
+import { saveTipChoice } from '../cart/CartContext';
 
 export type ProfileType = 'bonafide' | 'patio' | 'consumidor';
 export type ProfileStatus = 'pending' | 'active' | 'rejected';
@@ -318,6 +319,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         userIdRef.current = null;
         profileVersion.current += 1;
         clearPickupChoice();
+    saveTipChoice(0);
         clearSignupDrafts();
         try {
           window.localStorage.removeItem('dlm:cart:v1');
@@ -365,6 +367,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       if (event.newValue.startsWith('out:')) {
         // The other tab still holds the session in memory. Reload so it cannot keep reserving.
         clearPickupChoice();
+    saveTipChoice(0);
         window.location.reload();
         return;
       }
@@ -494,6 +497,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     profileVersion.current += 1;
     profileRef.current = null;
     clearPickupChoice();
+    saveTipChoice(0);
     clearSignupDrafts();
     createdEmail.current = '';
     userIdRef.current = null;

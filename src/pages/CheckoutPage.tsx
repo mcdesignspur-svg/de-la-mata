@@ -2,7 +2,7 @@ import { PickupOptions } from '../components/PickupOptions';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
-import { readStoredCart, useCart } from '../cart/CartContext';
+import { readStoredCart, readTipChoice, saveTipChoice, TIP_OPTIONS, useCart } from '../cart/CartContext';
 import { cartCountLabel, effectivePrice, formatQty, isDiscounted, priceUnitLabel, stepUnitPhrase, visibleFreshnessNote } from '../data/products';
 import { FreshnessBadge } from '../components/FreshnessBadge';
 import { useCatalog } from '../catalog/CatalogContext';
@@ -161,8 +161,11 @@ export function CheckoutPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
-  const requestedTip = Number(params.get('aporte') ?? '0');
-  const tip = [0, 2, 5, 10].includes(requestedTip) ? requestedTip : 0;
+  const requestedTip = params.has('aporte') ? Number(params.get('aporte')) : readTipChoice();
+  const tip = TIP_OPTIONS.includes(requestedTip) ? requestedTip : 0;
+  useEffect(() => {
+    if (params.has('aporte') && lines.length > 0) saveTipChoice(tip);
+  }, [params, tip, lines.length]);
   const reservationRequested = params.has('reserva');
   const requestedReservation = params.get('reserva') ?? '';
   const reservationId = ORDER_ID.test(requestedReservation) ? requestedReservation : '';
@@ -216,6 +219,7 @@ export function CheckoutPage() {
       query.set('punto', punto);
       savePickupChoice(punto);
     }
+    saveTipChoice(aporte);
     if (aporte > 0) query.set('aporte', String(aporte));
     setParams(query, { replace: true });
   };
@@ -1011,7 +1015,7 @@ export function CheckoutPage() {
                   Suma directa al agricultor. Se anota en la reserva. El cobro todavía no se hace en la app.
                 </p>
                 <div role="group" aria-labelledby="checkout-tip" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {[0, 2, 5, 10].map(t => (
+                  {TIP_OPTIONS.map(t => (
                     <button
                       key={t}
                       type="button"
