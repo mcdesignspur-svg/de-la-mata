@@ -4,15 +4,25 @@ import { Icons, ProduceGlyph } from '../components/primitives';
 import { ProductCard } from '../components/ProductCard';
 import { FarmerShopNote } from '../components/FarmerShopNote';
 import { useCatalog } from '../catalog/CatalogContext';
+import { useCart } from '../cart/CartContext';
 import { unitDisplay } from '../data/products';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { marketReturnHref } from '../lib/marketReturn';
 import { useAnchorScroll, wasRestored } from '../lib/pageScroll';
 
+function stripStock(product: { stock: number; unit: string }, inCart: number): string {
+  if (product.stock <= 0) return 'Agotado';
+  if (inCart <= 0) return `${product.stock} ${unitDisplay(product.unit, product.stock)}`;
+  const remaining = Math.max(0, product.stock - inCart);
+  if (remaining === 0) return 'Todo en el carrito';
+  return `${inCart} en el carrito`;
+}
+
 export function FincaPage() {
   const { slug } = useParams();
   const { hash } = useLocation();
   const { getFarmBySlug, getProductsByFarm, getProductById, loading, error } = useCatalog();
+  const { lines } = useCart();
   const farm = slug ? getFarmBySlug(slug) : undefined;
   const requestedId = hash.startsWith('#producto-') ? hash.slice('#producto-'.length) : '';
   // A shared or old link may point to harvest that is hidden, sold out of the catalog, or from another farm.
@@ -199,7 +209,7 @@ export function FincaPage() {
                   color: product.stock > 0 ? 'var(--cosecha)' : 'var(--tierra)',
                   marginTop: 2,
                 }}>
-                  {product.stock > 0 ? `${product.stock} ${unitDisplay(product.unit, product.stock)}` : 'Agotado'}
+                  {stripStock(product, lines.find(line => line.productId === product.id)?.qty ?? 0)}
                 </div>
               </Link>
             ))}
