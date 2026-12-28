@@ -89,5 +89,14 @@ export function authErrorMessage(error: unknown): string {
   if (/password does not meet|password too (short|long)/i.test(message)) {
     return 'Esa contraseña no cumple los requisitos. Usa al menos 8 caracteres.';
   }
+  if (/session has expired|no active session|jwt expired/i.test(message)) {
+    return 'Tu sesión terminó. Entra otra vez.';
+  }
+  const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? error.code : '';
+  // P0001 carries the Spanish messages written in our own database functions.
+  const databaseError = code !== 'P0001' && /^(PGRST\d+|[0-9A-Z]{5})$/.test(code);
+  if (databaseError || /internal server error|unexpected error|unknown error|service unavailable|bad gateway|gateway time-?out|^HTTP 5\d\d|invalid request parameters|permission denied|row-level security|violates .*constraint|invalid input syntax/i.test(message)) {
+    return 'Algo falló de nuestro lado. Inténtalo de nuevo en un momento.';
+  }
   return message || 'No se pudo completar la solicitud.';
 }
