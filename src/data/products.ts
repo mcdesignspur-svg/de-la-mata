@@ -169,16 +169,20 @@ export function getProductsByFarm(farmSlug: string): Product[] {
   return products.filter(p => p.farmSlug === farmSlug);
 }
 
-export const categories: { kind: ProduceKind; label: string }[] = [
-  { kind: 'aguacate', label: 'Aguacate' },
-  { kind: 'platano',  label: 'Plátano' },
-  { kind: 'cafe',     label: 'Café' },
-  { kind: 'yautia',   label: 'Yautía' },
-  { kind: 'mango',    label: 'Mango' },
-  { kind: 'quenepa',  label: 'Quenepa' },
-  { kind: 'calabaza', label: 'Calabaza' },
-  { kind: 'lechuga',  label: 'Lechuga' },
-];
+const categoryLabels: Record<ProduceKind, string> = {
+  aguacate: 'Aguacate',
+  platano: 'Plátano',
+  cafe: 'Café',
+  yautia: 'Yautía',
+  mango: 'Mango',
+  quenepa: 'Quenepa',
+  calabaza: 'Calabaza',
+  lechuga: 'Lechuga',
+  tomate: 'Tomate',
+};
+
+export const categories: { kind: ProduceKind; label: string }[] = (Object.keys(categoryLabels) as ProduceKind[])
+  .map(kind => ({ kind, label: categoryLabels[kind] }));
 
 export const freshnessMeta: Record<FreshnessGrade, { label: string; tagline: string; color: string; bg: string }> = {
   A: {
