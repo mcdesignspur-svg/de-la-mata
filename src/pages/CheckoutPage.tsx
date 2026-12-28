@@ -758,7 +758,7 @@ export function CheckoutPage() {
                     <div>
                       {farm
                         ? <Link to={`/finca/${farm.slug}`} className="dest-link">{farm.name}</Link>
-                        : item.farmSlug}
+                        : 'Finca ya no está en el mercado'}
                     </div>
                   </div>
                 );
