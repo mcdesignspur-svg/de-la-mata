@@ -42,6 +42,7 @@ type CajitaRow = {
   pickup_id: string;
 };
 
+const PAST_PAGE = 5;
 const CATALOG_REORDER_NOTE = 'No pudimos revisar la cosecha disponible. Inténtalo de nuevo.';
 
 export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile }) {
@@ -77,6 +78,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const [error, setError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [loadingOrders, setLoadingOrders] = useState(true);
+  const [pastShown, setPastShown] = useState(PAST_PAGE);
   const phoneRef = useRef<HTMLInputElement>(null);
 
   const load = async (quiet = false) => {
@@ -668,8 +670,18 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               <div key={title}>
                 <div className="eyebrow" style={{ marginBottom: 10 }}>{title}</div>
                 <div style={{ display: 'grid', gap: 10 }}>
-                  {group.map(renderOrder)}
+                  {(title === 'Anteriores' ? group.slice(0, pastShown) : group).map(renderOrder)}
                 </div>
+                {title === 'Anteriores' && group.length > pastShown && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    style={{ marginTop: 12, width: '100%' }}
+                    onClick={() => setPastShown(count => count + PAST_PAGE)}
+                  >
+                    Ver más reservas ({group.length - pastShown})
+                  </button>
+                )}
               </div>
             ))}
           </div>

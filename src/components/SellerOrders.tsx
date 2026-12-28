@@ -29,6 +29,8 @@ type OrderItemRow = {
   fulfillment_status: string;
 };
 
+const PAST_PAGE = 5;
+
 function farmStatus(order: OrderRow, orderItems: OrderItemRow[]): string {
   if (order.status === 'cancelado') return 'cancelado';
   if (orderItems.length === 0) return order.status;
@@ -51,6 +53,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
   const [listings, setListings] = useState<Record<string, { unit: string; active: boolean }>>({});
   const [error, setError] = useState<string | null>(null);
   const [loadingOrders, setLoadingOrders] = useState(true);
+  const [pastShown, setPastShown] = useState(PAST_PAGE);
   const loadedRef = useRef(false);
   const loadId = useRef(0);
   const [updating, setUpdating] = useState<{ id: string; status: 'empacado' | 'recogido' } | null>(null);
@@ -211,7 +214,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
             <div key={title}>
               <div className="eyebrow" style={{ marginBottom: 10 }}>{title}</div>
               <div style={{ display: 'grid', gap: 12 }}>
-          {group.map(order => {
+          {(title === 'Anteriores' ? group.slice(0, pastShown) : group).map(order => {
             const orderItems = items.filter(item => item.order_id === order.id);
             const farmTotal = orderItems.reduce((sum, item) => sum + Number(item.line_total), 0);
             const pickup = getPickupById(order.pickup_id);
@@ -292,6 +295,16 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
             );
           })}
               </div>
+              {title === 'Anteriores' && group.length > pastShown && (
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  style={{ marginTop: 12, width: '100%' }}
+                  onClick={() => setPastShown(count => count + PAST_PAGE)}
+                >
+                  Ver más pedidos ({group.length - pastShown})
+                </button>
+              )}
             </div>
           ))}
         </div>
