@@ -9,7 +9,7 @@ import { useCatalog } from '../../catalog/CatalogContext';
 import { authErrorMessage, neon } from '../../lib/neon';
 import { canCancelReservation, formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../../lib/orderStatus';
 import { labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
-import { formatPickupWhen, formatSchedule, pickupTodayLabel } from '../../lib/pickup';
+import { formatPickupWhen, formatSchedule, pickupTodayLabel, savePickupChoice } from '../../lib/pickup';
 import { PickupDirectionsLink } from '../../components/PickupDirectionsLink';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { useRefreshOnVisible, useRefreshWhileVisible } from '../../lib/useRefreshOnVisible';
@@ -165,6 +165,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
       return;
     }
     setSaving(true);
+    const pickupChanged = pickupId !== profile.pickupId;
     try {
       await saveProfile({
         type: 'consumidor',
@@ -176,6 +177,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         pickupId,
         cajitaInterested: profile.cajitaInterested,
       });
+      if (pickupChanged) savePickupChoice(pickupId);
       setEditing(false);
       setSaved(true);
     } catch (err) {
