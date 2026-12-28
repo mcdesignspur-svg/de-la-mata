@@ -5,7 +5,7 @@ import { Icons } from '../../components/primitives';
 import type { ConsumidorProfile } from '../../auth/ProfileContext';
 import { useCart } from '../../cart/CartContext';
 import { useProfile } from '../../auth/ProfileContext';
-import { effectivePrice, formatQty } from '../../data/products';
+import { availableCountByFarm, effectivePrice, farmAvailabilityLabel, formatQty } from '../../data/products';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { authErrorMessage, isMissingColumn, neon } from '../../lib/neon';
 import { canCancelReservation, formatOrderDate, lateCancelNote, labelOrderStatus, orderChargeNote, orderSteps } from '../../lib/orderStatus';
@@ -49,7 +49,8 @@ const CATALOG_REORDER_NOTE = 'No pudimos revisar la cosecha disponible. Inténta
 export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile }) {
   const { lines, subtotal, itemCount, refill } = useCart();
   const navigate = useNavigate();
-  const { getPickupById, getProductById, getFarmBySlug, farms, pickupPoints, reload, loading: catalogLoading, error: catalogError } = useCatalog();
+  const { getPickupById, getProductById, getFarmBySlug, farms, products, pickupPoints, reload, loading: catalogLoading, error: catalogError } = useCatalog();
+  const availableByFarm = availableCountByFarm(products);
   const catalogMissing = catalogLoading || Boolean(catalogError);
   const { saveProfile, ensureSession } = useProfile();
   const pickup = getPickupById(profile.pickupId);
@@ -706,6 +707,11 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               <div className="eyebrow">{f.region}</div>
               <div className="serif" style={{ fontSize: 18, fontWeight: 500, margin: '4px 0 2px' }}>{f.name}</div>
               <div style={{ fontSize: 12, color: 'var(--muted)' }}>{f.farmer}</div>
+              {!catalogMissing && (
+                <div style={{ fontSize: 12, marginTop: 6, color: availableByFarm.get(f.slug) ? 'var(--savia)' : 'var(--tierra)' }}>
+                  {farmAvailabilityLabel(availableByFarm.get(f.slug) ?? 0)}
+                </div>
+              )}
             </Link>
           ))}
         </div>
