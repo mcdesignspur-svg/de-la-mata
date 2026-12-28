@@ -77,6 +77,7 @@ export function CajitaPage() {
   const [loadingReservation, setLoadingReservation] = useState(Boolean(userId));
   const [savingPhone, setSavingPhone] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [statusChange, setStatusChange] = useState<CajitaReservation['status'] | null>(null);
   const savingRef = useRef(false);
   const sizeChosen = useRef(false);
   const editingRef = useRef(false);
@@ -204,7 +205,7 @@ export function CajitaPage() {
       if (!updating) {
         const existingResult = await keepOneActiveCajita(userId);
         if (existingResult.error) {
-          setError('No se pudo guardar la cajita.');
+          setError(existingResult.error.startsWith('No hay conexión') ? existingResult.error : 'No se pudo guardar la cajita.');
           return;
         }
         const existing = existingResult.row;
@@ -238,6 +239,8 @@ export function CajitaPage() {
         return;
       }
       const kept = updating ? data as CajitaReservation : (await keepOneActiveCajita(userId)).row ?? data as CajitaReservation;
+      reservationLoad.current += 1;
+      setLoadingReservation(false);
       setReservation(kept);
       setSize(kept.size);
       setPickup(kept.pickup_id);
@@ -276,8 +279,19 @@ export function CajitaPage() {
   };
 
   const setReservationStatus = async (status: 'reservada' | 'pausada' | 'cancelada') => {
-    if (!reservation || reservation.id === 'nueva') return;
+    if (!reservation || reservation.id === 'nueva' || savingRef.current) return;
     if (status === 'cancelada' && !window.confirm('¿Cancelar la cajita? Puedes reservarla otra vez después.')) return;
+    savingRef.current = true;
+    setStatusChange(status);
+    try {
+      await applyReservationStatus(reservation, status);
+    } finally {
+      savingRef.current = false;
+      setStatusChange(null);
+    }
+  };
+
+  const applyReservationStatus = async (reservation: CajitaReservation, status: 'reservada' | 'pausada' | 'cancelada') => {
     setError(null);
     if (!(await ensureSession())) {
       setError('Tu sesión terminó. Entra otra vez para cambiar la cajita.');
@@ -307,6 +321,9 @@ export function CajitaPage() {
       setError('Tu cajita ya no está reservada. Puedes reservarla otra vez.');
       return;
     }
+    // Drop any refresh that started before this change.
+    reservationLoad.current += 1;
+    setLoadingReservation(false);
     if (status === 'cancelada') {
       setReservation(null);
       setEditing(false);
@@ -554,20 +571,20 @@ export function CajitaPage() {
                 )}
                 {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 20 }}>
-                  <button type="button" onClick={() => setEditing(true)} className="btn btn-ghost">
+                  <button type="button" onClick={() => { setError(null); setEditing(true); }} className="btn btn-ghost" disabled={Boolean(statusChange)}>
                     Ajustar selección
                   </button>
                   {reservation.status === 'pausada' ? (
-                    <button type="button" className="btn btn-primary" onClick={() => void setReservationStatus('reservada')}>
-                      Reanudar
+                    <button type="button" className="btn btn-primary" disabled={Boolean(statusChange)} onClick={() => void setReservationStatus('reservada')}>
+                      {statusChange === 'reservada' ? 'Reanudando…' : 'Reanudar'}
                     </button>
                   ) : (
-                    <button type="button" className="btn btn-ghost" onClick={() => void setReservationStatus('pausada')}>
-                      Pausar
+                    <button type="button" className="btn btn-ghost" disabled={Boolean(statusChange)} onClick={() => void setReservationStatus('pausada')}>
+                      {statusChange === 'pausada' ? 'Pausando…' : 'Pausar'}
                     </button>
                   )}
-                  <button type="button" className="btn btn-ghost" onClick={() => void setReservationStatus('cancelada')}>
-                    Cancelar
+                  <button type="button" className="btn btn-ghost" disabled={Boolean(statusChange)} onClick={() => void setReservationStatus('cancelada')}>
+                    {statusChange === 'cancelada' ? 'Cancelando…' : 'Cancelar'}
                   </button>
                 </div>
               </div>
