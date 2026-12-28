@@ -4,11 +4,14 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { ProduceGlyph, Icons } from './primitives';
 import { FreshnessBadge } from './FreshnessBadge';
 import { useCart } from '../cart/CartContext';
+import { useProfile } from '../auth/ProfileContext';
 
 export function ProductCard({ product }: { product: Product }) {
   const { getFarmBySlug, getProductById } = useCatalog();
   const farm = getFarmBySlug(product.farmSlug);
   const { add, setQty, lines } = useCart();
+  const { profile } = useProfile();
+  const isFarmer = profile?.type === 'bonafide' || profile?.type === 'patio';
   const stock = getProductById(product.id)?.stock;
   const inCart = lines.find(line => line.productId === product.id)?.qty ?? 0;
   const soldOut = stock != null && stock <= 0;
@@ -59,7 +62,7 @@ export function ProductCard({ product }: { product: Product }) {
             <span className="price">${price.toFixed(2)}</span>
             <span className="unit">{unitLabel}</span>
           </div>
-          {inCart === 0 && (
+          {inCart === 0 && !isFarmer && (
             <button
               className="add"
               aria-label={soldOut ? `${product.name} agotado` : `Añadir ${product.name} al carrito`}
