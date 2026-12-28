@@ -40,7 +40,7 @@ const monthlyOptions = [
 
 export function PatioOnboarding() {
   const [step, setStep] = useState(1);
-  const [draft, setDraft] = useSignupDraft<Draft>('patio', empty);
+  const [draft, setDraft, passwordNeeded] = useSignupDraft<Draft>('patio', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
@@ -163,6 +163,12 @@ export function PatioOnboarding() {
               onPassword={password => update({ password })}
             />
           )}
+          {!userId && passwordNeeded && !draft.password && (
+            <p role="status" style={{ margin: 0, fontSize: 13, color: 'var(--ink-soft)' }}>
+              Vuelve a escribir la contraseña. No la guardamos al recargar.
+            </p>
+          )}
+
           <div className="field">
             <label className="field-label" htmlFor="p-phone">Teléfono</label>
             <input id="p-phone" className="field-input" type="tel" autoComplete="tel" inputMode="tel"
