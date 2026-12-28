@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { OnboardingShell, scrollOnboardingTop } from './OnboardingShell';
 import { Icons } from '../../components/primitives';
@@ -7,7 +7,7 @@ import { authErrorMessage } from '../../lib/neon';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { AccountFields, isValidAccount } from './AccountFields';
 import { SignupError } from './SignupError';
-import { useSignupDraft } from '../../lib/signupDraft';
+import { readSignupStep, resumeSignupStep, saveSignupStep, useSignupDraft } from '../../lib/signupDraft';
 import { CUERDAS_MAX, CUERDAS_MIN, formatBonafideId, isValidBonafideId, isValidCuerdas } from '../../data/farms';
 
 const TOTAL_STEPS = 4;
@@ -31,6 +31,7 @@ const empty: Draft = {
 
 export function BonafideOnboarding() {
   const [step, setStep] = useState(1);
+  const savedStep = useRef(readSignupStep('bonafide', TOTAL_STEPS));
   const [draft, setDraft, passwordNeeded] = useSignupDraft<Draft>('bonafide', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
@@ -39,6 +40,14 @@ export function BonafideOnboarding() {
   const savingRef = useRef(false);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
+  const stepReady = useRef(false);
+  useEffect(() => {
+    if (!stepReady.current) {
+      stepReady.current = true;
+      return;
+    }
+    saveSignupStep('bonafide', step);
+  }, [step]);
 
   const cuerdas = Number(draft.cuerdas);
   const cuerdasValid = isValidCuerdas(cuerdas);
@@ -53,10 +62,16 @@ export function BonafideOnboarding() {
     return true;
   })();
 
+  const stepReadyFor = (n: number) => {
+    if (n === 2) return Boolean(draft.farmName.trim() && draft.town.trim() && cuerdasValid);
+    if (n === 3) return isValidBonafideId(draft.bonafideId);
+    return true;
+  };
   const next = () => {
     if (!stepValid) return;
     if (step < TOTAL_STEPS) {
-      setStep(s => s + 1);
+      const resume = step === 1 ? resumeSignupStep(savedStep.current, stepReadyFor) : step + 1;
+      setStep(resume);
       scrollOnboardingTop();
     }
   };

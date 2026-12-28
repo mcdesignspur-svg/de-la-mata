@@ -6,7 +6,10 @@ type Kind = typeof KINDS[number];
 
 export function clearSignupDrafts() {
   try {
-    for (const kind of KINDS) window.sessionStorage.removeItem(PREFIX + kind);
+    for (const kind of KINDS) {
+      window.sessionStorage.removeItem(PREFIX + kind);
+      window.sessionStorage.removeItem(PREFIX + kind + ':paso');
+    }
   } catch {
     // sessionStorage may be unavailable
   }
@@ -46,4 +49,30 @@ export function useSignupDraft<T extends { password: string }>(kind: Kind, empty
     }
   }, [kind, draft]);
   return [draft, setDraft, passwordNeeded] as const;
+}
+
+const STEP_PREFIX = 'dlm:alta:';
+
+export function readSignupStep(kind: Kind, max: number): number {
+  try {
+    const value = Number(window.sessionStorage.getItem(STEP_PREFIX + kind + ':paso'));
+    return Number.isInteger(value) && value >= 1 && value <= max ? value : 1;
+  } catch {
+    return 1;
+  }
+}
+
+export function saveSignupStep(kind: Kind, step: number) {
+  try {
+    window.sessionStorage.setItem(STEP_PREFIX + kind + ':paso', String(step));
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
+/** After the first step is valid again, return to the step the person had reached. */
+export function resumeSignupStep(saved: number, validThrough: (step: number) => boolean): number {
+  let step = 2;
+  while (step < saved && validThrough(step)) step += 1;
+  return Math.min(step, Math.max(saved, 2));
 }

@@ -13,7 +13,7 @@ import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { formatPickupWhen, formatSchedule, readPickupChoice, savePickupChoice } from '../../lib/pickup';
 import { AccountFields, isValidAccount } from './AccountFields';
 import { SignupError } from './SignupError';
-import { useSignupDraft } from '../../lib/signupDraft';
+import { readSignupStep, resumeSignupStep, saveSignupStep, useSignupDraft } from '../../lib/signupDraft';
 
 const TOTAL_STEPS = 4;
 
@@ -38,6 +38,7 @@ const empty: Draft = {
 export function ConsumidorOnboarding() {
   const { pickupPoints, loading: catalogLoading, error: catalogError, reload: reloadCatalog } = useCatalog();
   const [step, setStep] = useState(1);
+  const savedStep = useRef(readSignupStep('consumidor', TOTAL_STEPS));
   const [draft, setDraft, passwordNeeded] = useSignupDraft<Draft>('consumidor', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
@@ -48,6 +49,14 @@ export function ConsumidorOnboarding() {
   const savingRef = useRef(false);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
+  const stepReady = useRef(false);
+  useEffect(() => {
+    if (!stepReady.current) {
+      stepReady.current = true;
+      return;
+    }
+    saveSignupStep('consumidor', step);
+  }, [step]);
 
   const returnQuery = new URLSearchParams(returnTo ? returnTo.split('#')[0]?.split('?')[1] ?? '' : '');
   const returnPickup = returnQuery.get('punto') ?? '';
@@ -77,9 +86,15 @@ export function ConsumidorOnboarding() {
     return true;
   })();
 
+  const stepReadyFor = (n: number) => {
+    if (n === 2) return Boolean(draft.town.trim()) && householdValid;
+    if (n === 3) return Boolean(draft.pickupId);
+    return true;
+  };
   const next = () => {
     if (!stepValid || step >= TOTAL_STEPS) return;
-    setStep(s => s + 1);
+    const resume = step === 1 ? resumeSignupStep(savedStep.current, stepReadyFor) : step + 1;
+    setStep(resume);
     scrollOnboardingTop();
   };
   const back = () => {

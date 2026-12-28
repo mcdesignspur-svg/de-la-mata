@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { OnboardingShell, scrollOnboardingTop } from './OnboardingShell';
 import { ConfirmationCard } from './BonafideOnboarding';
@@ -9,7 +9,7 @@ import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { formatBonafideId, isValidBonafideId } from '../../data/farms';
 import { AccountFields, isValidAccount } from './AccountFields';
 import { SignupError } from './SignupError';
-import { useSignupDraft } from '../../lib/signupDraft';
+import { readSignupStep, resumeSignupStep, saveSignupStep, useSignupDraft } from '../../lib/signupDraft';
 
 const TOTAL_STEPS = 4;
 
@@ -40,6 +40,7 @@ const monthlyOptions = [
 
 export function PatioOnboarding() {
   const [step, setStep] = useState(1);
+  const savedStep = useRef(readSignupStep('patio', TOTAL_STEPS));
   const [draft, setDraft, passwordNeeded] = useSignupDraft<Draft>('patio', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
@@ -48,6 +49,14 @@ export function PatioOnboarding() {
   const savingRef = useRef(false);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
+  const stepReady = useRef(false);
+  useEffect(() => {
+    if (!stepReady.current) {
+      stepReady.current = true;
+      return;
+    }
+    saveSignupStep('patio', step);
+  }, [step]);
 
   const stepValid = (() => {
     if (step === 1) {
@@ -59,9 +68,15 @@ export function PatioOnboarding() {
     return true;
   })();
 
+  const stepReadyFor = (n: number) => {
+    if (n === 2) return Boolean(draft.town.trim() && draft.produces.trim() && draft.monthlyEstimate);
+    if (n === 3) return Boolean(draft.vouchedByName.trim()) && isValidBonafideId(draft.vouchedByBonafide);
+    return true;
+  };
   const next = () => {
     if (!stepValid || step >= TOTAL_STEPS) return;
-    setStep(s => s + 1);
+    const resume = step === 1 ? resumeSignupStep(savedStep.current, stepReadyFor) : step + 1;
+    setStep(resume);
     scrollOnboardingTop();
   };
   const back = () => {
