@@ -66,7 +66,7 @@ function reservationCopy(status: string): { eyebrow: string; title: string; note
 }
 
 export function CheckoutPage() {
-  const { lines, add, setQty, remove, subtotal, clear, announce } = useCart();
+  const { lines, emptiedInOtherTab, add, setQty, remove, subtotal, clear, announce } = useCart();
   const { getProductById, getFarmBySlug, pickupPoints, reload } = useCatalog();
   const { profile, userId, loading: sessionLoading, sessionError, saveProfile, ensureSession } = useProfile();
   const navigate = useNavigate();
@@ -104,7 +104,6 @@ export function CheckoutPage() {
   const [phone, setPhone] = useState('');
   const needsPhone = profile?.type === 'consumidor' && !isValidPhone(profile.phone);
   const cartWasFilled = useRef(false);
-  if (lines.length > 0) cartWasFilled.current = true;
 
   const lineItems = useMemo(() => {
     return lines
@@ -140,6 +139,12 @@ export function CheckoutPage() {
   const pickupPoint = pickupPoints.find(p => p.id === selectedPickup);
   const reservationReturn = reservationId ? `/checkout?reserva=${reservationId}` : checkoutReturn;
   const viewingReservation = Boolean(confirmedId) || reservationRequested;
+  if (viewingReservation) cartWasFilled.current = false;
+  else if (lines.length > 0) cartWasFilled.current = true;
+  // Un punto en la URL es el arranque de otro pedido. No tape esa elección con la reserva abierta.
+  // Si el carrito se vació en esta pantalla, quédate en el carrito vacío.
+  // Si otra pestaña lo vació, probablemente acaba de reservar: muestra esa reserva.
+  const followReservation = cartWasFilled.current ? emptiedInOtherTab : !pickupFromQuery;
   const shownOrderId = confirmedId ?? (savedOrder?.id === reservationId ? savedOrder.id : '');
   const shownStatus = savedOrder?.status ?? (confirmedId ? 'reservado' : '');
   const shownTip = savedOrder ? Number(savedOrder.tip) : confirmedTip;
@@ -167,9 +172,6 @@ export function CheckoutPage() {
       return;
     }
     let cancelled = false;
-    // Un punto en la URL es el arranque de otro pedido. No tape esa elección con la reserva abierta.
-    // Si esta pantalla ya tenía el carrito y se vació, la otra pestaña acaba de reservar: muestra esa reserva.
-    const followReservation = !pickupFromQuery || cartWasFilled.current;
     void neon
       .from('orders')
       .select('id')
@@ -187,7 +189,7 @@ export function CheckoutPage() {
         } else setOpenReservationChecked(true);
       });
     return () => { cancelled = true; };
-  }, [viewingReservation, lineItems.length, sessionLoading, userId, profile?.type, pickupFromQuery, setParams]);
+  }, [viewingReservation, lineItems.length, sessionLoading, userId, profile?.type, followReservation, setParams]);
 
   useEffect(() => {
     setCancelError(null);
@@ -544,7 +546,7 @@ export function CheckoutPage() {
   };
 
   const checkingOpenReservation = Boolean(userId) && profile?.type === 'consumidor'
-    && (!pickupFromQuery || cartWasFilled.current) && !openReservationChecked;
+    && followReservation && !openReservationChecked;
 
   if (!sessionLoading && !userId && sessionError) return <SessionCheckStatus eyebrow="Reservar" />;
 
