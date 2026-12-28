@@ -6,6 +6,7 @@ import { useProfile, profileLabels } from '../auth/ProfileContext';
 import { useCatalog } from '../catalog/CatalogContext';
 import { cartCountLabel } from '../data/products';
 import { isBuyerReturn, loginHref, withReturnTo } from '../lib/returnTo';
+import { signOutMessage } from '../lib/neon';
 
 const nav = [
   { to: '/mercado',       label: 'Mercado' },
@@ -31,23 +32,38 @@ export function SiteHeader() {
   const [leaving, setLeaving] = useState(false);
   const [leaveError, setLeaveError] = useState<string | null>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
-  // Close profile menu on outside click
   useEffect(() => {
-    if (!profileMenuOpen) return;
-    const onClick = (e: MouseEvent) => {
-      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
-        setProfileMenuOpen(false);
-      }
+    setOpen(false);
+    setProfileMenuOpen(false);
+  }, [location.key]);
+
+  // Close either menu on an outside tap or Escape.
+  useEffect(() => {
+    if (!profileMenuOpen && !open) return;
+    const onPointer = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (profileMenuRef.current && !profileMenuRef.current.contains(target)) setProfileMenuOpen(false);
+      if (headerRef.current && !headerRef.current.contains(target)) setOpen(false);
     };
-    document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
-  }, [profileMenuOpen]);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      setProfileMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [profileMenuOpen, open]);
 
   const firstName = profile?.name.split(' ')[0] ?? '';
 
   return (
-    <header className="site-header">
+    <header className="site-header" ref={headerRef}>
       <div className="site-header-inner">
         <Link to="/" className="brand" onClick={() => setOpen(false)}>
           <LeafMark size={24} color="#225A40"/>
@@ -82,7 +98,7 @@ export function SiteHeader() {
           {loading || (sessionError && !profile) ? (
             <span className="profile-pill" aria-hidden="true" />
           ) : profile ? (
-            <div ref={profileMenuRef} style={{ position: 'relative' }}>
+            <div ref={profileMenuRef} className="profile-menu-anchor">
               <button
                 type="button"
                 className="profile-pill"
@@ -90,6 +106,7 @@ export function SiteHeader() {
                 aria-haspopup="menu"
                 aria-expanded={profileMenuOpen}
                 onClick={() => {
+                  setOpen(false);
                   setProfileMenuOpen(o => !o);
                   setLeaveError(null);
                 }}
@@ -138,8 +155,8 @@ export function SiteHeader() {
                             setProfileMenuOpen(false);
                             navigate('/', { replace: true });
                             window.scrollTo({ top: 0 });
-                          } catch {
-                            setLeaveError('No se pudo cerrar la sesión. Inténtalo de nuevo.');
+                          } catch (err) {
+                            setLeaveError(signOutMessage(err));
                           } finally {
                             setLeaving(false);
                           }
@@ -168,7 +185,10 @@ export function SiteHeader() {
             className="menu-btn"
             aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={open}
-            onClick={() => setOpen(o => !o)}
+            onClick={() => {
+              setProfileMenuOpen(false);
+              setOpen(o => !o);
+            }}
           >
             {open ? (
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">

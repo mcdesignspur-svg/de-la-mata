@@ -100,3 +100,8 @@ export function authErrorMessage(error: unknown): string {
   }
   return message || 'No se pudo completar la solicitud.';
 }
+
+export function signOutMessage(error: unknown): string {
+  const message = authErrorMessage(error);
+  return message.startsWith('No hay conexión') ? message : 'No se pudo cerrar la sesión. Inténtalo de nuevo.';
+}

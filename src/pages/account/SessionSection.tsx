@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProfile } from '../../auth/ProfileContext';
 import { useCart } from '../../cart/CartContext';
+import { signOutMessage } from '../../lib/neon';
 
 export function SessionSection() {
   const { email, clear } = useProfile();
@@ -18,8 +19,8 @@ export function SessionSection() {
       clearCart();
       navigate('/', { replace: true });
       window.scrollTo({ top: 0 });
-    } catch {
-      setError('No se pudo cerrar la sesión. Inténtalo de nuevo.');
+    } catch (err) {
+      setError(signOutMessage(err));
       setBusy(false);
     }
   };
