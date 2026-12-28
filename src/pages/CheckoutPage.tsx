@@ -8,7 +8,7 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { SessionCheckStatus } from '../components/SessionCheckStatus';
 import { sessionEndedNotice, useProfile } from '../auth/ProfileContext';
-import { authErrorMessage, neon } from '../lib/neon';
+import { authErrorMessage, isMissingColumn, neon } from '../lib/neon';
 import { loginHref, withReturnTo } from '../lib/returnTo';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
@@ -261,7 +261,7 @@ export function CheckoutPage() {
         .from('order_items')
         .select('product_id, name, qty, farm_slug, fulfillment_status')
         .eq('order_id', reservationId);
-      const itemResult = withStatus.error
+      const itemResult = isMissingColumn(withStatus.error)
         ? await neon
           .from('order_items')
           .select('product_id, name, qty, farm_slug')
@@ -316,7 +316,7 @@ export function CheckoutPage() {
       .from('order_items')
       .select('product_id, name, qty, farm_slug, fulfillment_status')
       .eq('order_id', id);
-    const itemResult = withStatus.error
+    const itemResult = isMissingColumn(withStatus.error)
       ? await neon
         .from('order_items')
         .select('product_id, name, qty, farm_slug')

@@ -101,6 +101,11 @@ export function authErrorMessage(error: unknown): string {
   return message || 'No se pudo completar la solicitud.';
 }
 
+/** True when the database lacks a selected column, so an older query shape is worth trying. */
+export function isMissingColumn(error: { code?: string } | null): boolean {
+  return error?.code === '42703' || error?.code === 'PGRST204';
+}
+
 export function signOutMessage(error: unknown): string {
   const message = authErrorMessage(error);
   return message.startsWith('No hay conexión') ? message : 'No se pudo cerrar la sesión. Inténtalo de nuevo.';

@@ -6,7 +6,7 @@ import { useCart } from '../../cart/CartContext';
 import { useProfile } from '../../auth/ProfileContext';
 import { effectivePrice, formatQty } from '../../data/products';
 import { useCatalog } from '../../catalog/CatalogContext';
-import { authErrorMessage, neon } from '../../lib/neon';
+import { authErrorMessage, isMissingColumn, neon } from '../../lib/neon';
 import { canCancelReservation, formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../../lib/orderStatus';
 import { labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, savePickupChoice } from '../../lib/pickup';
@@ -60,6 +60,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const [saved, setSaved] = useState(false);
   const [reorderNote, setReorderNote] = useState<{ id: string; message: string } | null>(null);
   const loadId = useRef(0);
+  const ordersLoadedRef = useRef(false);
   const [cancellingId, setCancellingId] = useState('');
   const cancellingRef = useRef(false);
   const [cancelError, setCancelError] = useState<{ id: string; message: string } | null>(null);
@@ -108,6 +109,11 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         : message !== cajitaLoadError.message ? message : 'Inténtalo de nuevo en un momento.');
     }
     if (orderError) {
+      // A failed refresh keeps the reservations already on screen.
+      if (ordersLoadedRef.current) {
+        setLoadingOrders(false);
+        return;
+      }
       const message = authErrorMessage(orderError);
       setError(message !== orderError.message ? message : 'No se pudieron cargar tus reservas.');
       setLoadingOrders(false);
@@ -115,6 +121,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     }
     const nextOrders = (orderRows ?? []) as OrderRow[];
     if (nextOrders.length === 0) {
+      ordersLoadedRef.current = true;
       setOrders(nextOrders);
       setItems([]);
       setError(null);
@@ -125,18 +132,23 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
       .from('order_items')
       .select('order_id, product_id, name, qty, farm_slug, fulfillment_status')
       .in('order_id', nextOrders.map(order => order.id));
-    const itemResult = withFarmStatus.error
+    const itemResult = isMissingColumn(withFarmStatus.error)
       ? await neon
         .from('order_items')
         .select('order_id, product_id, name, qty, farm_slug')
         .in('order_id', nextOrders.map(order => order.id))
       : withFarmStatus;
     if (request !== loadId.current) return;
+    if (itemResult.error && ordersLoadedRef.current) {
+      setLoadingOrders(false);
+      return;
+    }
     setOrders(nextOrders);
     if (itemResult.error) {
       const message = authErrorMessage(itemResult.error);
       setError(message !== itemResult.error.message ? message : 'No se pudieron cargar los productos de tus reservas.');
     } else {
+      ordersLoadedRef.current = true;
       setError(null);
       setItems(((itemResult.data ?? []) as Array<Omit<OrderItemRow, 'fulfillment_status' | 'farm_slug'> & { farm_slug?: string; fulfillment_status?: string }>).map(item => ({
         ...item,
@@ -294,7 +306,8 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const renderOrder = (order: OrderRow) => {
     const orderPickup = getPickupById(order.pickup_id);
     const orderItems = items.filter(item => item.order_id === order.id);
-    const canCancel = canCancelReservation(order.status, orderItems.map(item => item.fulfillment_status));
+    const itemsUnknown = Boolean(error) && orderItems.length === 0;
+    const canCancel = !itemsUnknown && canCancelReservation(order.status, orderItems.map(item => item.fulfillment_status));
     return (
       <div key={order.id} className="card card-pad" style={{ padding: 14 }}>
         <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
@@ -386,7 +399,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
           {canCancel && cancelError?.id === order.id && (
             <p role="alert" style={{ margin: 0, fontSize: 14, color: 'var(--tierra)', width: '100%' }}>{cancelError.message}</p>
           )}
-          {order.status === 'reservado' && !canCancel && (
+          {order.status === 'reservado' && !canCancel && !itemsUnknown && (
             <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-soft)', width: '100%' }}>
               Una finca ya empezó a preparar el pedido. Ya no se puede cancelar.
             </p>
@@ -623,8 +636,8 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
 
       <section className="container" style={{ marginBottom: 32 }}>
         <h2 className="section-title" style={{ marginBottom: 16 }}>Mis reservas</h2>
-        {error && !(orders.length > 0 && cancelError?.message === error) && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
-        {error && orders.length === 0 && !loadingOrders && (
+        {error && !loadingOrders && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
+        {error && !loadingOrders && (
           <button
             type="button"
             className="btn btn-primary"
