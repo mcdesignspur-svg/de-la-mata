@@ -31,7 +31,7 @@ const empty: Draft = {
 
 export function BonafideOnboarding() {
   const [step, setStep] = useState(1);
-  const [draft, setDraft] = useSignupDraft<Draft>('bonafide', empty);
+  const [draft, setDraft, passwordNeeded] = useSignupDraft<Draft>('bonafide', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
@@ -164,6 +164,12 @@ export function BonafideOnboarding() {
               onPassword={password => update({ password })}
             />
           )}
+          {!userId && passwordNeeded && !draft.password && (
+            <p role="status" style={{ margin: 0, fontSize: 13, color: 'var(--ink-soft)' }}>
+              Vuelve a escribir la contraseña. No la guardamos al recargar.
+            </p>
+          )}
+
           <div className="field">
             <label className="field-label" htmlFor="b-phone">Teléfono</label>
             <input id="b-phone" className="field-input" type="tel" autoComplete="tel" inputMode="tel"

@@ -38,7 +38,7 @@ const empty: Draft = {
 export function ConsumidorOnboarding() {
   const { pickupPoints, loading: catalogLoading, error: catalogError, reload: reloadCatalog } = useCatalog();
   const [step, setStep] = useState(1);
-  const [draft, setDraft] = useSignupDraft<Draft>('consumidor', empty);
+  const [draft, setDraft, passwordNeeded] = useSignupDraft<Draft>('consumidor', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -216,6 +216,12 @@ export function ConsumidorOnboarding() {
               onPassword={password => update({ password })}
             />
           )}
+          {!userId && passwordNeeded && !draft.password && (
+            <p role="status" style={{ margin: 0, fontSize: 13, color: 'var(--ink-soft)' }}>
+              Vuelve a escribir la contraseña. No la guardamos al recargar.
+            </p>
+          )}
+
           <div className="field">
             <label className="field-label" htmlFor="c-phone">Teléfono</label>
             <input id="c-phone" className="field-input" type="tel" autoComplete="tel" inputMode="tel"

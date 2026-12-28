@@ -32,6 +32,11 @@ function readDraft<T extends { password: string }>(kind: Kind, empty: T): T {
 /** Keeps what was typed during signup for this tab. The password is never stored. */
 export function useSignupDraft<T extends { password: string }>(kind: Kind, empty: T) {
   const [draft, setDraft] = useState<T>(() => readDraft(kind, empty));
+  // The password is never stored, so a restored draft needs it typed again.
+  const [passwordNeeded] = useState(() => {
+    const restored = readDraft(kind, empty);
+    return (Object.keys(empty) as (keyof T)[]).some(key => key !== 'password' && restored[key] !== empty[key]);
+  });
   useEffect(() => {
     const { password: _password, ...rest } = draft;
     try {
@@ -40,5 +45,5 @@ export function useSignupDraft<T extends { password: string }>(kind: Kind, empty
       // sessionStorage may be unavailable
     }
   }, [kind, draft]);
-  return [draft, setDraft] as const;
+  return [draft, setDraft, passwordNeeded] as const;
 }
