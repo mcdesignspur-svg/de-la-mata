@@ -150,7 +150,7 @@ export function BonafideOnboarding() {
         <div className="onboarding-field-grid">
           <div className="field">
             <label className="field-label" htmlFor="b-name">Nombre completo</label>
-            <input id="b-name" className="field-input" type="text" autoComplete="name"
+            <input id="b-name" maxLength={80} className="field-input" type="text" autoComplete="name"
               value={draft.name} onChange={e => update({ name: e.target.value })}
               placeholder="Don Tito Feliciano"/>
           </div>
@@ -180,14 +180,14 @@ export function BonafideOnboarding() {
         <div className="onboarding-field-grid">
           <div className="field">
             <label className="field-label" htmlFor="b-farm">Nombre de la finca</label>
-            <input id="b-farm" className="field-input" type="text"
+            <input id="b-farm" maxLength={80} className="field-input" type="text"
               value={draft.farmName} onChange={e => update({ farmName: e.target.value })}
               placeholder="Hacienda Los Robles"/>
           </div>
           <div className="onboarding-field-grid two-col" style={{ display: 'contents' }}>
             <div className="field">
               <label className="field-label" htmlFor="b-town">Pueblo · Barrio</label>
-              <input id="b-town" className="field-input" type="text"
+              <input id="b-town" maxLength={80} className="field-input" type="text"
                 value={draft.town} onChange={e => update({ town: e.target.value })}
                 placeholder="Utuado · Caguana"/>
             </div>
@@ -211,7 +211,7 @@ export function BonafideOnboarding() {
         <div className="onboarding-field-grid">
           <div className="field">
             <label className="field-label" htmlFor="b-bonafide">Número Bonafide</label>
-            <input id="b-bonafide" className="field-input" type="text"
+            <input id="b-bonafide" maxLength={20} className="field-input" type="text"
               value={draft.bonafideId} onChange={e => update({ bonafideId: e.target.value })}
               placeholder="PR-10427"
               autoCapitalize="characters"

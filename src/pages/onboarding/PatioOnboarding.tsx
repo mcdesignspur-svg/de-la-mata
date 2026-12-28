@@ -148,7 +148,7 @@ export function PatioOnboarding() {
         <div className="onboarding-field-grid">
           <div className="field">
             <label className="field-label" htmlFor="p-name">Nombre completo</label>
-            <input id="p-name" className="field-input" type="text" autoComplete="name"
+            <input id="p-name" maxLength={80} className="field-input" type="text" autoComplete="name"
               value={draft.name} onChange={e => update({ name: e.target.value })}
               placeholder="Doña Luisa Padilla"/>
           </div>
@@ -178,13 +178,13 @@ export function PatioOnboarding() {
         <div className="onboarding-field-grid">
           <div className="field">
             <label className="field-label" htmlFor="p-town">Pueblo · Barrio</label>
-            <input id="p-town" className="field-input" type="text"
+            <input id="p-town" maxLength={80} className="field-input" type="text"
               value={draft.town} onChange={e => update({ town: e.target.value })}
               placeholder="Camuy · Yeguada"/>
           </div>
           <div className="field">
             <label className="field-label" htmlFor="p-produces">¿Qué tienes en el patio?</label>
-            <textarea id="p-produces" className="field-textarea" rows={3}
+            <textarea id="p-produces" maxLength={200} className="field-textarea" rows={3}
               value={draft.produces} onChange={e => update({ produces: e.target.value })}
               placeholder="Tres árboles de quenepa, un palo de aguacate, gallinas que ponen…"/>
           </div>
@@ -206,13 +206,13 @@ export function PatioOnboarding() {
         <div className="onboarding-field-grid">
           <div className="field">
             <label className="field-label" htmlFor="p-vouched">Bonafide que te recomienda</label>
-            <input id="p-vouched" className="field-input" type="text"
+            <input id="p-vouched" maxLength={80} className="field-input" type="text"
               value={draft.vouchedByName} onChange={e => update({ vouchedByName: e.target.value })}
               placeholder="Don Tito Feliciano"/>
           </div>
           <div className="field">
             <label className="field-label" htmlFor="p-vouched-id">Su número Bonafide</label>
-            <input id="p-vouched-id" className="field-input" type="text"
+            <input id="p-vouched-id" maxLength={20} className="field-input" type="text"
               value={draft.vouchedByBonafide} onChange={e => update({ vouchedByBonafide: e.target.value })}
               placeholder="PR-10427"
               autoCapitalize="characters" autoCorrect="off" spellCheck={false}/>

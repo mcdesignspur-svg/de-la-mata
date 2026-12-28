@@ -591,7 +591,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
             <form onSubmit={event => void saveDetails(event)} style={{ display: 'grid', gap: 12 }}>
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-name">Nombre</label>
-                <input id="cuenta-name" className="field-input" disabled={saving} value={name} onChange={e => setName(e.target.value)} autoComplete="name" required />
+                <input id="cuenta-name" maxLength={80} className="field-input" disabled={saving} value={name} onChange={e => setName(e.target.value)} autoComplete="name" required />
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-phone">Teléfono</label>
@@ -599,7 +599,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-town">Pueblo</label>
-                <input id="cuenta-town" className="field-input" disabled={saving} value={town} onChange={e => setTown(e.target.value)} required />
+                <input id="cuenta-town" maxLength={80} className="field-input" disabled={saving} value={town} onChange={e => setTown(e.target.value)} required />
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-household">Personas en el hogar</label>
