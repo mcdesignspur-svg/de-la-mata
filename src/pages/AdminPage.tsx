@@ -6,6 +6,7 @@ import { authErrorMessage, neon } from '../lib/neon';
 import { useCatalog } from '../catalog/CatalogContext';
 import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
 import { formatPhone } from '../lib/phone';
+import { formatOrderDate } from '../lib/orderStatus';
 
 type PendingRow = {
   user_id: string;
@@ -17,8 +18,28 @@ type PendingRow = {
   farm_name: string | null;
   bonafide_id: string | null;
   vouched_by_name: string | null;
+  vouched_by_bonafide: string | null;
+  cuerdas: number | string | null;
+  produces: string | null;
+  monthly_estimate: string | null;
+  created_at: string;
   status: string;
 };
+
+function applicationDetails(row: PendingRow): [string, string][] {
+  const cuerdas = Number(row.cuerdas ?? 0);
+  const voucher = [row.vouched_by_name, row.vouched_by_bonafide].filter(Boolean).join(' · ');
+  const details: [string, string | null][] = [
+    ['Pueblo', row.town],
+    ['Finca', row.farm_name],
+    ['Cuerdas', cuerdas > 0 ? String(cuerdas) : null],
+    ['Número Bonafide', row.bonafide_id],
+    ['Qué produce', row.produces],
+    ['Estimado mensual de venta', row.monthly_estimate],
+    ['Recomendado por', voucher],
+  ];
+  return details.filter((detail): detail is [string, string] => Boolean(detail[1]?.trim()));
+}
 
 function labelRole(role: string): string {
   if (role === 'bonafide') return 'Bonafide';
@@ -48,7 +69,7 @@ export function AdminPage() {
     const request = ++loadId.current;
     const { data, error: queryError } = await neon
       .from('profiles')
-      .select('user_id, role, name, email, phone, town, farm_name, bonafide_id, vouched_by_name, status')
+      .select('user_id, role, name, email, phone, town, farm_name, bonafide_id, vouched_by_name, vouched_by_bonafide, cuerdas, produces, monthly_estimate, created_at, status')
       .in('role', ['bonafide', 'patio'])
       .eq('status', 'pending')
       .order('created_at');
@@ -145,15 +166,23 @@ export function AdminPage() {
         <div style={{ display: 'grid', gap: 12, marginTop: 24 }}>
           {rows.map(row => (
             <div key={row.user_id} className="card card-pad">
-              <div style={{ fontWeight: 600 }}>{row.name}</div>
-              <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4, overflowWrap: 'anywhere' }}>
-                {labelRole(row.role)} · {row.email}
-                {row.phone ? ` · ${formatPhone(row.phone)}` : ''}
-                {row.town ? ` · ${row.town}` : ''}
-                {row.farm_name ? ` · ${row.farm_name}` : ''}
-                {row.bonafide_id ? ` · ${row.bonafide_id}` : ''}
-                {row.vouched_by_name ? ` · recomienda ${row.vouched_by_name}` : ''}
+              <div className="eyebrow">
+                {labelRole(row.role)}
+                {row.created_at ? ` · ${formatOrderDate(row.created_at, true)}` : ''}
               </div>
+              <div style={{ fontWeight: 600, marginTop: 6, overflowWrap: 'anywhere' }}>{row.name}</div>
+              <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4, overflowWrap: 'anywhere' }}>
+                {row.email}
+                {row.phone ? ` · ${formatPhone(row.phone)}` : ''}
+              </div>
+              <dl style={{ margin: '12px 0 0', display: 'grid', gap: 6, fontSize: 14 }}>
+                {applicationDetails(row).map(([label, value]) => (
+                  <div key={label} style={{ display: 'flex', flexWrap: 'wrap', gap: '0 8px' }}>
+                    <dt style={{ color: 'var(--muted)' }}>{label}:</dt>
+                    <dd style={{ margin: 0, minWidth: 0, overflowWrap: 'anywhere' }}>{value}</dd>
+                  </div>
+                ))}
+              </dl>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
                 <button type="button" className="btn btn-primary" disabled={Boolean(reviewing)} onClick={() => void review(row, 'active')}>
                   {reviewing?.id === row.user_id && reviewing.status === 'active' ? 'Aprobando…' : 'Aprobar'}
