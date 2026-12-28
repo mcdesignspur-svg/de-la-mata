@@ -52,6 +52,17 @@ function errorText(error: unknown, fallback: string): string {
   return error && typeof error === 'object' && 'message' in error && message === error.message ? fallback : message;
 }
 
+async function readStatus(id: string): Promise<{ status: string | null; error: unknown }> {
+  const { data, error } = await neon.from('profiles').select('status').eq('user_id', id).maybeSingle();
+  return { status: (data as { status: string } | null)?.status ?? null, error };
+}
+
+function alreadyReviewed(name: string, status: string | null): string {
+  if (status === 'active') return `La cuenta de ${name} ya estaba aprobada. No cambiamos nada.`;
+  if (status === 'rejected') return `La cuenta de ${name} ya estaba rechazada. No cambiamos nada.`;
+  return `La cuenta de ${name} ya no está pendiente.`;
+}
+
 export function AdminPage() {
   const { profile, loading, userId, sessionError, ensureSession } = useProfile();
   const { reload } = useCatalog();
@@ -62,7 +73,7 @@ export function AdminPage() {
   const loadId = useRef(0);
   const [reviewing, setReviewing] = useState<{ id: string; status: 'active' | 'rejected' } | null>(null);
   const reviewingRef = useRef(false);
-  const [reviewError, setReviewError] = useState<{ id: string; message: string } | null>(null);
+  const [reviewError, setReviewError] = useState<{ id: string; name: string; message: string } | null>(null);
   const [reviewed, setReviewed] = useState<string | null>(null);
 
   const load = async () => {
@@ -94,7 +105,7 @@ export function AdminPage() {
     if (reviewingRef.current) return;
     if (status === 'rejected' && !window.confirm('¿Rechazar esta cuenta? No podrá publicar cosecha.')) return;
     const id = row.user_id;
-    const fail = (message: string) => setReviewError({ id, message });
+    const fail = (message: string) => setReviewError({ id, name: row.name, message });
     reviewingRef.current = true;
     setReviewing({ id, status });
     setReviewError(null);
@@ -104,18 +115,41 @@ export function AdminPage() {
         fail('Tu sesión terminó. Entra otra vez para revisar la cuenta.');
         return;
       }
+      const finish = async (message: string, finalStatus: string | null) => {
+        // Drop any list refresh that started before this review.
+        loadId.current += 1;
+        setRows(current => current.filter(item => item.user_id !== id));
+        setReviewed(message);
+        await Promise.all([load(), finalStatus === 'active' ? reload() : Promise.resolve()]);
+      };
+      const done = status === 'active' ? `Aprobaste la cuenta de ${row.name}.` : `Rechazaste la cuenta de ${row.name}.`;
+
+      // Another admin may have reviewed this account since the list loaded.
+      const before = await readStatus(id);
+      if (before.error) {
+        fail(errorText(before.error, 'No se pudo guardar la revisión.'));
+        return;
+      }
+      if (before.status !== 'pending') {
+        await finish(alreadyReviewed(row.name, before.status), before.status);
+        return;
+      }
       const { error: rpcError } = await neon.rpc('review_profile', {
         p_user_id: id,
         p_status: status,
       });
       if (rpcError) {
+        // The review may have been saved even though the answer never arrived.
+        const after = await readStatus(id);
+        if (!after.error && after.status !== 'pending') {
+          await finish(after.status === status ? done : alreadyReviewed(row.name, after.status), after.status);
+          return;
+        }
         fail(errorText(rpcError, 'No se pudo guardar la revisión.'));
         await load();
         return;
       }
-      setRows(current => current.filter(item => item.user_id !== id));
-      setReviewed(status === 'active' ? `Aprobaste la cuenta de ${row.name}.` : `Rechazaste la cuenta de ${row.name}.`);
-      await Promise.all([load(), status === 'active' ? reload() : Promise.resolve()]);
+      await finish(done, status);
     } catch (err) {
       fail(errorText(err, 'No se pudo guardar la revisión.'));
     } finally {
@@ -142,6 +176,9 @@ export function AdminPage() {
       <h1>Cuentas por revisar</h1>
       <p className="lede">Bonafide y Patio quedan pendientes hasta que se aprueban. El número Bonafide se guarda; no se consulta un registro externo.</p>
       {reviewed && <p role="status" style={{ color: 'var(--savia)' }}>{reviewed}</p>}
+      {reviewError && !rows.some(row => row.user_id === reviewError.id) && (
+        <p role="alert" style={{ color: 'var(--tierra)' }}>No pudimos confirmar la revisión de {reviewError.name}. {reviewError.message}</p>
+      )}
       {loadingRows ? (
         <div className="card card-pad" style={{ marginTop: 24 }}>Cargando cuentas…</div>
       ) : error ? (
