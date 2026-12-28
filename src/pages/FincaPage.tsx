@@ -6,6 +6,7 @@ import { FarmerShopNote } from '../components/FarmerShopNote';
 import { useCatalog } from '../catalog/CatalogContext';
 import { unitDisplay } from '../data/products';
 import { CatalogStatus } from '../components/CatalogStatus';
+import { marketReturnHref } from '../lib/marketReturn';
 
 export function FincaPage() {
   const { slug } = useParams();
@@ -52,7 +53,7 @@ export function FincaPage() {
         padding: '32px 0 0',
       }}>
         <div className="container">
-          <Link to="/mercado" style={{ fontSize: 13, color: 'var(--savia)', display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44 }}>
+          <Link to={marketReturnHref()} style={{ fontSize: 13, color: 'var(--savia)', display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44 }}>
             <svg width="14" height="14" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2.5" fill="none" strokeLinecap="round"/></svg>
             Volver al mercado
           </Link>

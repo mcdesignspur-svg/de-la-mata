@@ -13,6 +13,7 @@ import { formatPickupWhen } from '../lib/pickup';
 import { labelOrderStatus } from '../lib/orderStatus';
 import { labelCajitaSize } from '../lib/cajita';
 import { usePickupNotices } from '../lib/usePickupNotices';
+import { rememberMarketSearch } from '../lib/marketReturn';
 
 type MarketSort = 'disponible' | 'precio-asc' | 'precio-desc' | 'nombre';
 
@@ -66,6 +67,7 @@ export function HomePage() {
   const openPickup = openOrder ? getPickupById(openOrder.pickup_id) : undefined;
   const cajitaPickup = cajita ? getPickupById(cajita.pickup_id) : undefined;
 
+  useEffect(() => { rememberMarketSearch(params.toString()); }, [params]);
   const seenSearch = useRef(params.toString());
   const writtenSearch = useRef<string | null>(null);
   useEffect(() => {
