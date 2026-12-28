@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { neon } from '../lib/neon';
+import { authErrorMessage, neon } from '../lib/neon';
 import { useCatalog } from '../catalog/CatalogContext';
 import { formatOrderDate, labelOrderStatus, orderChargeNote } from '../lib/orderStatus';
 import { formatPhone } from '../lib/phone';
@@ -37,6 +37,11 @@ function farmStatus(order: OrderRow, orderItems: OrderItemRow[]): string {
   return 'reservado';
 }
 
+function errorText(error: unknown, fallback: string): string {
+  const message = authErrorMessage(error);
+  return error && typeof error === 'object' && 'message' in error && message === error.message ? fallback : message;
+}
+
 export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
   const { getPickupById, getProductById } = useCatalog();
   const { ensureSession } = useProfile();
@@ -44,6 +49,11 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loadingOrders, setLoadingOrders] = useState(true);
+  const loadedRef = useRef(false);
+  const loadId = useRef(0);
+  const [updating, setUpdating] = useState<{ id: string; status: 'empacado' | 'recogido' } | null>(null);
+  const updatingRef = useRef(false);
+  const [updateError, setUpdateError] = useState<{ id: string; message: string } | null>(null);
 
   const load = async (quiet = false) => {
     if (!farmSlug) {
@@ -52,7 +62,19 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
       setLoadingOrders(false);
       return;
     }
+    const request = ++loadId.current;
     if (!quiet) setLoadingOrders(true);
+    const fail = (loadError: unknown) => {
+      if (request !== loadId.current) return;
+      // A failed refresh keeps the orders already on screen.
+      if (!loadedRef.current) setError(errorText(loadError, 'No se pudieron cargar los pedidos.'));
+      setLoadingOrders(false);
+    };
+    const done = () => {
+      loadedRef.current = true;
+      setError(null);
+      setLoadingOrders(false);
+    };
     const withFarmStatus = await neon
       .from('order_items')
       .select('order_id, product_id, name, qty, line_total, fulfillment_status')
@@ -64,17 +86,17 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
         .eq('farm_slug', farmSlug)
       : withFarmStatus;
     if (itemResult.error) {
-      setError('No se pudieron cargar los pedidos.');
-      setLoadingOrders(false);
+      fail(itemResult.error);
       return;
     }
+    if (request !== loadId.current) return;
     const rawItems = (itemResult.data ?? []) as Array<Omit<OrderItemRow, 'fulfillment_status' | 'product_id'> & { product_id?: string; fulfillment_status?: string }>;
     const missingFarmStatus = Boolean(withFarmStatus.error);
     const ids = [...new Set(rawItems.map(item => item.order_id))];
     if (ids.length === 0) {
       setOrders([]);
       setItems([]);
-      setLoadingOrders(false);
+      done();
       return;
     }
     const withName = await neon
@@ -89,26 +111,27 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
         .in('id', ids)
         .order('created_at', { ascending: false })
       : withName;
-    if (orderResult.error) setError('No se pudieron cargar los pedidos.');
-    else {
-      const nextOrders = ((orderResult.data ?? []) as Array<Omit<OrderRow, 'buyer_name' | 'buyer_phone'> & { buyer_name?: string; buyer_phone?: string }>).map(order => ({
-        ...order,
-        buyer_name: order.buyer_name ?? '',
-        buyer_phone: order.buyer_phone ?? '',
-      }));
-      const statusByOrder = new Map(nextOrders.map(order => [order.id, order.status]));
-      setItems(rawItems.map(item => ({
-        ...item,
-        product_id: item.product_id ?? '',
-        fulfillment_status: item.fulfillment_status
-          ?? (missingFarmStatus && statusByOrder.get(item.order_id) !== 'cancelado'
-            ? statusByOrder.get(item.order_id) ?? 'reservado'
-            : 'reservado'),
-      })));
-      setOrders(nextOrders);
-      setError(null);
+    if (orderResult.error) {
+      fail(orderResult.error);
+      return;
     }
-    setLoadingOrders(false);
+    if (request !== loadId.current) return;
+    const nextOrders = ((orderResult.data ?? []) as Array<Omit<OrderRow, 'buyer_name' | 'buyer_phone'> & { buyer_name?: string; buyer_phone?: string }>).map(order => ({
+      ...order,
+      buyer_name: order.buyer_name ?? '',
+      buyer_phone: order.buyer_phone ?? '',
+    }));
+    const statusByOrder = new Map(nextOrders.map(order => [order.id, order.status]));
+    setItems(rawItems.map(item => ({
+      ...item,
+      product_id: item.product_id ?? '',
+      fulfillment_status: item.fulfillment_status
+        ?? (missingFarmStatus && statusByOrder.get(item.order_id) !== 'cancelado'
+          ? statusByOrder.get(item.order_id) ?? 'reservado'
+          : 'reservado'),
+    })));
+    setOrders(nextOrders);
+    done();
   };
 
   useEffect(() => { void load(); }, [farmSlug]);
@@ -119,25 +142,50 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
   useEffect(() => subscribeOrderChanged(() => { void loadRef.current(true); }), []);
 
   const advance = async (id: string, status: 'empacado' | 'recogido') => {
+    if (updatingRef.current) return;
     if (status === 'recogido' && !window.confirm('¿Marcar este pedido como recogido?')) return;
-    if (!(await ensureSession())) {
-      setError('Tu sesión terminó. Entra otra vez para actualizar el pedido.');
-      return;
-    }
-    const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: id, p_status: status });
-    if (rpcError) setError('No se pudo actualizar el pedido.');
-    else {
+    updatingRef.current = true;
+    setUpdating({ id, status });
+    setUpdateError(null);
+    try {
+      if (!(await ensureSession())) {
+        setUpdateError({ id, message: 'Tu sesión terminó. Entra otra vez para actualizar el pedido.' });
+        return;
+      }
+      const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: id, p_status: status });
+      if (rpcError) {
+        setUpdateError({ id, message: errorText(rpcError, 'No se pudo actualizar el pedido.') });
+        await load(true);
+        return;
+      }
+      setItems(current => current.map(item => item.order_id === id && item.fulfillment_status !== 'recogido'
+        ? { ...item, fulfillment_status: status }
+        : item));
       announceOrderChanged();
-      await load();
+      await load(true);
+    } catch (err) {
+      setUpdateError({ id, message: errorText(err, 'No se pudo actualizar el pedido.') });
+    } finally {
+      updatingRef.current = false;
+      setUpdating(null);
     }
   };
 
   return (
     <section className="container" style={{ marginBottom: 32 }}>
       <h2 className="section-title" style={{ marginBottom: 16 }}>Pedidos</h2>
-      {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
       {loadingOrders ? (
         <div className="card card-pad" style={{ color: 'var(--muted)' }}>Cargando pedidos…</div>
+      ) : error ? (
+        <div className="card card-pad">
+          <p style={{ margin: '0 0 4px', fontWeight: 600 }}>No pudimos cargar los pedidos.</p>
+          <p style={{ margin: '0 0 12px', color: 'var(--tierra)' }}>
+            {error === 'No se pudieron cargar los pedidos.' ? 'Inténtalo de nuevo en un momento.' : error}
+          </p>
+          <button type="button" className="btn btn-primary" style={{ minHeight: 44 }} onClick={() => void load()}>
+            Intentar de nuevo
+          </button>
+        </div>
       ) : orders.length === 0 ? (
         <div className="card card-pad" style={{ color: 'var(--muted)' }}>Aún no hay pedidos.</div>
       ) : (
@@ -212,14 +260,17 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
                 {status !== 'cancelado' && status !== 'recogido' && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
                     {status === 'reservado' && (
-                      <button type="button" className="btn btn-ghost" onClick={() => void advance(order.id, 'empacado')}>
-                        Marcar empacado
+                      <button type="button" className="btn btn-ghost" disabled={Boolean(updating)} onClick={() => void advance(order.id, 'empacado')}>
+                        {updating?.id === order.id && updating.status === 'empacado' ? 'Guardando…' : 'Marcar empacado'}
                       </button>
                     )}
                     {(status === 'reservado' || status === 'empacado') && (
-                      <button type="button" className="btn btn-primary" onClick={() => void advance(order.id, 'recogido')}>
-                        Marcar recogido
+                      <button type="button" className="btn btn-primary" disabled={Boolean(updating)} onClick={() => void advance(order.id, 'recogido')}>
+                        {updating?.id === order.id && updating.status === 'recogido' ? 'Guardando…' : 'Marcar recogido'}
                       </button>
+                    )}
+                    {updateError?.id === order.id && (
+                      <p role="alert" style={{ margin: 0, fontSize: 14, color: 'var(--tierra)', width: '100%' }}>{updateError.message}</p>
                     )}
                   </div>
                 )}

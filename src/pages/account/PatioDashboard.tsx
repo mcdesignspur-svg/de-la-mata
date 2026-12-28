@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { PatioProfile } from '../../auth/ProfileContext';
 import { ProducerListings } from '../../components/ProducerListings';
@@ -7,12 +7,19 @@ import { FarmerProfileEditor } from './FarmerProfileEditor';
 import { authErrorMessage, neon } from '../../lib/neon';
 import { formatMonthPR, puertoRicoMonthStart } from '../../lib/returnTo';
 import { useRefreshOnVisible, useRefreshWhileVisible } from '../../lib/useRefreshOnVisible';
+import { subscribeOrderChanged } from '../../lib/orderSync';
 
 const MONTHLY_CAP = 500;
 
 export function PatioDashboard({ profile }: { profile: PatioProfile }) {
   const [sold, setSold] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const loadedRef = useRef(false);
+  const fail = (loadError: { message: string }) => {
+    if (loadedRef.current) return;
+    const message = authErrorMessage(loadError);
+    setError(message !== loadError.message ? message : 'No pudimos calcular lo reservado este mes.');
+  };
 
   const loadSold = async () => {
     if (!profile.farmSlug) {
@@ -24,13 +31,14 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
       .select('order_id, line_total')
       .eq('farm_slug', profile.farmSlug);
     if (itemError) {
-      setError(authErrorMessage(itemError));
+      fail(itemError);
       return;
     }
     const rows = (items ?? []) as { order_id: string; line_total: number }[];
     const ids = [...new Set(rows.map(row => row.order_id))];
     if (ids.length === 0) {
       setSold(0);
+      loadedRef.current = true;
       setError(null);
       return;
     }
@@ -41,7 +49,7 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
       .neq('status', 'cancelado')
       .gte('created_at', puertoRicoMonthStart().toISOString());
     if (orderError) {
-      setError(authErrorMessage(orderError));
+      fail(orderError);
       return;
     }
     const active = new Set(((orders ?? []) as { id: string }[]).map(order => order.id));
@@ -49,12 +57,16 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
       .filter(row => active.has(row.order_id))
       .reduce((sum, row) => sum + Number(row.line_total), 0);
     setSold(total);
+    loadedRef.current = true;
     setError(null);
   };
 
   useEffect(() => { void loadSold(); }, [profile.farmSlug]);
   useRefreshOnVisible(() => { void loadSold(); }, Boolean(profile.farmSlug));
   useRefreshWhileVisible(() => { void loadSold(); }, Boolean(profile.farmSlug));
+  const loadSoldRef = useRef(loadSold);
+  loadSoldRef.current = loadSold;
+  useEffect(() => subscribeOrderChanged(() => { void loadSoldRef.current(); }), []);
 
   const used = sold ?? 0;
   const remaining = Math.max(0, MONTHLY_CAP - used);
@@ -87,7 +99,23 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
       <section className="container" style={{ marginBottom: 32 }}>
         <div className="card card-pad">
           <div className="eyebrow">Tope mensual</div>
-          {error && <p style={{ color: 'var(--tierra)', margin: '8px 0 0' }}>{error}</p>}
+          {error && sold == null ? (
+            <>
+              <p style={{ color: 'var(--tierra)', margin: '8px 0 12px' }}>{error}</p>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ minHeight: 44 }}
+                onClick={() => {
+                  setError(null);
+                  void loadSold();
+                }}
+              >
+                Intentar de nuevo
+              </button>
+            </>
+          ) : (
+          <>
           <p style={{ margin: '8px 0 0', fontSize: 14, color: 'var(--ink-soft)' }}>
             {sold == null
               ? `Calculando lo reservado en ${monthName}…`
@@ -102,6 +130,8 @@ export function PatioDashboard({ profile }: { profile: PatioProfile }) {
           >
             <div style={{ width: `${pct}%`, height: '100%', background: remaining === 0 ? 'var(--tierra)' : 'var(--cosecha)' }} />
           </div>
+          </>
+          )}
           <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--muted)' }}>
             El mes se cuenta en hora de Puerto Rico. La reserva se rechaza si el pedido pasa de ${MONTHLY_CAP} en {monthName}. Los pedidos cancelados no cuentan.
           </p>
