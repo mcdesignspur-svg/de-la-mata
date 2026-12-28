@@ -6,9 +6,23 @@ export function safeReturnTo(value: string | null | undefined): string | null {
   if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\') || value.includes('..') || value.includes(':')) {
     return null;
   }
-  const path = value.split('?')[0] ?? '';
-  if (ALLOWED.has(path) || /^\/finca\/[\p{L}\p{N}-]+$/u.test(path)) return value;
+  const path = pathOf(value);
+  if (ALLOWED.has(path) || isFarmPath(path)) return value;
   return null;
+}
+
+function pathOf(value: string): string {
+  return value.split(/[?#]/)[0] ?? '';
+}
+
+/** The browser encodes letters like ñ in the address, so check the decoded farm name. */
+function isFarmPath(path: string): boolean {
+  if (!path.startsWith('/finca/')) return false;
+  try {
+    return /^[\p{L}\p{N}-]+$/u.test(decodeURIComponent(path.slice('/finca/'.length)));
+  } catch {
+    return false;
+  }
 }
 
 export function loginHref(returnTo: string): string {
@@ -19,7 +33,7 @@ export function loginHref(returnTo: string): string {
 /** Closing login should not bounce back into a page that immediately asks to sign in again. */
 export function loginExitTo(returnTo: string | null): string {
   if (!returnTo) return '/';
-  const path = returnTo.split('?')[0] ?? '';
+  const path = pathOf(returnTo);
   if (path === '/cuenta' || path === '/admin') return '/';
   return returnTo;
 }
@@ -38,7 +52,7 @@ export function nuevaContrasenaHref(returnTo: string | null): string {
 /** Pages a buyer uses while reserving. Creating an account from here should stay on the consumer path. */
 export function isBuyerReturn(returnTo: string | null): boolean {
   if (!returnTo) return false;
-  const path = returnTo.split('?')[0] ?? '';
+  const path = pathOf(returnTo);
   return path === '/checkout' || path === '/cajita';
 }
 
