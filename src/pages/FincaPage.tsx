@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
 import { ProductCard } from '../components/ProductCard';
 import { FarmerShopNote } from '../components/FarmerShopNote';
@@ -6,14 +7,24 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { unitDisplay } from '../data/products';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { marketReturnHref } from '../lib/marketReturn';
-import { useAnchorScroll } from '../lib/pageScroll';
+import { useAnchorScroll, wasRestored } from '../lib/pageScroll';
 
 export function FincaPage() {
   const { slug } = useParams();
-  const { getFarmBySlug, getProductsByFarm, loading, error } = useCatalog();
+  const { hash } = useLocation();
+  const { getFarmBySlug, getProductsByFarm, getProductById, loading, error } = useCatalog();
   const farm = slug ? getFarmBySlug(slug) : undefined;
+  const requestedId = hash.startsWith('#producto-') ? hash.slice('#producto-'.length) : '';
+  // A shared or old link may point to harvest that is hidden, sold out of the catalog, or from another farm.
+  const missingProduct = Boolean(farm && !loading && !error && requestedId && !getProductsByFarm(farm.slug).some(p => p.id === requestedId));
+  const elsewhere = missingProduct ? getProductById(requestedId) : undefined;
 
   useAnchorScroll(!loading && !error);
+  const { key } = useLocation();
+  useEffect(() => {
+    if (!missingProduct || wasRestored(key)) return;
+    document.getElementById('comprar')?.scrollIntoView({ block: 'start' });
+  }, [missingProduct, key, hash]);
 
   if (loading || error) {
     return <CatalogStatus eyebrow="Finca"><span /></CatalogStatus>;
@@ -201,6 +212,20 @@ export function FincaPage() {
         <h2 className="section-title" style={{ marginBottom: 16 }}>
           Comprar de {farm.name}
         </h2>
+        {missingProduct && (
+          <div className="card card-pad" role="status" style={{ marginBottom: 16 }}>
+            <p style={{ margin: 0 }}>Ese producto ya no está en el mercado de esta finca.</p>
+            {elsewhere && (
+              <Link
+                to={`/finca/${elsewhere.farmSlug}#producto-${elsewhere.id}`}
+                className="btn btn-ghost"
+                style={{ marginTop: 12 }}
+              >
+                Verlo en {getFarmBySlug(elsewhere.farmSlug)?.name ?? 'otra finca'}
+              </Link>
+            )}
+          </div>
+        )}
         <FarmerShopNote farmSlug={farm.slug} />
         {products.length === 0 ? (
           <div className="card card-pad" style={{ color: 'var(--muted)', textAlign: 'center' }}>
