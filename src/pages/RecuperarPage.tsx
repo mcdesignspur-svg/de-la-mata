@@ -1,9 +1,28 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { OnboardingShell } from './onboarding/OnboardingShell';
 import { authErrorMessage, neon } from '../lib/neon';
 import { useProfile } from '../auth/ProfileContext';
 import { isBuyerReturn, loginHref, nuevaContrasenaHref, safeReturnTo, withReturnTo } from '../lib/returnTo';
+
+const SENT_KEY = 'dlm:recuperar:enviado';
+
+function readSentEmail(): string {
+  try {
+    return window.sessionStorage.getItem(SENT_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function saveSentEmail(value: string | null) {
+  try {
+    if (value) window.sessionStorage.setItem(SENT_KEY, value);
+    else window.sessionStorage.removeItem(SENT_KEY);
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
 
 export function RecuperarPage() {
   const { profile, userId, loading } = useProfile();
@@ -11,11 +30,18 @@ export function RecuperarPage() {
   const next = safeReturnTo(params.get('siguiente'));
   const entrarTo = loginHref(next ?? '');
   const location = useLocation();
-  const [email, setEmail] = useState(() => (location.state as { email?: string } | null)?.email ?? '');
+  const incomingEmail = (location.state as { email?: string } | null)?.email?.trim() ?? '';
+  const sentEmail = readSentEmail();
+  const [email, setEmail] = useState(() => incomingEmail || sentEmail);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
+  // Reload should keep the confirmation, so a second tap does not send another link.
+  const [sent, setSent] = useState(() => Boolean(sentEmail) && (!incomingEmail || incomingEmail === sentEmail));
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+
+  useEffect(() => {
+    if (incomingEmail && sentEmail && incomingEmail !== sentEmail) saveSentEmail(null);
+  }, [incomingEmail, sentEmail]);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -29,6 +55,7 @@ export function RecuperarPage() {
         redirectTo: `${window.location.origin}${nuevaContrasenaHref(next)}`,
       });
       if (resetError) throw resetError;
+      saveSentEmail(email.trim());
       setSent(true);
     } catch (err) {
       const message = authErrorMessage(err);
@@ -70,7 +97,17 @@ export function RecuperarPage() {
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
             <Link to={entrarTo} state={{ email: email.trim() }} className="btn btn-primary">Volver a entrar</Link>
-            <button type="button" className="btn btn-ghost" onClick={() => setSent(false)}>Usar otro correo</button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => {
+                saveSentEmail(null);
+                setEmail('');
+                setSent(false);
+              }}
+            >
+              Usar otro correo
+            </button>
           </div>
         </div>
       ) : (
