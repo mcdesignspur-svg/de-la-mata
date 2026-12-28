@@ -192,6 +192,18 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
     }
   };
 
+  const cancelled = new Set(orders.filter(order => order.status === 'cancelado').map(order => order.id));
+  const known = new Set(orders.map(order => order.id));
+  const toPrepare = new Map<string, { id: string; name: string; qty: number }>();
+  for (const item of items) {
+    if (item.fulfillment_status !== 'reservado' || cancelled.has(item.order_id) || !known.has(item.order_id)) continue;
+    const key = item.product_id || item.name;
+    const entry = toPrepare.get(key) ?? { id: key, name: item.name, qty: 0 };
+    entry.qty += Number(item.qty);
+    toPrepare.set(key, entry);
+  }
+  const prepareList = [...toPrepare.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+
   return (
     <section className="container" style={{ marginBottom: 32 }}>
       <h2 className="section-title" style={{ marginBottom: 16 }}>Pedidos</h2>
@@ -211,6 +223,21 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
         <div className="card card-pad" style={{ color: 'var(--muted)' }}>Aún no hay pedidos.</div>
       ) : (
         <div style={{ display: 'grid', gap: 20 }}>
+          {prepareList.length > 0 && (
+            <div className="card card-pad" style={{ background: 'var(--crema)' }}>
+              <div className="eyebrow">Por preparar</div>
+              <ul style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'grid', gap: 6 }}>
+                {prepareList.map(entry => (
+                  <li key={entry.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14 }}>
+                    <span style={{ minWidth: 0 }}>{entry.name}</span>
+                    <strong style={{ flexShrink: 0 }}>
+                      {formatQty(entry.qty, listings[entry.id]?.unit ?? getProductById(entry.id)?.unit)}
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {([
             ['Por recoger', orders.filter(order => {
               const status = farmStatus(order, items.filter(item => item.order_id === order.id));
