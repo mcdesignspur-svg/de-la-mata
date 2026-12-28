@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { LeafMark } from '../../components/primitives';
+import { OfflineNotice, useOffline } from '../../components/OfflineNotice';
 
 type Props = {
   /** 1-indexed current step */
@@ -41,6 +42,7 @@ export function OnboardingShell({
   variant = 'tinted',
   onEnter,
 }: Props) {
+  const offline = useOffline();
   return (
     <div className={`onboarding-shell ${variant}`}>
       <header className="onboarding-header">
@@ -54,6 +56,7 @@ export function OnboardingShell({
           </svg>
         </Link>
       </header>
+      {offline && <OfflineNotice />}
 
       {step !== undefined && totalSteps !== undefined && (
         <div className="onboarding-progress" aria-label={`Paso ${step} de ${totalSteps}`}>
