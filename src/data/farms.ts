@@ -170,3 +170,12 @@ export const tierMeta: Record<FarmTier, { label: string; short: string; color: s
     bg: '#FAEBC2',
   },
 };
+
+/** Matches the stored precision: hundredths of a cuerda, up to 999,999.99. */
+export const CUERDAS_MIN = 0.01;
+export const CUERDAS_MAX = 999999.99;
+
+export function isValidCuerdas(value: number): boolean {
+  return Number.isFinite(value) && value >= CUERDAS_MIN && value <= CUERDAS_MAX
+    && Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+}

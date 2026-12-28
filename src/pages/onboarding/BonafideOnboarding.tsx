@@ -7,6 +7,7 @@ import { authErrorMessage } from '../../lib/neon';
 import { isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { AccountFields, isValidAccount } from './AccountFields';
 import { SignupError } from './SignupError';
+import { CUERDAS_MAX, CUERDAS_MIN, isValidCuerdas } from '../../data/farms';
 
 const TOTAL_STEPS = 4;
 
@@ -39,7 +40,7 @@ export function BonafideOnboarding() {
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
 
   const cuerdas = Number(draft.cuerdas);
-  const cuerdasValid = Number.isFinite(cuerdas) && cuerdas > 0;
+  const cuerdasValid = isValidCuerdas(cuerdas);
 
   const stepValid = (() => {
     if (step === 1) {
@@ -192,12 +193,12 @@ export function BonafideOnboarding() {
             <div className="field">
               <label className="field-label" htmlFor="b-cuerdas">Cuerdas en producción</label>
               <input id="b-cuerdas" className="field-input" type="number" inputMode="decimal"
-                min="0.5" step="0.5"
+                min={CUERDAS_MIN} max={CUERDAS_MAX} step={CUERDAS_MIN}
                 value={draft.cuerdas} onChange={e => update({ cuerdas: e.target.value })}
                 placeholder="32"/>
               {draft.cuerdas.trim() && !cuerdasValid && (
                 <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--tierra)' }}>
-                  Escribe cuántas cuerdas tienes en producción.
+                  Escribe cuántas cuerdas tienes en producción, con hasta dos decimales.
                 </p>
               )}
             </div>
