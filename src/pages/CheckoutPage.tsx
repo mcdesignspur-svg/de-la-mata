@@ -824,7 +824,7 @@ export function CheckoutPage() {
                     value={selectedPickup}
                     onChange={e => setCheckoutChoice({ punto: e.target.value })}
                   >
-                    <option value="">Escoge un punto</option>
+                    <option value="" disabled>Escoge un punto</option>
                     {pickupPoints.map(p => (
                       <option key={p.id} value={p.id}>
                         {p.name}

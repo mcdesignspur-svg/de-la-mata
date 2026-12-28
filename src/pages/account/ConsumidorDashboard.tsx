@@ -583,7 +583,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-pickup">Punto de recogido</label>
                 <select id="cuenta-pickup" className="field-select" value={pickupId} onChange={e => setPickupId(e.target.value)} required>
-                  <option value="">Escoge un punto</option>
+                  <option value="" disabled>Escoge un punto</option>
                   {pickupPoints.map(point => (
                     <option key={point.id} value={point.id}>{point.name}</option>
                   ))}
