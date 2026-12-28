@@ -1,3 +1,4 @@
+import { PickupOptions } from '../components/PickupOptions';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
@@ -976,11 +977,7 @@ export function CheckoutPage() {
                     onChange={e => setCheckoutChoice({ punto: e.target.value })}
                   >
                     <option value="" disabled>Escoge un punto</option>
-                    {pickupPoints.map(p => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
+                    <PickupOptions points={pickupPoints} />
                   </select>
                 </div>
                 {!pickupPoint && (

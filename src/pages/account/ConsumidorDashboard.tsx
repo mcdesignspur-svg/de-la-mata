@@ -1,3 +1,4 @@
+import { PickupOptions } from '../../components/PickupOptions';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/primitives';
@@ -614,9 +615,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                 <label className="field-label" htmlFor="cuenta-pickup">Punto de recogido</label>
                 <select id="cuenta-pickup" className="field-select" disabled={saving} value={pickupId} onChange={e => setPickupId(e.target.value)} required>
                   <option value="" disabled>Escoge un punto</option>
-                  {pickupPoints.map(point => (
-                    <option key={point.id} value={point.id}>{point.name}</option>
-                  ))}
+                  <PickupOptions points={pickupPoints} />
                 </select>
                 {pickupPoints.find(point => point.id === pickupId) && (
                   <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>

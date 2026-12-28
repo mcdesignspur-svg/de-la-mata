@@ -1,3 +1,4 @@
+import { PickupOptions } from '../../components/PickupOptions';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { OnboardingShell, scrollOnboardingTop } from './OnboardingShell';
@@ -285,11 +286,7 @@ export function ConsumidorOnboarding() {
             <select id="c-pickup" className="field-select"
               value={draft.pickupId} onChange={e => update({ pickupId: e.target.value })}>
               <option value="" disabled>Escoge un punto</option>
-              {pickupPoints.map(p => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
+              <PickupOptions points={pickupPoints} />
             </select>
             {!draft.pickupId && (
               <p style={{ fontSize: 13, color: 'var(--muted)', margin: '8px 0 0' }}>

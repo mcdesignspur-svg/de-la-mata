@@ -1,3 +1,4 @@
+import { PickupOptions } from '../components/PickupOptions';
 import { useEffect, useRef, useState } from 'react';
 import { LeafMark, Icons, ProduceGlyph } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
@@ -660,11 +661,7 @@ export function CajitaPage() {
                     }}
                   >
                     <option value="" disabled>Escoge un punto</option>
-                    {pickupPoints.map(p => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
+                    <PickupOptions points={pickupPoints} />
                   </select>
                   {!selectedPoint && (
                     <p style={{ fontSize: 13, color: 'var(--muted)', margin: '8px 0 0' }}>
