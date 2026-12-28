@@ -52,7 +52,7 @@ export function ProductCard({ product }: { product: Product }) {
           </span>
         </div>
         {stock != null && (
-          <div style={{ fontSize: 12, color: soldOut ? 'var(--tierra)' : 'var(--muted)', marginTop: 4 }}>
+          <div style={{ fontSize: 12, color: soldOut || (stock != null && inCart >= stock) ? 'var(--tierra)' : 'var(--muted)', marginTop: 4 }}>
             {stockAvailabilityLabel(stock, product.unit, inCart)}
           </div>
         )}
