@@ -350,7 +350,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               const stepIndex = orderSteps.indexOf(step);
               const state = stepIndex < currentIndex ? 'is-done' : stepIndex === currentIndex ? 'is-current' : '';
               return (
-                <span key={step} className={`order-step ${state}`.trim()}>
+                <span key={step} className={`order-step ${state}`.trim()} aria-current={state === 'is-current' ? 'step' : undefined}>
                   {labelOrderStatus(step)}
                 </span>
               );
