@@ -59,6 +59,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
   const [updating, setUpdating] = useState<{ id: string; status: 'empacado' | 'recogido' } | null>(null);
   const updatingRef = useRef(false);
   const [updateError, setUpdateError] = useState<{ id: string; message: string } | null>(null);
+  const closedRef = useRef<HTMLDivElement>(null);
 
   const load = async (quiet = false) => {
     if (!farmSlug) {
@@ -204,6 +205,20 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
   }
   const prepareList = [...toPrepare.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
 
+  // An order that closed meanwhile moves out of sight, so explain it above the list.
+  const failedOrder = updateError ? orders.find(order => order.id === updateError.id) : undefined;
+  const failedStatus = failedOrder ? farmStatus(failedOrder, items.filter(item => item.order_id === failedOrder.id)) : '';
+  const closedNotice = failedOrder && (failedStatus === 'cancelado' || failedStatus === 'recogido')
+    ? failedStatus === 'cancelado'
+      ? failedOrder.buyer_name.trim()
+        ? `${failedOrder.buyer_name} canceló su reserva. No hace falta prepararla.`
+        : `El pedido ${failedOrder.id.slice(0, 8)} se canceló. No hace falta prepararlo.`
+      : `El pedido ${failedOrder.id.slice(0, 8)} ya estaba recogido.`
+    : '';
+  useEffect(() => {
+    if (closedNotice) closedRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [closedNotice]);
+
   return (
     <section className="container" style={{ marginBottom: 32 }}>
       <h2 className="section-title" style={{ marginBottom: 16 }}>Pedidos</h2>
@@ -223,6 +238,14 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
         <div className="card card-pad" style={{ color: 'var(--muted)' }}>Aún no hay pedidos.</div>
       ) : (
         <div style={{ display: 'grid', gap: 20 }}>
+          {closedNotice && (
+            <div ref={closedRef} className="card card-pad" role="alert" style={{ scrollMarginTop: 'var(--scroll-under-chrome)' }}>
+              <p style={{ margin: 0, color: 'var(--tierra)' }}>{closedNotice}</p>
+              <button type="button" className="btn btn-ghost" style={{ marginTop: 12 }} onClick={() => setUpdateError(null)}>
+                Entendido
+              </button>
+            </div>
+          )}
           {prepareList.length > 0 && (
             <div className="card card-pad" style={{ background: 'var(--crema)' }}>
               <div className="eyebrow">Por preparar</div>
