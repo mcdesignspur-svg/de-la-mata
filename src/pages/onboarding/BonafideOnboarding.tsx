@@ -31,7 +31,6 @@ const empty: Draft = {
 
 export function BonafideOnboarding() {
   const [step, setStep] = useState(1);
-  const savedStep = useRef(readSignupStep('bonafide', TOTAL_STEPS));
   const [draft, setDraft, passwordNeeded] = useSignupDraft<Draft>('bonafide', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
@@ -40,12 +39,14 @@ export function BonafideOnboarding() {
   const savingRef = useRef(false);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
-  const stepReady = useRef(false);
+  const lastStep = useRef<number | null>(null);
   useEffect(() => {
-    if (!stepReady.current) {
-      stepReady.current = true;
+    // StrictMode runs this twice on the first mount. Only save a real step change.
+    if (lastStep.current === null || lastStep.current === step) {
+      lastStep.current = step;
       return;
     }
+    lastStep.current = step;
     saveSignupStep('bonafide', step);
   }, [step]);
 
@@ -70,7 +71,7 @@ export function BonafideOnboarding() {
   const next = () => {
     if (!stepValid) return;
     if (step < TOTAL_STEPS) {
-      const resume = step === 1 ? resumeSignupStep(savedStep.current, stepReadyFor) : step + 1;
+      const resume = step === 1 ? resumeSignupStep(readSignupStep('bonafide', TOTAL_STEPS), stepReadyFor) : step + 1;
       setStep(resume);
       scrollOnboardingTop();
     }
