@@ -117,6 +117,25 @@ export function ConsumidorOnboarding() {
   const selectedPickup = pickupPoints.find(p => p.id === draft.pickupId);
   const pickupName = selectedPickup?.name ?? '—';
   const pickupSchedule = selectedPickup ? formatSchedule(selectedPickup.schedule) : '';
+  const destinationPath = (returnTo ?? (draft.cajitaInterested ? '/cajita' : '/mercado')).split(/[?#]/)[0] ?? '';
+  const destinationName = destinationPath === '/checkout' ? 'tu reserva'
+    : destinationPath === '/cajita' ? 'tu primera Cajita Local'
+    : destinationPath === '/mercado' ? 'el mercado'
+    : destinationPath === '/cuenta' ? 'tu cuenta'
+    : destinationPath === '/mapa' ? 'los puntos de recogido'
+    : destinationPath === '/agricultores' ? 'la página de agricultores'
+    : destinationPath.startsWith('/finca/') ? 'la finca que estabas viendo'
+    : 'donde estabas';
+  const pickupStep = pickupSchedule
+    ? `Recoges ${pickupSchedule.toLowerCase()} en ${pickupName}`
+    : 'Recoges en tu punto comunitario el día y el horario de ese punto';
+  const nextSteps = destinationPath === '/checkout'
+    ? ['Al crear la cuenta volvemos a tu carrito para que confirmes la reserva', 'El cobro todavía no se hace en la app.', pickupStep]
+    : destinationPath === '/cajita'
+      ? ['Al crear la cuenta te llevamos a escoger el tamaño de tu primera cajita', 'Reservas la cajita ahora. El cobro todavía no se hace en la app.', pickupStep]
+      : destinationPath === '/mercado'
+        ? ['Al crear la cuenta te llevamos al mercado para escoger producto', 'Añades productos al carrito y reservas el recogido', pickupStep]
+        : [`Al crear la cuenta volvemos a ${destinationName}`, 'Añades productos al carrito y reservas el recogido', pickupStep];
 
   return (
     <OnboardingShell
@@ -138,7 +157,7 @@ export function ConsumidorOnboarding() {
             : 'Nombre, correo, contraseña y teléfono. La finca ve el teléfono en el pedido para el recogido. Todavía no se envía un correo.')
         : step === 2 ? 'Esto nos ayuda a recomendar el tamaño de la cajita.'
         : step === 3 ? 'Escoge tu punto de recogido y decide si reservas la Cajita Local desde el principio.'
-        : <>La cuenta se crea al confirmar. Después te llevamos a {returnTo?.startsWith('/checkout') ? <strong>tu reserva</strong> : returnTo?.startsWith('/cajita') || draft.cajitaInterested ? <strong>tu primera Cajita Local</strong> : <strong>el mercado</strong>}.</>
+        : <>{userId ? 'El perfil se guarda al confirmar.' : 'La cuenta se crea al confirmar.'} Después te llevamos {destinationName.startsWith('el ') ? <>al <strong>{destinationName.slice(3)}</strong></> : <>a <strong>{destinationName}</strong></>}.</>
       }
       footer={
         step < TOTAL_STEPS ? (
@@ -283,10 +302,11 @@ export function ConsumidorOnboarding() {
           )}
 
           <div className="field">
-            <div className="field-label">¿Quieres reservar la Cajita Local?</div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+            <div className="field-label" id="c-cajita-label">¿Quieres reservar la Cajita Local?</div>
+            <div role="group" aria-labelledby="c-cajita-label" style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
               <button
                 type="button"
+                aria-pressed={draft.cajitaInterested}
                 onClick={() => update({ cajitaInterested: true })}
                 className={`chip ${draft.cajitaInterested ? 'active' : ''}`}
                 style={{ cursor: 'pointer' }}
@@ -295,6 +315,7 @@ export function ConsumidorOnboarding() {
               </button>
               <button
                 type="button"
+                aria-pressed={!draft.cajitaInterested}
                 onClick={() => update({ cajitaInterested: false })}
                 className={`chip ${!draft.cajitaInterested ? 'active' : ''}`}
                 style={{ cursor: 'pointer' }}
@@ -322,23 +343,7 @@ export function ConsumidorOnboarding() {
             ['Recogido', pickupName],
             ['Cajita Local', draft.cajitaInterested ? 'Sí, reserva semanal sin cobro' : 'No por ahora'],
           ]}
-          nextSteps={
-            draft.cajitaInterested
-              ? [
-                  'Al crear la cuenta te llevamos a escoger el tamaño de tu primera cajita',
-                  'Reservas la cajita ahora. El cobro todavía no se hace en la app.',
-                  pickupSchedule
-                    ? `Recoges ${pickupSchedule.toLowerCase()} en el punto que escogiste`
-                    : 'Recoges en el punto que escogiste, el día y el horario de ese punto',
-                ]
-              : [
-                  'Al crear la cuenta te llevamos al mercado para escoger producto',
-                  'Añades productos al carrito y reservas el recogido',
-                  pickupSchedule
-                    ? `Recoges ${pickupSchedule.toLowerCase()} en ${pickupName}`
-                    : 'Recoges en tu punto comunitario el día y el horario de ese punto',
-                ]
-          }
+          nextSteps={nextSteps}
         />
       )}
     </OnboardingShell>
