@@ -9,8 +9,9 @@ const STORAGE_KEY = 'dlm:cart:v1';
 
 export type CartLine = { productId: string; qty: number };
 
-export function readStoredCart(): CartLine[] {
-  return readInitial();
+/** The cart as last saved, or the one on screen when the browser cannot store it. */
+export function readStoredCart(fallback: CartLine[]): CartLine[] {
+  return latestLines(fallback);
 }
 
 type CartState = {
@@ -37,26 +38,34 @@ function readInitial(): CartLine[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
     return parsed.filter(
-      (l): l is CartLine =>
-        l && typeof l.productId === 'string' && typeof l.qty === 'number' && l.qty > 0
+      (l): l is CartLine => {
+        if (!l || typeof l.productId !== 'string' || !Number.isFinite(l.qty) || l.qty <= 0 || seen.has(l.productId)) return false;
+        seen.add(l.productId);
+        return true;
+      }
     );
   } catch {
     return [];
   }
 }
 
+let storageFailed = false;
+
 function persist(lines: CartLine[]) {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+    storageFailed = false;
   } catch {
-    // storage may be unavailable (private mode); fail silently
+    // storage may be unavailable (private mode); keep the cart in memory
+    storageFailed = true;
   }
 }
 
 function latestLines(fallback: CartLine[]): CartLine[] {
-  if (typeof window === 'undefined') return fallback;
+  if (typeof window === 'undefined' || storageFailed) return fallback;
   try {
     if (window.localStorage.getItem(STORAGE_KEY) == null) return fallback;
     return readInitial();

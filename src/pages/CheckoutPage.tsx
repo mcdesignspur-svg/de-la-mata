@@ -393,7 +393,7 @@ export function CheckoutPage() {
       }
     }
     const place = async () => {
-      const stored = readStoredCart();
+      const stored = readStoredCart(lines);
       const sameCart = stored.length === lines.length
         && lines.every(line => stored.some(item => item.productId === line.productId && item.qty === line.qty));
       if (stored.length === 0) {
