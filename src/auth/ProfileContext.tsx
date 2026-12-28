@@ -251,14 +251,23 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const sessionErrorRef = useRef<string | null>(null);
   sessionErrorRef.current = sessionError;
 
+  const profileRef = useRef<Profile | null>(null);
+  profileRef.current = profile;
+  // Bumped on save and sign-out so a read that started earlier cannot undo them.
+  const profileVersion = useRef(0);
+  const signOutCount = useRef(0);
+
   const loadProfile = useCallback(async (id: string | null) => {
     if (!id || !neonConfigured) {
       setProfile(null);
       return null;
     }
+    const version = profileVersion.current;
     const { data, error } = await neon.from('profiles').select('*').eq('user_id', id).maybeSingle();
+    if (version !== profileVersion.current) return profileRef.current;
     if (error) throw new Error(authErrorMessage(error));
     const next = data ? mapProfile(data as ProfileRow) : null;
+    profileRef.current = next;
     setProfile(next);
     return next;
   }, []);
@@ -272,17 +281,21 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       if (!quiet) setLoading(false);
       return null;
     }
+    const signOuts = signOutCount.current;
     try {
       let live = await readLiveSession();
       if (!live && userIdRef.current) {
         await new Promise(resolve => setTimeout(resolve, 250));
         live = await readLiveSession();
       }
+      if (signOuts !== signOutCount.current) return null;
       const sessionEmail = live?.email ?? '';
       const id = live?.id ?? null;
       // Another device changed the password and this session was closed.
       if (!id && userIdRef.current) {
         userIdRef.current = null;
+        profileVersion.current += 1;
+        profileRef.current = null;
         setProfile(null);
         setUserId(null);
         setEmail('');
@@ -301,12 +314,14 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       }
       // Keep the open account if the profile cannot be read. A failed check is not a sign-out.
       const next = await loadProfile(id);
+      if (signOuts !== signOutCount.current) return null;
       userIdRef.current = id;
       setUserId(id);
       setEmail(sessionEmail);
       setSessionError(null);
       return next;
     } catch (err) {
+      if (signOuts !== signOutCount.current) return null;
       if (!userIdRef.current) setSessionError(sessionCheckMessage(err));
       throw err;
     } finally {
@@ -433,6 +448,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     const { data: saved, error } = await neon.from('profiles').upsert(row).select('*').single();
     if (error) throw new Error(authErrorMessage(error));
     const mapped = mapProfile(saved as ProfileRow);
+    profileVersion.current += 1;
+    profileRef.current = mapped;
+    setProfile(mapped);
     if ((mapped.type === 'bonafide' || mapped.type === 'patio') && mapped.farmSlug && mapped.status === 'active') {
       const farmPatch = mapped.type === 'bonafide'
         ? { name: mapped.farmName, farmer: mapped.name, region: mapped.town, cuerdas: mapped.cuerdas }
@@ -446,7 +464,6 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       const { error: farmError } = await neon.from('farms').update(farmPatch).eq('slug', mapped.farmSlug);
       if (farmError) throw new Error(authErrorMessage(farmError));
     }
-    setProfile(mapped);
     setUserId(id);
     setEmail(sessionEmail);
     announceSignedIn();
@@ -455,6 +472,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(async () => {
     await neon.auth.signOut();
+    signOutCount.current += 1;
+    profileVersion.current += 1;
+    profileRef.current = null;
     clearPickupChoice();
     createdEmail.current = '';
     userIdRef.current = null;
