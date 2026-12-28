@@ -105,10 +105,29 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
         fail('Tu sesión terminó. Entra otra vez para cambiar la cosecha.');
         return;
       }
-      const { error: updateError } = await neon.from('products').update(patch).eq('id', row.id);
-      if (updateError) {
-        fail(errorText(updateError, 'No se pudo guardar la cosecha.'));
-        return;
+      if (patch.stock != null) {
+        // Only replace the quantity the farmer saw, so a reservation made meanwhile is kept.
+        const { data, error: updateError } = await neon
+          .from('products')
+          .update(patch)
+          .eq('id', row.id)
+          .eq('stock', Number(row.stock))
+          .select('id');
+        if (updateError) {
+          fail(errorText(updateError, 'No se pudo guardar la cosecha.'));
+          return;
+        }
+        if (!data || data.length === 0) {
+          fail('La cantidad cambió mientras editabas. Revisa la cantidad actual y guarda otra vez.');
+          await Promise.all([load(), reload()]);
+          return;
+        }
+      } else {
+        const { error: updateError } = await neon.from('products').update(patch).eq('id', row.id);
+        if (updateError) {
+          fail(errorText(updateError, 'No se pudo guardar la cosecha.'));
+          return;
+        }
       }
       setRows(current => current.map(item => item.id === row.id ? { ...item, ...patch } : item));
       setRowNote({ id: row.id, message: 'Guardamos el cambio.', failed: false });
@@ -308,7 +327,14 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
                 onClick={() => {
                   const price = (document.getElementById(`price-${row.id}`) as HTMLInputElement).valueAsNumber;
                   const stock = (document.getElementById(`stock-${row.id}`) as HTMLInputElement).valueAsNumber;
-                  void saveRow(row, { base_price: price, stock });
+                  const patch: Partial<Listing> = {};
+                  if (price !== Number(row.base_price)) patch.base_price = price;
+                  if (stock !== Number(row.stock)) patch.stock = stock;
+                  if (Object.keys(patch).length === 0) {
+                    setRowNote({ id: row.id, message: 'No hay cambios que guardar.', failed: false });
+                    return;
+                  }
+                  void saveRow(row, patch);
                 }}
               >
                 {busy === row.id ? 'Guardando…' : 'Guardar'}
