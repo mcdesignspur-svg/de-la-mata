@@ -102,6 +102,57 @@ function reservationCopy(status: string): { eyebrow: string; title: string; note
   };
 }
 
+type OrderAttempt = { owner: string; before: string; pickupId: string; items: { productId: string; qty: number }[] };
+
+const ATTEMPT_KEY = 'dlm:attempt:v1';
+
+function readAttempt(): OrderAttempt | null {
+  try {
+    const raw = window.sessionStorage.getItem(ATTEMPT_KEY);
+    return raw ? JSON.parse(raw) as OrderAttempt : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeAttempt(attempt: OrderAttempt | null) {
+  try {
+    if (attempt) window.sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify(attempt));
+    else window.sessionStorage.removeItem(ATTEMPT_KEY);
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
+async function latestOrder(owner: string) {
+  const { data, error } = await neon
+    .from('orders')
+    .select('id, pickup_id')
+    .eq('buyer_user_id', owner)
+    .order('created_at', { ascending: false })
+    .limit(1);
+  const row = ((data ?? []) as { id: string; pickup_id: string }[])[0];
+  return { row, error };
+}
+
+/** Finds the order an attempt created when its answer never arrived. */
+async function findAttemptOrder(attempt: OrderAttempt): Promise<{ id: string; error: { message: string } | null }> {
+  const { row, error } = await latestOrder(attempt.owner);
+  if (error) return { id: '', error };
+  if (!row || row.id === attempt.before || row.pickup_id !== attempt.pickupId) return { id: '', error: null };
+  const saved = await loadSavedItems(row.id);
+  if (saved.error) return { id: '', error: saved.error };
+  const same = saved.items.length === attempt.items.length
+    && attempt.items.every(item => saved.items.some(line => line.id === item.productId && line.qty === item.qty));
+  return { id: same ? row.id : '', error: null };
+}
+
+function matchesAttempt(attempt: OrderAttempt, cart: { productId: string; qty: number }[]): boolean {
+  // Stock may have dropped since, so a smaller cart of the same products still counts.
+  return cart.length > 0
+    && cart.every(line => attempt.items.some(item => item.productId === line.productId && line.qty <= item.qty));
+}
+
 export function CheckoutPage() {
   const { lines, emptiedInOtherTab, refill, setQty, remove, subtotal, clear } = useCart();
   const { getProductById, getFarmBySlug, pickupPoints, reload } = useCatalog();
@@ -355,6 +406,30 @@ export function CheckoutPage() {
     }
   }, [profile]);
 
+  const checkPendingAttempt = async () => {
+    const pending = readAttempt();
+    if (!pending || !userId || pending.owner !== userId || viewingReservation) return;
+    const found = await findAttemptOrder(pending);
+    if (found.error || !readAttempt()) return;
+    writeAttempt(null);
+    if (!found.id) return;
+    setError(null);
+    setParams({ reserva: found.id }, { replace: true });
+    if (matchesAttempt(pending, lines)) clear();
+    announceOrderChanged();
+    void reload();
+  };
+  const checkPendingRef = useRef(checkPendingAttempt);
+  checkPendingRef.current = checkPendingAttempt;
+  const runPendingCheck = () => {
+    if (!readAttempt()) return;
+    const run = () => checkPendingRef.current();
+    if (navigator.locks?.request) void navigator.locks.request('dlm-place-order', run);
+    else void run();
+  };
+  useEffect(() => { runPendingCheck(); }, [userId]);
+  useRefreshOnVisible(runPendingCheck, Boolean(userId));
+
   const reserve = async () => {
     if (busy) return;
     setBusy(true);
@@ -419,6 +494,27 @@ export function CheckoutPage() {
         setError('El carrito cambió. Revísalo antes de reservar.');
         return;
       }
+      const owner = userId ?? '';
+      const recover = (orderId: string, done: OrderAttempt) => {
+        writeAttempt(null);
+        setParams({ reserva: orderId }, { replace: true });
+        if (matchesAttempt(done, lines)) clear();
+        announceOrderChanged();
+        void reload();
+      };
+      const pending = readAttempt();
+      if (pending && pending.owner === owner) {
+        const found = await findAttemptOrder(pending);
+        if (found.error) {
+          setError(authErrorMessage(found.error));
+          return;
+        }
+        if (found.id) {
+          recover(found.id, pending);
+          return;
+        }
+        writeAttempt(null);
+      }
       // The order is priced by the database, so confirm the prices on screen are still current.
       const { data: priceRows, error: priceError } = await neon
         .from('products')
@@ -435,12 +531,36 @@ export function CheckoutPage() {
         setError('Cambió el precio de un producto. Revisa el total antes de reservar otra vez.');
         return;
       }
+      const previous = await latestOrder(owner);
+      if (previous.error) {
+        setError(authErrorMessage(previous.error));
+        return;
+      }
+      const attempt: OrderAttempt = {
+        owner,
+        before: previous.row?.id ?? '',
+        pickupId: selectedPickup,
+        items: lineItems.map(({ line }) => ({ productId: line.productId, qty: line.qty })),
+      };
       const { data, error: rpcError } = await neon.rpc('place_order', {
         p_pickup_id: selectedPickup,
         p_tip: tip,
-        p_items: lineItems.map(({ line }) => ({ productId: line.productId, qty: line.qty })),
+        p_items: attempt.items,
       });
       if (rpcError) {
+        // Without a clear answer from the database, the order may still have been saved.
+        if (rpcError.code !== 'P0001') {
+          const found = await findAttemptOrder(attempt);
+          if (found.id) {
+            recover(found.id, attempt);
+            return;
+          }
+          if (found.error) {
+            writeAttempt(attempt);
+            setError('No pudimos confirmar si la reserva se guardó. Vuelve a intentarlo cuando tengas conexión; no la duplicaremos.');
+            return;
+          }
+        }
         const message = rpcError.message.replace(/\s+\.$/, '.');
         const harvestChanged = /No hay suficiente|ya no está disponible|no está activa/.test(message);
         if (harvestChanged) {
