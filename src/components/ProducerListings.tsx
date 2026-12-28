@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { categories, freshnessNote, unitDisplay } from '../data/products';
+import { categories, freshnessNote, priceUnitLabel, unitDisplay } from '../data/products';
 import type { FreshnessGrade } from '../data/products';
 import type { ProduceKind } from './primitives';
 import { authErrorMessage, neon } from '../lib/neon';
@@ -23,6 +23,23 @@ type Listing = {
 function errorText(error: unknown, fallback: string): string {
   const message = authErrorMessage(error);
   return error && typeof error === 'object' && 'message' in error && message === error.message ? fallback : message;
+}
+
+const MAX_AMOUNT = 99999999.99;
+
+function priceProblem(price: number): string | null {
+  if (!Number.isFinite(price) || price <= 0) return 'El precio tiene que ser mayor que cero.';
+  if (price > MAX_AMOUNT) return 'Ese precio es demasiado alto.';
+  if (Math.abs(price * 100 - Math.round(price * 100)) > 1e-6) return 'Escribe el precio con hasta dos decimales.';
+  return null;
+}
+
+// Shoppers add harvest in whole steps.
+function stockProblem(stock: number): string | null {
+  if (!Number.isFinite(stock) || stock < 0) return 'Escribe una cantidad de cero o más.';
+  if (!Number.isInteger(stock)) return 'Escribe una cantidad entera, sin decimales.';
+  if (stock > MAX_AMOUNT) return 'Esa cantidad es demasiado alta.';
+  return null;
 }
 
 export function ProducerListings({ farmSlug, pending }: { farmSlug: string | null; pending: boolean }) {
@@ -90,12 +107,10 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
     if (busyRef.current) return;
     const fail = (message: string) => setRowNote({ id: row.id, message, failed: true });
     setRowNote(null);
-    if (patch.base_price != null && (!Number.isFinite(patch.base_price) || patch.base_price <= 0)) {
-      fail('El precio tiene que ser mayor que cero.');
-      return;
-    }
-    if (patch.stock != null && (!Number.isFinite(patch.stock) || patch.stock < 0)) {
-      fail('Escribe una cantidad de cero o más.');
+    const problem = (patch.base_price != null ? priceProblem(patch.base_price) : null)
+      ?? (patch.stock != null ? stockProblem(patch.stock) : null);
+    if (problem) {
+      fail(problem);
       return;
     }
     busyRef.current = true;
@@ -147,8 +162,9 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
     setPublished(null);
     const nextPrice = Number(price);
     const nextStock = Number(stock);
-    if (!name.trim() || !Number.isFinite(nextPrice) || nextPrice <= 0 || !Number.isFinite(nextStock) || nextStock < 0) {
-      setError('Revisa el nombre, el precio y la cantidad.');
+    const problem = !name.trim() ? 'Escribe el nombre del producto.' : priceProblem(nextPrice) ?? stockProblem(nextStock);
+    if (problem) {
+      setError(problem);
       return;
     }
     busyRef.current = true;
@@ -200,29 +216,29 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
   return (
     <section className="container" style={{ marginBottom: 32 }}>
       <h2 className="section-title" style={{ marginBottom: 16 }}>Publicar cosecha</h2>
-      <form onSubmit={onSubmit} className="card card-pad" style={{ display: 'grid', gap: 12 }}>
+      <form onSubmit={onSubmit} noValidate className="card card-pad" style={{ display: 'grid', gap: 12 }}>
         <div className="field">
           <label className="field-label" htmlFor="listing-name">Producto</label>
-          <input id="listing-name" className="field-input" value={name} onChange={e => setName(e.target.value)} required />
+          <input id="listing-name" className="field-input" disabled={busy === 'nueva'} maxLength={80} value={name} onChange={e => setName(e.target.value)} required />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="listing-kind">Cultivo</label>
-          <select id="listing-kind" className="field-select" value={kind} onChange={e => setKind(e.target.value as ProduceKind)}>
+          <select id="listing-kind" className="field-select" disabled={busy === 'nueva'} value={kind} onChange={e => setKind(e.target.value as ProduceKind)}>
             {categories.map(c => <option key={c.kind} value={c.kind}>{c.label}</option>)}
           </select>
         </div>
         <div className="listing-fields">
           <div className="field">
             <label className="field-label" htmlFor="listing-price">Precio</label>
-            <input id="listing-price" className="field-input" type="number" min="0" step="0.01" value={price} onChange={e => setPrice(e.target.value)} required />
+            <input id="listing-price" className="field-input" disabled={busy === 'nueva'} type="number" inputMode="decimal" min="0.01" step="0.01" value={price} onChange={e => setPrice(e.target.value)} required />
           </div>
           <div className="field">
             <label className="field-label" htmlFor="listing-stock">Cantidad</label>
-            <input id="listing-stock" className="field-input" type="number" min="0" step="0.5" value={stock} onChange={e => setStock(e.target.value)} required />
+            <input id="listing-stock" className="field-input" disabled={busy === 'nueva'} type="number" inputMode="numeric" min="0" step="1" value={stock} onChange={e => setStock(e.target.value)} required />
           </div>
           <div className="field">
             <label className="field-label" htmlFor="listing-unit">Unidad</label>
-            <select id="listing-unit" className="field-select" value={unit} onChange={e => setUnit(e.target.value as typeof unit)}>
+            <select id="listing-unit" className="field-select" disabled={busy === 'nueva'} value={unit} onChange={e => setUnit(e.target.value as typeof unit)}>
               <option value="lb">lb</option>
               <option value="u">unidad</option>
               <option value="racimo">racimo</option>
@@ -232,11 +248,16 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
         </div>
         <div className="field">
           <label className="field-label" htmlFor="listing-grade">Frescura</label>
-          <select id="listing-grade" className="field-select" value={grade} onChange={e => setGrade(e.target.value as FreshnessGrade)}>
+          <select id="listing-grade" className="field-select" disabled={busy === 'nueva'} value={grade} onChange={e => setGrade(e.target.value as FreshnessGrade)}>
             <option value="A">Grado A</option>
             <option value="B">Grado B</option>
             <option value="C">Consumo inmediato</option>
           </select>
+          {grade === 'C' && !priceProblem(Number(price)) && (
+            <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--muted)' }}>
+              Consumo inmediato baja el precio un 30%: se vende a ${(Math.round(Number(price) * 0.7 * 100) / 100).toFixed(2)}/{priceUnitLabel(unit)}.
+            </p>
+          )}
         </div>
         {error && <p role="alert" style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
         {published && <p role="status" style={{ color: 'var(--savia)', margin: 0 }}>{published}</p>}
@@ -285,7 +306,9 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
                   key={`price-${row.id}-${row.base_price}`}
                   className="field-input"
                   type="number"
-                  min="0"
+                  inputMode="decimal"
+                  disabled={busy === row.id}
+                  min="0.01"
                   step="0.01"
                   defaultValue={Number(row.base_price)}
                   id={`price-${row.id}`}
@@ -297,8 +320,10 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
                   key={`stock-${row.id}-${row.stock}`}
                   className="field-input"
                   type="number"
+                  inputMode="numeric"
+                  disabled={busy === row.id}
                   min="0"
-                  step="0.5"
+                  step="1"
                   defaultValue={Number(row.stock)}
                   id={`stock-${row.id}`}
                 />
