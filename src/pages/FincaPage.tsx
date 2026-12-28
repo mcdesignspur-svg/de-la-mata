@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
 import { ProductCard } from '../components/ProductCard';
+import { FarmerShopNote } from '../components/FarmerShopNote';
 import { useCatalog } from '../catalog/CatalogContext';
 import { unitDisplay } from '../data/products';
 import { CatalogStatus } from '../components/CatalogStatus';
@@ -205,6 +206,7 @@ export function FincaPage() {
         <h2 className="section-title" style={{ marginBottom: 16 }}>
           Comprar de {farm.name}
         </h2>
+        <FarmerShopNote farmSlug={farm.slug} />
         {products.length === 0 ? (
           <div className="card card-pad" style={{ color: 'var(--muted)', textAlign: 'center' }}>
             Esta finca aún no tiene producto activo en el mercado.

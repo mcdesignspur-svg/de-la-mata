@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { LeafMark, Icons, ProduceGlyph } from '../components/primitives';
 import { ProductCard } from '../components/ProductCard';
+import { FarmerShopNote } from '../components/FarmerShopNote';
 import { categories, effectivePrice } from '../data/products';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
@@ -266,6 +267,7 @@ export function HomePage() {
           </span>
         </div>
 
+        <FarmerShopNote />
         <div className="field market-sort">
           <label className="field-label" htmlFor="market-sort">Ordenar</label>
           <select
