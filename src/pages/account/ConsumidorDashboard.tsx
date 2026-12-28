@@ -30,6 +30,7 @@ type OrderItemRow = {
   product_id: string;
   name: string;
   qty: number;
+  line_total: number;
   farm_slug: string;
   fulfillment_status: string;
 };
@@ -131,12 +132,12 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     }
     const withFarmStatus = await neon
       .from('order_items')
-      .select('order_id, product_id, name, qty, farm_slug, fulfillment_status')
+      .select('order_id, product_id, name, qty, line_total, farm_slug, fulfillment_status')
       .in('order_id', nextOrders.map(order => order.id));
     const itemResult = isMissingColumn(withFarmStatus.error)
       ? await neon
         .from('order_items')
-        .select('order_id, product_id, name, qty, farm_slug')
+        .select('order_id, product_id, name, qty, line_total, farm_slug')
         .in('order_id', nextOrders.map(order => order.id))
       : withFarmStatus;
     if (request !== loadId.current) return;
@@ -359,17 +360,21 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
           <div style={{ fontSize: 13, marginTop: 8, display: 'grid', gap: 4 }}>
             {orderItems.map(item => {
               const farm = getFarmBySlug(item.farm_slug);
-              const productTo = item.farm_slug ? `/finca/${item.farm_slug}#producto-${item.product_id}` : '';
+              const product = getProductById(item.product_id);
+              const gone = !catalogMissing && !product;
+              const productTo = item.farm_slug && !gone ? `/finca/${item.farm_slug}#producto-${item.product_id}` : '';
               return (
-              <div key={`${item.order_id}-${item.product_id}`}>
+              <div key={`${item.order_id}-${item.product_id}`} style={{ overflowWrap: 'anywhere' }}>
                 <div>
                   {productTo
                     ? <Link to={productTo} className="dest-link">{item.name}</Link>
                     : item.name}
                   {' · '}
-                  {formatQty(Number(item.qty), getProductById(item.product_id)?.unit)}
+                  {product ? formatQty(Number(item.qty), product.unit) : `cantidad ${Number(item.qty)}`}
+                  {` · $${Number(item.line_total).toFixed(2)}`}
                   {order.status !== 'cancelado' ? ` · ${labelOrderStatus(item.fulfillment_status)}` : ''}
                 </div>
+                {gone && <div style={{ color: 'var(--muted)' }}>Ya no está en el mercado</div>}
                 <div>
                   {farm
                     ? <Link to={`/finca/${farm.slug}`} className="dest-link">{farm.name}</Link>
