@@ -19,12 +19,12 @@ type CartState = {
   remove: (productId: string) => void;
   setQty: (productId: string, qty: number) => void;
   clear: () => void;
+  refill: (next: CartLine[], note?: string) => void;
   emptiedInOtherTab: boolean;
   itemCount: number;
   subtotal: number;
   notice: string | null;
   noticeKind: 'added' | 'info' | null;
-  announce: (message: string) => void;
   dismissNotice: () => void;
 };
 
@@ -169,42 +169,59 @@ export function CartProvider({ children }: { children: ReactNode }) {
       clearNotice();
     });
   }, []);
-  const announce = useCallback((message: string) => {
-    setNotice(message);
-    setNoticeKind('info');
-  }, []);
+  const refill = useCallback((wanted: CartLine[], note?: string) => {
+    withCartLock(() => {
+      const next = [...latestLines(linesRef.current)];
+      for (const line of wanted) {
+        const stock = getProductById(line.productId)?.stock;
+        const qty = stock == null ? line.qty : Math.min(line.qty, stock);
+        if (qty <= 0) continue;
+        const index = next.findIndex(l => l.productId === line.productId);
+        if (index >= 0) next[index] = { productId: line.productId, qty };
+        else next.push({ productId: line.productId, qty });
+      }
+      remember(next);
+      if (note) {
+        setNotice(note);
+        setNoticeKind('info');
+      } else {
+        clearNotice();
+      }
+    });
+  }, [getProductById]);
   const dismissNotice = useCallback(() => {
     setNotice(null);
     setNoticeKind(null);
   }, []);
 
+  const knownNames = useRef(new Map<string, string>());
   useEffect(() => {
-    if (loading || error || products.length === 0) return;
-    setLines(prev => {
-      let changed = false;
-      const next: CartLine[] = [];
-      for (const line of prev) {
-        const product = getProductById(line.productId);
-        if (!product || product.stock <= 0) {
-          changed = true;
-          continue;
-        }
-        if (line.qty > product.stock) {
-          changed = true;
-          next.push({ ...line, qty: product.stock });
-          continue;
-        }
-        next.push(line);
+    if (loading || error) return;
+    const prev = latestLines(linesRef.current);
+    const next: CartLine[] = [];
+    const changes: string[] = [];
+    for (const line of prev) {
+      const product = getProductById(line.productId);
+      if (!product || product.stock <= 0) {
+        const name = product?.name ?? knownNames.current.get(line.productId);
+        changes.push(name ? `quitamos ${name}` : 'quitamos un producto que ya no está');
+        continue;
       }
-      if (changed) {
-        linesRef.current = next;
-        persist(next);
-        setEmptiedInOtherTab(false);
-        setNotice('Actualizamos tu carrito porque cambió la cosecha disponible.');
-        setNoticeKind('info');
+      if (line.qty > product.stock) {
+        changes.push(`bajamos ${product.name} a ${formatQty(product.stock, product.unit)}`);
+        next.push({ ...line, qty: product.stock });
+        continue;
       }
-      return changed ? next : prev;
-    });
+      next.push(line);
+    }
+    for (const product of products) knownNames.current.set(product.id, product.name);
+    if (changes.length === 0) return;
+    remember(next);
+    const shown = changes.slice(0, 2);
+    const more = changes.length - shown.length;
+    if (more > 0) shown.push(more === 1 ? 'ajustamos otro producto' : `ajustamos ${more} productos más`);
+    setNotice(`Cambió la cosecha disponible: ${shown.join(', ')}.`);
+    setNoticeKind('info');
   }, [loading, error, products, getProductById]);
 
   const { itemCount, subtotal } = useMemo(() => {
@@ -218,7 +235,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return { itemCount: count, subtotal: total };
   }, [lines, getProductById]);
 
-  const value: CartState = { lines, emptiedInOtherTab, add, remove, setQty, clear, itemCount, subtotal, notice, noticeKind, announce, dismissNotice };
+  const value: CartState = { lines, emptiedInOtherTab, add, remove, setQty, clear, refill, itemCount, subtotal, notice, noticeKind, dismissNotice };
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>;
 }
 

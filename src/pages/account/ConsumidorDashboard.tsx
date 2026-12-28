@@ -44,7 +44,7 @@ type CajitaRow = {
 const CATALOG_REORDER_NOTE = 'No pudimos revisar la cosecha disponible. Inténtalo de nuevo.';
 
 export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile }) {
-  const { lines, subtotal, itemCount, add, setQty, announce } = useCart();
+  const { lines, subtotal, itemCount, refill } = useCart();
   const navigate = useNavigate();
   const { getPickupById, getProductById, getFarmBySlug, farms, pickupPoints, reload, loading: catalogLoading, error: catalogError } = useCatalog();
   const catalogMissing = catalogLoading || Boolean(catalogError);
@@ -214,7 +214,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     }
     setReorderNote(null);
     const orderItems = items.filter(item => item.order_id === orderId);
-    let added = 0;
+    const wanted: { productId: string; qty: number }[] = [];
     let skipped = 0;
     let reduced = 0;
     for (const item of orderItems) {
@@ -223,20 +223,17 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         skipped += 1;
         continue;
       }
-      const wanted = Number(item.qty);
-      const qty = Math.min(wanted, product.stock);
-      if (qty < wanted) reduced += 1;
-      if (lines.some(line => line.productId === item.product_id)) setQty(item.product_id, qty);
-      else add(item.product_id, qty);
-      added += 1;
+      const qty = Math.min(Number(item.qty), product.stock);
+      if (qty < Number(item.qty)) reduced += 1;
+      wanted.push({ productId: item.product_id, qty });
     }
-    if (added === 0) {
+    if (wanted.length === 0) {
       setReorderNote({ id: orderId, message: 'Nada de esa reserva está disponible ahora.' });
       return;
     }
-    if (skipped > 0 || reduced > 0) {
-      announce('Pusimos en el carrito lo que sigue disponible. Revisa las cantidades antes de reservar.');
-    }
+    refill(wanted, skipped > 0 || reduced > 0
+      ? 'Pusimos en el carrito lo que sigue disponible. Revisa las cantidades antes de reservar.'
+      : undefined);
     navigate('/checkout');
   };
 

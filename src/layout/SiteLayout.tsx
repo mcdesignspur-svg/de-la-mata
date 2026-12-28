@@ -6,7 +6,7 @@ import { useCart } from '../cart/CartContext';
 
 export function SiteLayout() {
   const { pathname, hash } = useLocation();
-  const { notice, noticeKind, dismissNotice } = useCart();
+  const { notice, noticeKind, dismissNotice, itemCount } = useCart();
   const showAddedNotice = Boolean(notice) && !(pathname === '/checkout' && noticeKind === 'added');
 
   useEffect(() => {
@@ -44,7 +44,7 @@ export function SiteLayout() {
           <div className="container cart-notice-inner">
             <p>{notice}</p>
             <div className="cart-notice-actions">
-              {noticeKind === 'added' && (
+              {(noticeKind === 'added' || (pathname !== '/checkout' && itemCount > 0)) && (
                 <Link to="/checkout">Ver carrito</Link>
               )}
               <button type="button" onClick={dismissNotice}>Cerrar</button>
