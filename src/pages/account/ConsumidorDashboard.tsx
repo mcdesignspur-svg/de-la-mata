@@ -255,21 +255,20 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
       const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: id, p_status: 'cancelado' });
       if (rpcError) {
         const message = authErrorMessage(rpcError);
-        if (message !== rpcError.message) {
-          fail(message);
-          return;
-        }
+        // The cancellation may have been saved even if its answer was lost.
         const [{ data: order }, { data: orderItems }] = await Promise.all([
           neon.from('orders').select('id, status').eq('id', id).maybeSingle(),
           neon.from('order_items').select('fulfillment_status').eq('order_id', id),
         ]);
-        await load(true);
         const status = (order as { status?: string } | null)?.status;
-        const itemStatuses = ((orderItems ?? []) as { fulfillment_status?: string }[]).map(item => item.fulfillment_status ?? 'reservado');
-        if (!status || canCancelReservation(status, itemStatuses)) {
-          fail('No se pudo cancelar la reserva.');
+        if (status !== 'cancelado') {
+          if (status) await load(true);
+          const itemStatuses = ((orderItems ?? []) as { fulfillment_status?: string }[]).map(item => item.fulfillment_status ?? 'reservado');
+          if (!status || canCancelReservation(status, itemStatuses)) {
+            fail(message !== rpcError.message ? message : 'No se pudo cancelar la reserva.');
+          }
+          return;
         }
-        return;
       }
       loadId.current += 1;
       setOrders(current => current.map(order => order.id === id ? { ...order, status: 'cancelado' } : order));
