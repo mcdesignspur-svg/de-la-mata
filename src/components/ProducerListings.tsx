@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { categories, freshnessNote, unitDisplay } from '../data/products';
 import type { FreshnessGrade } from '../data/products';
 import type { ProduceKind } from './primitives';
@@ -7,6 +7,7 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { FreshnessBadge } from './FreshnessBadge';
 import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
 import { useProfile } from '../auth/ProfileContext';
+import { subscribeOrderChanged } from '../lib/orderSync';
 
 type Listing = {
   id: string;
@@ -18,6 +19,11 @@ type Listing = {
   freshness_grade: FreshnessGrade;
   active: boolean;
 };
+
+function errorText(error: unknown, fallback: string): string {
+  const message = authErrorMessage(error);
+  return error && typeof error === 'object' && 'message' in error && message === error.message ? fallback : message;
+}
 
 export function ProducerListings({ farmSlug, pending }: { farmSlug: string | null; pending: boolean }) {
   const { reload, getFarmBySlug } = useCatalog();
@@ -31,20 +37,43 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
   const [unit, setUnit] = useState<'lb' | 'u' | 'racimo' | 'manojo'>('lb');
   const [grade, setGrade] = useState<FreshnessGrade>('A');
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadingRows, setLoadingRows] = useState(true);
+  const loadedRef = useRef(false);
+  const loadId = useRef(0);
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState('');
+  const [published, setPublished] = useState<string | null>(null);
+  const [rowNote, setRowNote] = useState<{ id: string; message: string; failed: boolean } | null>(null);
+
   const load = async () => {
-    if (!farmSlug) return;
+    if (!farmSlug) {
+      setLoadingRows(false);
+      return;
+    }
+    const request = ++loadId.current;
     const { data, error: queryError } = await neon
       .from('products')
       .select('id, name, kind, stock, base_price, unit, freshness_grade, active')
       .eq('farm_slug', farmSlug)
       .order('name');
-    if (queryError) setError(authErrorMessage(queryError));
-    else setRows((data ?? []) as Listing[]);
+    if (request !== loadId.current) return;
+    setLoadingRows(false);
+    if (queryError) {
+      if (!loadedRef.current) setLoadError(errorText(queryError, 'Inténtalo de nuevo en un momento.'));
+      return;
+    }
+    loadedRef.current = true;
+    setLoadError(null);
+    setRows((data ?? []) as Listing[]);
   };
 
   useEffect(() => { void load(); }, [farmSlug]);
   useRefreshOnVisible(() => { void load(); }, Boolean(farmSlug) && !pending);
   useRefreshWhileVisible(() => { void load(); }, Boolean(farmSlug) && !pending);
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  useEffect(() => subscribeOrderChanged(() => { void loadRef.current(); }), []);
 
   const gradeFields = (nextGrade: FreshnessGrade) => ({
     freshness_grade: nextGrade,
@@ -58,62 +87,84 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
     price_multiplier?: number;
     harvested_hours_ago?: number;
   }) => {
-    setError(null);
+    if (busyRef.current) return;
+    const fail = (message: string) => setRowNote({ id: row.id, message, failed: true });
+    setRowNote(null);
     if (patch.base_price != null && (!Number.isFinite(patch.base_price) || patch.base_price <= 0)) {
-      setError('El precio tiene que ser mayor que cero.');
+      fail('El precio tiene que ser mayor que cero.');
       return;
     }
     if (patch.stock != null && (!Number.isFinite(patch.stock) || patch.stock < 0)) {
-      setError('La cantidad no puede ser negativa.');
+      fail('Escribe una cantidad de cero o más.');
       return;
     }
-    if (!(await ensureSession())) {
-      setError('Tu sesión terminó. Entra otra vez para cambiar la cosecha.');
-      return;
+    busyRef.current = true;
+    setBusy(row.id);
+    try {
+      if (!(await ensureSession())) {
+        fail('Tu sesión terminó. Entra otra vez para cambiar la cosecha.');
+        return;
+      }
+      const { error: updateError } = await neon.from('products').update(patch).eq('id', row.id);
+      if (updateError) {
+        fail(errorText(updateError, 'No se pudo guardar la cosecha.'));
+        return;
+      }
+      setRows(current => current.map(item => item.id === row.id ? { ...item, ...patch } : item));
+      setRowNote({ id: row.id, message: 'Guardamos el cambio.', failed: false });
+      await Promise.all([load(), reload()]);
+    } catch (err) {
+      fail(errorText(err, 'No se pudo guardar la cosecha.'));
+    } finally {
+      busyRef.current = false;
+      setBusy('');
     }
-    const { error: updateError } = await neon.from('products').update(patch).eq('id', row.id);
-    if (updateError) {
-      setError(authErrorMessage(updateError));
-      return;
-    }
-    await load();
-    await reload();
   };
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!farmSlug) return;
+    if (!farmSlug || busyRef.current) return;
     setError(null);
+    setPublished(null);
     const nextPrice = Number(price);
     const nextStock = Number(stock);
     if (!name.trim() || !Number.isFinite(nextPrice) || nextPrice <= 0 || !Number.isFinite(nextStock) || nextStock < 0) {
       setError('Revisa el nombre, el precio y la cantidad.');
       return;
     }
-    if (!(await ensureSession())) {
-      setError('Tu sesión terminó. Entra otra vez para publicar.');
-      return;
+    busyRef.current = true;
+    setBusy('nueva');
+    try {
+      if (!(await ensureSession())) {
+        setError('Tu sesión terminó. Entra otra vez para publicar.');
+        return;
+      }
+      const id = `${kind}-${farmSlug}-${Date.now()}`;
+      const { error: insertError } = await neon.from('products').insert({
+        id,
+        farm_slug: farmSlug,
+        kind,
+        name: name.trim(),
+        base_price: nextPrice,
+        unit,
+        stock: nextStock,
+        ...gradeFields(grade),
+        active: true,
+        organic: getFarmBySlug(farmSlug)?.organic ?? false,
+      });
+      if (insertError) {
+        setError(errorText(insertError, 'No se pudo publicar la cosecha.'));
+        return;
+      }
+      setPublished(`${name.trim()} ya está en el mercado.`);
+      setName('');
+      await Promise.all([load(), reload()]);
+    } catch (err) {
+      setError(errorText(err, 'No se pudo publicar la cosecha.'));
+    } finally {
+      busyRef.current = false;
+      setBusy('');
     }
-    const id = `${kind}-${farmSlug}-${Date.now()}`;
-    const { error: insertError } = await neon.from('products').insert({
-      id,
-      farm_slug: farmSlug,
-      kind,
-      name: name.trim(),
-      base_price: nextPrice,
-      unit,
-      stock: nextStock,
-      ...gradeFields(grade),
-      active: true,
-      organic: getFarmBySlug(farmSlug)?.organic ?? false,
-    });
-    if (insertError) {
-      setError(authErrorMessage(insertError));
-      return;
-    }
-    setName('');
-    await load();
-    await reload();
   };
 
   if (pending) {
@@ -168,11 +219,35 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
             <option value="C">Consumo inmediato</option>
           </select>
         </div>
-        {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
-        <button type="submit" className="btn btn-primary">Publicar en el mercado</button>
+        {error && <p role="alert" style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
+        {published && <p role="status" style={{ color: 'var(--savia)', margin: 0 }}>{published}</p>}
+        <button type="submit" className="btn btn-primary" disabled={Boolean(busy)}>
+          {busy === 'nueva' ? 'Publicando…' : 'Publicar en el mercado'}
+        </button>
       </form>
 
       <div style={{ display: 'grid', gap: 8, marginTop: 16 }}>
+        {loadingRows ? (
+          <div className="card card-pad" style={{ color: 'var(--muted)' }}>Cargando tu cosecha…</div>
+        ) : loadError ? (
+          <div className="card card-pad">
+            <p style={{ margin: '0 0 4px', fontWeight: 600 }}>No pudimos cargar tu cosecha.</p>
+            <p style={{ margin: '0 0 12px', color: 'var(--tierra)' }}>{loadError}</p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ minHeight: 44 }}
+              onClick={() => {
+                setLoadingRows(true);
+                void load();
+              }}
+            >
+              Intentar de nuevo
+            </button>
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="card card-pad" style={{ color: 'var(--muted)' }}>Aún no has publicado cosecha.</div>
+        ) : null}
         {rows.map(row => (
           <div key={row.id} className="card" style={{ padding: 14, display: 'grid', gap: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
@@ -215,6 +290,7 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
                   className="field-select"
                   value={row.freshness_grade}
                   aria-label={`Frescura de ${row.name}`}
+                  disabled={Boolean(busy)}
                   onChange={event => {
                     const nextGrade = event.target.value as FreshnessGrade;
                     void saveRow(row, gradeFields(nextGrade));
@@ -228,17 +304,19 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
               <button
                 type="button"
                 className="btn btn-ghost"
+                disabled={Boolean(busy)}
                 onClick={() => {
-                  const price = Number((document.getElementById(`price-${row.id}`) as HTMLInputElement).value);
-                  const stock = Number((document.getElementById(`stock-${row.id}`) as HTMLInputElement).value);
+                  const price = (document.getElementById(`price-${row.id}`) as HTMLInputElement).valueAsNumber;
+                  const stock = (document.getElementById(`stock-${row.id}`) as HTMLInputElement).valueAsNumber;
                   void saveRow(row, { base_price: price, stock });
                 }}
               >
-                Guardar
+                {busy === row.id ? 'Guardando…' : 'Guardar'}
               </button>
               <button
                 type="button"
                 className="btn btn-ghost"
+                disabled={Boolean(busy)}
                 onClick={() => {
                   if (row.active && !window.confirm('¿Ocultar esta cosecha del mercado?')) return;
                   void saveRow(row, { active: !row.active });
@@ -247,6 +325,11 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
                 {row.active ? 'Ocultar' : 'Mostrar'}
               </button>
             </div>
+            {rowNote?.id === row.id && (
+              <p role={rowNote.failed ? 'alert' : 'status'} style={{ margin: 0, fontSize: 14, color: rowNote.failed ? 'var(--tierra)' : 'var(--savia)' }}>
+                {rowNote.message}
+              </p>
+            )}
           </div>
         ))}
       </div>
