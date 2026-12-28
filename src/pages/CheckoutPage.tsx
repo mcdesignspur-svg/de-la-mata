@@ -14,7 +14,7 @@ import { loginHref, withReturnTo } from '../lib/returnTo';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 import { isValidPhone, PHONE_HINT } from '../lib/phone';
-import { canCancelReservation, formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../lib/orderStatus';
+import { canCancelReservation, lateCancelNote, formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../lib/orderStatus';
 import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
 import { announceOrderChanged, subscribeOrderChanged } from '../lib/orderSync';
 
@@ -622,6 +622,8 @@ export function CheckoutPage() {
             setCancelError(authErrorMessage(rpcError) === rpcError.message
               ? 'No se pudo cancelar la reserva.'
               : authErrorMessage(rpcError));
+          } else {
+            setCancelError(lateCancelNote(latest.status));
           }
           return;
         }
@@ -755,12 +757,14 @@ export function CheckoutPage() {
           {orderChargeNote(shownStatus) && (
             <p style={{ marginTop: 8, color: 'var(--ink-soft)' }}>{orderChargeNote(shownStatus)}</p>
           )}
-          {shownStatus === 'reservado' && !canCancel && (
+          {shownStatus === 'reservado' && !canCancel && !cancelError && (
             <p style={{ marginTop: 8, color: 'var(--ink-soft)' }}>
               Una finca ya empezó a preparar el pedido. Ya no se puede cancelar.
             </p>
           )}
-          {cancelError && <p role="alert" style={{ color: 'var(--tierra)' }}>{cancelError}</p>}
+          {cancelError && shownStatus !== 'cancelado' && (
+            <p role="alert" style={{ color: 'var(--tierra)' }}>{canCancel ? cancelError : lateCancelNote(shownStatus)}</p>
+          )}
           {reorderNote && <p role="status" style={{ color: 'var(--savia)' }}>{reorderNote}</p>}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 24 }}>
             <Link to="/mercado" className="btn btn-primary">Volver al mercado</Link>
