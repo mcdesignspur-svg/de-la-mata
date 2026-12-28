@@ -615,6 +615,11 @@ button { font-family: inherit; }
   color: var(--hueso);
   border-color: transparent;
 }
+.chip:disabled,
+.checkout-remove:disabled {
+  opacity: 0.55;
+  cursor: not-allowed !important;
+}
 
 .cart-heading {
   display: flex;
