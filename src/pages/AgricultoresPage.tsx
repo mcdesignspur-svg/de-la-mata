@@ -23,7 +23,7 @@ const tiers: {
       'Sin límite mensual de venta',
       'Pensado para fincas Bonafide',
       'El cobro todavía no se hace en la app',
-      'Onboarding: guardamos tu número Bonafide y la cuenta queda pendiente',
+      'Registro: guardamos tu número Bonafide y la cuenta queda pendiente',
     ],
     bg: 'var(--savia)',
     fg: 'var(--crema)',
@@ -37,7 +37,7 @@ const tiers: {
       'Un Bonafide te recomienda al crear la cuenta',
       'Tope mensual de venta para mantener simplicidad legal',
       'El cobro todavía no se hace en la app',
-      'Onboarding: guardamos el nombre y el número de quien te recomienda',
+      'Registro: guardamos el nombre y el número de quien te recomienda',
     ],
     bg: '#FAEBC2',
     fg: '#5a4a2a',
@@ -135,7 +135,7 @@ export function AgricultoresPage() {
               overflow: 'hidden',
             }}>
               <div className="mono" style={{ fontSize: 11, color: t.accent, letterSpacing: '0.12em', textTransform: 'uppercase' }}>
-                {t.id === 'bonafide' ? 'Tier 1 · Profesional' : 'Tier 2 · Comunitario'}
+                {t.id === 'bonafide' ? 'Nivel 1 · Profesional' : 'Nivel 2 · Comunitario'}
               </div>
               <div className="serif" style={{
                 fontSize: 'clamp(22px, 2.6vw, 28px)',
@@ -176,7 +176,7 @@ export function AgricultoresPage() {
               >
                 {profile
                   ? (profile.type === 'consumidor' ? 'Ir a tu cuenta' : 'Ir a tu panel')
-                  : `Empezar onboarding ${t.label}`}
+                  : `Empezar registro ${t.label}`}
                 {' '}
                 {Icons.arrow(16, t.id === 'bonafide' ? '#225A40' : '#F7F1E3')}
               </Link>
@@ -316,7 +316,7 @@ export function AgricultoresPage() {
         }}>
           <div className="eyebrow">{profile ? 'Tu cuenta' : 'Únete'}</div>
           <h2 className="section-title" style={{ marginTop: 6, marginBottom: 8 }}>
-            {profile ? 'Ya tienes una cuenta abierta.' : 'Empieza tu onboarding'}
+            {profile ? 'Ya tienes una cuenta abierta.' : 'Empieza tu registro'}
           </h2>
           <p style={{ color: 'var(--ink-soft)', fontSize: 15, lineHeight: 1.6, maxWidth: '50ch', marginTop: 0 }}>
             {profile
@@ -337,14 +337,14 @@ export function AgricultoresPage() {
                 gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
               }}>
                 <Link to="/onboarding/bonafide" className="btn btn-primary" style={{ width: '100%' }}>
-                  Onboarding Bonafide {Icons.arrow(16, '#F7F1E3')}
+                  Registro Bonafide {Icons.arrow(16, '#F7F1E3')}
                 </Link>
                 <Link to="/onboarding/patio" className="btn" style={{
                   width: '100%',
                   background: '#FAEBC2',
                   color: '#5a4a2a',
                 }}>
-                  Onboarding Patio {Icons.arrow(16, '#5a4a2a')}
+                  Registro de Patio {Icons.arrow(16, '#5a4a2a')}
                 </Link>
               </div>
 
