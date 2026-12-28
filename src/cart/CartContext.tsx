@@ -19,6 +19,7 @@ type CartState = {
   remove: (productId: string) => void;
   setQty: (productId: string, qty: number) => void;
   clear: () => void;
+  emptiedInOtherTab: boolean;
   itemCount: number;
   subtotal: number;
   notice: string | null;
@@ -75,6 +76,7 @@ function withCartLock(run: () => void) {
 export function CartProvider({ children }: { children: ReactNode }) {
   const { getProductById, products, loading, error } = useCatalog();
   const [lines, setLines] = useState<CartLine[]>(readInitial);
+  const [emptiedInOtherTab, setEmptiedInOtherTab] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [noticeKind, setNoticeKind] = useState<'added' | 'info' | null>(null);
 
@@ -88,6 +90,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const remember = (next: CartLine[]) => {
     linesRef.current = next;
     persist(next);
+    setEmptiedInOtherTab(false);
     setLines(next);
   };
 
@@ -102,11 +105,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const sync = (event: StorageEvent) => {
       if (event.key !== STORAGE_KEY) return;
       const next = readInitial();
+      if (next.length > 0) setEmptiedInOtherTab(false);
+      else if (linesRef.current.length > 0) setEmptiedInOtherTab(true);
       linesRef.current = next;
       setLines(next);
     };
     const ended = () => {
       linesRef.current = [];
+      setEmptiedInOtherTab(false);
       setLines([]);
       clearNotice();
     };
@@ -193,6 +199,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (changed) {
         linesRef.current = next;
         persist(next);
+        setEmptiedInOtherTab(false);
         setNotice('Actualizamos tu carrito porque cambió la cosecha disponible.');
         setNoticeKind('info');
       }
@@ -211,7 +218,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return { itemCount: count, subtotal: total };
   }, [lines, getProductById]);
 
-  const value: CartState = { lines, add, remove, setQty, clear, itemCount, subtotal, notice, noticeKind, announce, dismissNotice };
+  const value: CartState = { lines, emptiedInOtherTab, add, remove, setQty, clear, itemCount, subtotal, notice, noticeKind, announce, dismissNotice };
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>;
 }
 
