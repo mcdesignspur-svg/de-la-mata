@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { OnboardingShell } from './onboarding/OnboardingShell';
 import { authErrorMessage, neon } from '../lib/neon';
 import { useProfile } from '../auth/ProfileContext';
 import { isBuyerReturn, loginHref, nuevaContrasenaHref, safeReturnTo, withReturnTo } from '../lib/returnTo';
 
 const SENT_KEY = 'dlm:recuperar:enviado';
+const DRAFT_KEY = 'dlm:recuperar:correo';
+const APPLIED_KEY = 'dlm:recuperar:estado';
 
 function readSentEmail(): string {
   try {
@@ -24,15 +26,61 @@ function saveSentEmail(value: string | null) {
   }
 }
 
+function readDraftEmail(): string {
+  try {
+    return window.sessionStorage.getItem(DRAFT_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function saveDraftEmail(value: string) {
+  try {
+    if (value) window.sessionStorage.setItem(DRAFT_KEY, value);
+    else window.sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
+function readAppliedKey(): string {
+  try {
+    return window.sessionStorage.getItem(APPLIED_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function saveAppliedKey(value: string) {
+  try {
+    if (value) window.sessionStorage.setItem(APPLIED_KEY, value);
+    else window.sessionStorage.removeItem(APPLIED_KEY);
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
+/** History state survives reload here, so a carried email is applied only once. */
+function initialRecoveryEmail(incomingEmail: string, locationKey: string): string {
+  const fresh = Boolean(incomingEmail) && readAppliedKey() !== locationKey;
+  if (fresh) {
+    saveAppliedKey(locationKey);
+    saveDraftEmail(incomingEmail);
+    return incomingEmail;
+  }
+  return readDraftEmail() || readSentEmail();
+}
+
 export function RecuperarPage() {
   const { profile, userId, loading } = useProfile();
   const [params] = useSearchParams();
   const next = safeReturnTo(params.get('siguiente'));
   const entrarTo = loginHref(next ?? '');
   const location = useLocation();
+  const navigate = useNavigate();
   const incomingEmail = (location.state as { email?: string } | null)?.email?.trim() ?? '';
   const sentEmail = readSentEmail();
-  const [email, setEmail] = useState(() => incomingEmail || sentEmail);
+  const [email, setEmail] = useState(() => initialRecoveryEmail(incomingEmail, location.key));
   const [error, setError] = useState<string | null>(null);
   // Reload should keep the confirmation, so a second tap does not send another link.
   const [sent, setSent] = useState(() => Boolean(sentEmail) && (!incomingEmail || incomingEmail === sentEmail));
@@ -42,6 +90,10 @@ export function RecuperarPage() {
   useEffect(() => {
     if (incomingEmail && sentEmail && incomingEmail !== sentEmail) saveSentEmail(null);
   }, [incomingEmail, sentEmail]);
+
+  useEffect(() => {
+    saveDraftEmail(email.trim());
+  }, [email]);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -102,8 +154,10 @@ export function RecuperarPage() {
               className="btn btn-ghost"
               onClick={() => {
                 saveSentEmail(null);
+                saveDraftEmail('');
                 setEmail('');
                 setSent(false);
+                navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
               }}
             >
               Usar otro correo
