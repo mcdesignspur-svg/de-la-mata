@@ -141,6 +141,13 @@ export function nextPickupDate(schedule: string, from = new Date()): Date | null
   return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day) + add, 16, 0, 0));
 }
 
+/** When the next pickup window opens, for sorting. Unknown schedules go last. */
+export function nextPickupStart(schedule: string, from = new Date()): number {
+  const date = nextPickupDate(schedule, from);
+  if (!date) return Number.POSITIVE_INFINITY;
+  return date.getTime() + (pickupWindow(schedule)?.start ?? 0) * 60000;
+}
+
 export function formatPickupDate(schedule: string, from = new Date()): string {
   const date = nextPickupDate(schedule, from);
   if (!date) {

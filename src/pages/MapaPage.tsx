@@ -5,7 +5,7 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useCart } from '../cart/CartContext';
 import { useProfile } from '../auth/ProfileContext';
-import { formatPickupDate, formatPickupWhen, formatSchedule, labelPickupType, pickupHours, pickupMoment, pickupStillToday, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
+import { formatPickupDate, formatPickupWhen, formatSchedule, labelPickupType, nextPickupStart, pickupHours, pickupMoment, pickupStillToday, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { labelOrderStatus } from '../lib/orderStatus';
 import { labelCajitaSize } from '../lib/cajita';
 import { usePickupNotices } from '../lib/usePickupNotices';
@@ -32,7 +32,9 @@ export function MapaPage() {
     readPickupChoice(),
     profile?.type === 'consumidor' ? profile.pickupId : undefined,
   ];
-  const active = preferred.map(id => pickupPoints.find(p => p.id === id)).find(Boolean) ?? pickupPoints[0];
+  const byNextPickup = useMemo(() => [...pickupPoints].sort((a, b) =>
+    nextPickupStart(a.schedule) - nextPickupStart(b.schedule) || a.name.localeCompare(b.name, 'es')), [pickupPoints]);
+  const active = preferred.map(id => pickupPoints.find(p => p.id === id)).find(Boolean) ?? byNextPickup[0];
   const shownId = active?.id ?? '';
   const pinPositions = useMemo(() => spreadPins(pickupPoints), [pickupPoints]);
   const pickupIds = pickupPoints.map(point => point.id).join(',');
@@ -297,9 +299,10 @@ export function MapaPage() {
       </section>
 
       <section className="container" style={{ marginBottom: 80 }}>
-        <h2 className="section-title" style={{ marginBottom: 16 }}>Todos los puntos de recogido</h2>
+        <h2 className="section-title" style={{ marginBottom: 4 }}>Todos los puntos de recogido</h2>
+        <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--muted)' }}>Primero los que abren más pronto.</p>
         <div style={{ display: 'grid', gap: 12 }}>
-          {pickupPoints.map(p => (
+          {byNextPickup.map(p => (
             <button
               key={p.id}
               type="button"
