@@ -55,7 +55,8 @@ export function HomePage() {
   const [query, setQuery] = useState(() => params.get('q') ?? '');
   const [sort, setSort] = useState<MarketSort>(() => readSort(params.get('orden')));
   const [organicOnly, setOrganicOnly] = useState(() => params.get('organica') === '1');
-  const { profile, userId, loading: sessionLoading } = useProfile();
+  const { profile, userId, loading: sessionLoading, sessionError } = useProfile();
+  const isFarmer = profile?.type === 'bonafide' || profile?.type === 'patio';
   const { hash } = useLocation();
   const { products, farms, loading, getPickupById } = useCatalog();
   const [openOrders, setOpenOrders] = useState<OpenOrder[]>([]);
@@ -198,15 +199,21 @@ export function HomePage() {
               Sin cadenas de supermercado, sin viajes de 4,000 millas, sin intermediarios.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 24 }}>
-              {!profile && (
+              {!profile && !sessionLoading && !sessionError && (
                 <Link to="/onboarding" className="btn btn-primary">
                   {userId ? 'Completar cuenta' : 'Crear cuenta'} {Icons.arrow(16, '#F7F1E3')}
                 </Link>
               )}
-              <Link to="/cajita" className={profile ? 'btn btn-primary' : 'btn btn-ghost'}>
-                Explorar Cajita Local
-                {profile && Icons.arrow(16, '#F7F1E3')}
-              </Link>
+              {isFarmer ? (
+                <Link to="/cuenta" className="btn btn-primary">
+                  Ir a mi panel {Icons.arrow(16, '#F7F1E3')}
+                </Link>
+              ) : (
+                <Link to="/cajita" className={profile ? 'btn btn-primary' : 'btn btn-ghost'}>
+                  {cajita ? 'Ver mi cajita' : 'Explorar Cajita Local'}
+                  {profile && Icons.arrow(16, '#F7F1E3')}
+                </Link>
+              )}
               <Link to="/mapa" className="btn btn-ghost">
                 Ver puntos de recogido
               </Link>
@@ -339,12 +346,16 @@ export function HomePage() {
             borderRadius: 16, padding: 32, textAlign: 'center',
             color: 'var(--muted)',
           }}>
-            No hay producto para esa búsqueda — prueba otro cultivo, otro pueblo o limpia el filtro.
-            <div style={{ marginTop: 16 }}>
-              <button type="button" className="btn btn-ghost" onClick={() => { setQuery(''); setFilter('all'); setOrganicOnly(false); }}>
-                Limpiar búsqueda
-              </button>
-            </div>
+            {products.length === 0 ? 'Ahora mismo no hay producto publicado en el mercado.' : (
+              <>
+                No hay producto para esa búsqueda — prueba otro cultivo, otro pueblo o limpia el filtro.
+                <div style={{ marginTop: 16 }}>
+                  <button type="button" className="btn btn-ghost" onClick={() => { setQuery(''); setFilter('all'); setOrganicOnly(false); }}>
+                    Limpiar búsqueda
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         ) : (
           <div className="product-grid">
@@ -390,6 +401,7 @@ export function HomePage() {
       </section>
       )}
 
+      {!isFarmer && (
       <section className="container" style={{ marginBottom: 56 }}>
         <div className="hero-cajita">
           <div style={{ position: 'relative', zIndex: 1 }}>
@@ -431,6 +443,7 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       <TriajeExplainer/>
 

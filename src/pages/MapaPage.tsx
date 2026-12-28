@@ -365,6 +365,11 @@ export function MapaPage() {
               ))}
             </div>
 
+            {profile && profile.type !== 'consumidor' ? (
+              <Link to="/cuenta" className="btn btn-primary" style={{ width: '100%' }}>
+                Ir a mi panel {Icons.arrow(16, '#F7F1E3')}
+              </Link>
+            ) : (
             <div style={{ display: 'grid', gap: 8 }}>
               <Link
                 to={`/checkout?punto=${active.id}`}
@@ -390,6 +395,7 @@ export function MapaPage() {
                 </Link>
               )}
             </div>
+            )}
           </div>
         </div>
       </section>
