@@ -598,6 +598,14 @@ export function CajitaPage() {
                     Próximo recogido: {nextPickup}
                   </div>
                 )}
+                {profile?.type === 'consumidor' && isValidPhone(profile.phone) && (
+                  <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 4 }}>
+                    La finca tiene este teléfono para el recogido:{' '}
+                    <a href={`tel:${profile.phone.replace(/[^\d+]/g, '')}`} className="text-link" style={{ display: 'inline-flex' }}>
+                      {formatPhone(profile.phone)}
+                    </a>
+                  </div>
+                )}
                 {profile?.type === 'consumidor' && !isValidPhone(profile.phone) && (
                   <div className="field" style={{ marginTop: 16 }}>
                     <label className="field-label" htmlFor="cajita-phone-reserva">Teléfono</label>
