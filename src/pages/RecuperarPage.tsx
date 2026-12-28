@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { OnboardingShell } from './onboarding/OnboardingShell';
 import { authErrorMessage, neon } from '../lib/neon';
 import { useProfile } from '../auth/ProfileContext';
@@ -10,7 +10,8 @@ export function RecuperarPage() {
   const [params] = useSearchParams();
   const next = safeReturnTo(params.get('siguiente'));
   const entrarTo = loginHref(next ?? '');
-  const [email, setEmail] = useState('');
+  const location = useLocation();
+  const [email, setEmail] = useState(() => (location.state as { email?: string } | null)?.email ?? '');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -60,8 +61,13 @@ export function RecuperarPage() {
     >
       {sent ? (
         <div className="card card-pad">
-          <p style={{ margin: 0 }}>Si ese correo tiene una cuenta, el enlace ya va en camino. Revisa también la carpeta de spam.</p>
-          <Link to={entrarTo} className="btn btn-primary" style={{ marginTop: 16 }}>Volver a entrar</Link>
+          <p role="status" style={{ margin: 0, overflowWrap: 'anywhere' }}>
+            Si {email.trim()} tiene una cuenta, el enlace ya va en camino. Revisa también la carpeta de spam.
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
+            <Link to={entrarTo} state={{ email: email.trim() }} className="btn btn-primary">Volver a entrar</Link>
+            <button type="button" className="btn btn-ghost" onClick={() => setSent(false)}>Usar otro correo</button>
+          </div>
         </div>
       ) : (
         <form onSubmit={event => void onSubmit(event)} className="onboarding-field-grid">
@@ -77,12 +83,12 @@ export function RecuperarPage() {
               required
             />
           </div>
-          {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
+          {error && <p role="alert" style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
           <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy ? 'Enviando…' : 'Enviar enlace'}
           </button>
           <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
-            ¿Ya la recordaste? <Link to={entrarTo} className="text-link">Entrar</Link>
+            ¿Ya la recordaste? <Link to={entrarTo} state={{ email: email.trim() }} className="text-link">Entrar</Link>
           </p>
         </form>
       )}
