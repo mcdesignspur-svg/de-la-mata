@@ -375,7 +375,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                     ? <Link to={productTo} className="dest-link">{item.name}</Link>
                     : item.name}
                   {' · '}
-                  {product ? formatQty(Number(item.qty), product.unit) : `cantidad ${Number(item.qty)}`}
+                  {product ? formatQty(Number(item.qty), product.unit) : String(Number(item.qty))}
                   {` · $${Number(item.line_total).toFixed(2)}`}
                   {order.status !== 'cancelado' ? ` · ${labelOrderStatus(item.fulfillment_status)}` : ''}
                 </div>
