@@ -83,6 +83,7 @@ export function CajitaPage() {
   const editingRef = useRef(false);
   editingRef.current = editing;
   const reservationLoad = useRef(0);
+  const loadedFor = useRef('');
 
   const profilePickup = profile?.type === 'consumidor' && pickupPoints.some(point => point.id === profile.pickupId) ? profile.pickupId : '';
   const pickupFromMap = pickupPoints.some(point => point.id === requestedPickup) ? requestedPickup : '';
@@ -114,10 +115,11 @@ export function CajitaPage() {
     void keepOneActiveCajita(userId).then(({ row, error: nextLoadError }) => {
       if (id !== reservationLoad.current) return;
       if (nextLoadError) {
-        if (!quiet) setLoadError(nextLoadError);
+        if (!quiet || loadedFor.current !== userId) setLoadError(nextLoadError);
         setLoadingReservation(false);
         return;
       }
+      loadedFor.current = userId;
       setLoadError(null);
       setReservation(row);
       if (row && !editingRef.current) {
@@ -240,6 +242,7 @@ export function CajitaPage() {
       }
       const kept = updating ? data as CajitaReservation : (await keepOneActiveCajita(userId)).row ?? data as CajitaReservation;
       reservationLoad.current += 1;
+      loadedFor.current = userId;
       setLoadingReservation(false);
       setReservation(kept);
       setSize(kept.size);
@@ -253,7 +256,7 @@ export function CajitaPage() {
   };
 
   const saveMissingPhone = async () => {
-    if (!profile || profile.type !== 'consumidor') return;
+    if (!profile || profile.type !== 'consumidor' || savingPhone) return;
     if (!isValidPhone(phone)) {
       setError(PHONE_HINT);
       return;
@@ -469,6 +472,7 @@ export function CajitaPage() {
                 key={s.id}
                 type="button"
                 aria-pressed={active}
+                disabled={saving}
                 onClick={() => {
                   sizeChosen.current = true;
                   setSize(s.id);
@@ -553,6 +557,7 @@ export function CajitaPage() {
                     <label className="field-label" htmlFor="cajita-phone-reserva">Teléfono</label>
                     <input
                       id="cajita-phone-reserva"
+                      disabled={savingPhone}
                       className="field-input"
                       type="tel"
                       inputMode="tel"
@@ -569,7 +574,7 @@ export function CajitaPage() {
                     </button>
                   </div>
                 )}
-                {error && <p style={{ color: 'var(--tierra)' }}>{error}</p>}
+                {error && <p role="alert" style={{ color: 'var(--tierra)' }}>{error}</p>}
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 20 }}>
                   <button type="button" onClick={() => { setError(null); setEditing(true); }} className="btn btn-ghost" disabled={Boolean(statusChange)}>
                     Ajustar selección
@@ -609,6 +614,7 @@ export function CajitaPage() {
                     <label className="field-label" htmlFor="cajita-phone">Teléfono</label>
                     <input
                       id="cajita-phone"
+                      disabled={saving}
                       className="field-input"
                       type="tel"
                       inputMode="tel"
@@ -628,6 +634,7 @@ export function CajitaPage() {
                     className="field-select"
                     value={selectedPickup}
                     required
+                    disabled={saving}
                     onChange={e => {
                       setPickup(e.target.value);
                       if (e.target.value) savePickupChoice(e.target.value);
@@ -678,7 +685,7 @@ export function CajitaPage() {
                   </div>
                 </div>
 
-                {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
+                {error && <p role="alert" style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
                 {sessionLoading ? (
                   <p style={{ margin: 0, color: 'var(--muted)' }}>Cargando tu cuenta…</p>
                 ) : !userId ? (
@@ -707,6 +714,7 @@ export function CajitaPage() {
                         type="button"
                         className="btn btn-ghost"
                         style={{ width: '100%' }}
+                        disabled={saving}
                         onClick={() => {
                           setSize(reservation.size);
                           setPickup(reservation.pickup_id);
