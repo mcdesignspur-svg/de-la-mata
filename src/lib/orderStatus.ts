@@ -19,6 +19,13 @@ export function canCancelReservation(status: string, itemStatuses: string[]): bo
   return itemStatuses.every(itemStatus => itemStatus === 'reservado');
 }
 
+/** Why a cancellation that was just tried could not go through. */
+export function lateCancelNote(status: string): string {
+  if (status === 'recogido') return 'No cancelamos la reserva porque ya se recogió.';
+  if (status === 'empacado') return 'No cancelamos la reserva porque la finca ya la empacó.';
+  return 'No cancelamos la reserva porque una finca ya empezó a prepararla.';
+}
+
 /** The app does not charge yet. Cancelled orders omit the note. */
 export function orderChargeNote(status: string): string {
   return status === 'cancelado' ? '' : 'Sin cobro todavía';

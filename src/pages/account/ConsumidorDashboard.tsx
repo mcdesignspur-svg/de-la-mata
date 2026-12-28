@@ -8,7 +8,7 @@ import { useProfile } from '../../auth/ProfileContext';
 import { effectivePrice, formatQty } from '../../data/products';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { authErrorMessage, isMissingColumn, neon } from '../../lib/neon';
-import { canCancelReservation, formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../../lib/orderStatus';
+import { canCancelReservation, formatOrderDate, lateCancelNote, labelOrderStatus, orderChargeNote, orderSteps } from '../../lib/orderStatus';
 import { labelCajitaSize, labelCajitaStatus } from '../../lib/cajita';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, savePickupChoice } from '../../lib/pickup';
 import { PickupDirectionsLink } from '../../components/PickupDirectionsLink';
@@ -267,6 +267,8 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
           const itemStatuses = ((orderItems ?? []) as { fulfillment_status?: string }[]).map(item => item.fulfillment_status ?? 'reservado');
           if (!status || canCancelReservation(status, itemStatuses)) {
             fail(message !== rpcError.message ? message : 'No se pudo cancelar la reserva.');
+          } else {
+            fail(lateCancelNote(status));
           }
           return;
         }
@@ -404,10 +406,12 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
           {reorderNote?.id === order.id && (reorderNote.message !== CATALOG_REORDER_NOTE || catalogMissing) && (
             <p role="status" style={{ margin: 0, fontSize: 14, color: 'var(--ink-soft)', width: '100%' }}>{reorderNote.message}</p>
           )}
-          {canCancel && cancelError?.id === order.id && (
-            <p role="alert" style={{ margin: 0, fontSize: 14, color: 'var(--tierra)', width: '100%' }}>{cancelError.message}</p>
+          {cancelError?.id === order.id && order.status !== 'cancelado' && (
+            <p role="alert" style={{ margin: 0, fontSize: 14, color: 'var(--tierra)', width: '100%' }}>
+              {canCancel ? cancelError.message : lateCancelNote(order.status)}
+            </p>
           )}
-          {order.status === 'reservado' && !canCancel && !itemsUnknown && (
+          {order.status === 'reservado' && !canCancel && !itemsUnknown && cancelError?.id !== order.id && (
             <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-soft)', width: '100%' }}>
               Una finca ya empezó a preparar el pedido. Ya no se puede cancelar.
             </p>
