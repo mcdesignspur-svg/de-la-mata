@@ -61,7 +61,7 @@ const ROLE_IMAGE_SIZES = '(min-width: 800px) 33vw, 100vw';
 
 const roles = [
   {
-    tier: 'Tier 1 · Profesional',
+    tier: 'Nivel 1 · Profesional',
     title: 'Agricultor Bonafide',
     description: 'Perfil para fincas Bonafide. Sin tope de ventas. Guardamos el número y revisamos la cuenta; todavía no consultamos el registro.',
     to: '/onboarding/bonafide',
@@ -75,7 +75,7 @@ const roles = [
     },
   },
   {
-    tier: 'Tier 2 · Comunitario',
+    tier: 'Nivel 2 · Comunitario',
     title: 'Cosecha de Patio',
     description: 'Vecino con excedentes del solar. Pide la recomendación de un Bonafide y tiene tope mensual.',
     to: '/onboarding/patio',

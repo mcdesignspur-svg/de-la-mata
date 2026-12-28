@@ -101,7 +101,7 @@ export function PatioOnboarding() {
       step={step}
       onEnter={step < TOTAL_STEPS ? next : undefined}
       totalSteps={TOTAL_STEPS}
-      eyebrow="Cosecha de Patio · Tier 2"
+      eyebrow="Cosecha de Patio · Nivel 2"
       exitTo="/onboarding"
       title={
         step === 1 ? 'Empecemos por ti.'

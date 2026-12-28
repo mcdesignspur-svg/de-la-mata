@@ -20,7 +20,7 @@ export function SiteFooter() {
             <span className="serif brand-word" style={{ color: '#F7F1E3' }}>De La Mata</span>
           </div>
           <p className="site-footer-mission">
-            Marketplace agrícola directo de Puerto Rico. Del surco a la mesa,
+            Mercado agrícola directo de Puerto Rico. Del surco a la mesa,
             sin intermediarios.
           </p>
         </div>

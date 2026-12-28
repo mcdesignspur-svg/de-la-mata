@@ -10,7 +10,7 @@ import { Icons, LeafMark } from '../../components/primitives';
 const choices = [
   {
     to: '/onboarding/bonafide',
-    eyebrow: 'Tier 1 · Profesional',
+    eyebrow: 'Nivel 1 · Profesional',
     title: 'Soy Agricultor Bonafide',
     description: 'Tengo perfil Bonafide y vendo con regularidad.',
     bg: 'var(--savia)',
@@ -21,7 +21,7 @@ const choices = [
   },
   {
     to: '/onboarding/patio',
-    eyebrow: 'Tier 2 · Comunitario',
+    eyebrow: 'Nivel 2 · Comunitario',
     title: 'Tengo Cosecha de Patio',
     description: 'Mi solar produce más de lo que consumo — quiero vender el excedente.',
     bg: '#FAEBC2',
@@ -69,7 +69,7 @@ export function OnboardingChooser() {
 
   return (
     <OnboardingShell
-      eyebrow="Onboarding · 2 minutos"
+      eyebrow="Registro · 2 minutos"
       title="¿Cómo te sumas al campo?"
       subtitle="Tres caminos en De La Mata, uno para cada perfil. Escoge el tuyo y te guiamos paso a paso."
       exitTo={returnTo ?? '/'}

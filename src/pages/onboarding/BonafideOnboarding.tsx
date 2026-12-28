@@ -101,7 +101,7 @@ export function BonafideOnboarding() {
       step={step}
       onEnter={step < TOTAL_STEPS ? next : undefined}
       totalSteps={TOTAL_STEPS}
-      eyebrow="Bonafide · Tier 1"
+      eyebrow="Bonafide · Nivel 1"
       exitTo="/onboarding"
       title={
         step === 1 ? 'Empecemos por ti.'
