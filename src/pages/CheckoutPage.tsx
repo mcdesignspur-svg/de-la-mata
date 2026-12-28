@@ -748,11 +748,11 @@ export function CheckoutPage() {
                         ? <Link to={`/finca/${item.farmSlug}#producto-${item.id}`} className="dest-link">{item.name}</Link>
                         : item.name}
                       {' · '}
-                      {unit ? formatQty(item.qty, unit) : `cantidad ${item.qty}`}
+                      {unit ? formatQty(item.qty, unit) : String(item.qty)}
                       {shownStatus !== 'cancelado' ? ` · ${labelOrderStatus(item.fulfillmentStatus)}` : ''}
                     </div>
                     <div style={{ fontSize: 14 }}>
-                      {`$${item.unitPrice.toFixed(2)}${unit ? `/${priceUnitLabel(unit)}` : ' cada uno'} · $${item.lineTotal.toFixed(2)}`}
+                      {`$${item.unitPrice.toFixed(2)}${unit ? `/${priceUnitLabel(unit)}` : ''} · $${item.lineTotal.toFixed(2)}`}
                     </div>
                     {!unit && <div style={{ fontSize: 14, color: 'var(--muted)' }}>Ya no está en el mercado</div>}
                     <div>
