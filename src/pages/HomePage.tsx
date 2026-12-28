@@ -29,8 +29,20 @@ function foldSearch(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-function farmMatchesQuery(farm: { name: string; farmer: string; region: string; barrio: string }, q: string): boolean {
-  return [farm.name, farm.farmer, farm.region, farm.barrio].some(value => foldSearch(value).includes(q));
+type SearchableFarm = { name: string; farmer: string; region: string; barrio: string };
+
+function farmWords(farm: SearchableFarm): string[] {
+  return [farm.name, farm.farmer, farm.region, farm.barrio];
+}
+
+/** Every word typed has to appear somewhere, so "plátano jayuya" finds both together. */
+function matchesSearch(values: string[], q: string): boolean {
+  const text = foldSearch(values.join(' '));
+  return q.split(/\s+/).every(word => text.includes(word));
+}
+
+function farmMatchesQuery(farm: SearchableFarm, q: string): boolean {
+  return matchesSearch(farmWords(farm), q);
 }
 
 export function HomePage() {
@@ -91,8 +103,8 @@ export function HomePage() {
     if (q) {
       list = list.filter(p => {
         const farm = farms.find(f => f.slug === p.farmSlug);
-        return foldSearch(p.name).includes(q)
-          || (farm ? farmMatchesQuery(farm, q) : false);
+        const crop = categories.find(category => category.kind === p.kind)?.label ?? '';
+        return matchesSearch([p.name, crop, ...(farm ? farmWords(farm) : [])], q);
       });
     }
     const sorted = [...list];
