@@ -30,6 +30,10 @@ export function PasswordField({
         className="field-input"
         type={visible ? 'text' : 'password'}
         autoComplete={autoComplete}
+        // When shown as text, phone keyboards would otherwise capitalize or correct it.
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         value={value}
         onChange={event => onChange(event.target.value)}
         placeholder={placeholder}
