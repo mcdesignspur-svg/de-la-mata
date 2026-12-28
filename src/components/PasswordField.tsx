@@ -8,6 +8,7 @@ type PasswordFieldProps = {
   placeholder?: string;
   required?: boolean;
   minLength?: number;
+  disabled?: boolean;
 };
 
 export function PasswordField({
@@ -18,6 +19,7 @@ export function PasswordField({
   placeholder,
   required,
   minLength,
+  disabled,
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
 
@@ -33,6 +35,7 @@ export function PasswordField({
         placeholder={placeholder}
         required={required}
         minLength={minLength}
+        disabled={disabled}
       />
       <button
         type="button"

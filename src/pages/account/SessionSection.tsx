@@ -32,7 +32,7 @@ export function SessionSection() {
         <p style={{ margin: '0 0 12px', fontSize: 14, color: 'var(--muted)', overflowWrap: 'anywhere' }}>
           {email ? `Estás en ${email}.` : 'La sesión está abierta en este teléfono.'}
         </p>
-        {error && <p style={{ color: 'var(--tierra)', margin: '0 0 12px' }}>{error}</p>}
+        {error && <p role="alert" style={{ color: 'var(--tierra)', margin: '0 0 12px' }}>{error}</p>}
         <button type="button" className="btn btn-ghost" onClick={() => void leave()} disabled={busy}>
           {busy ? 'Saliendo…' : 'Salir'}
         </button>
