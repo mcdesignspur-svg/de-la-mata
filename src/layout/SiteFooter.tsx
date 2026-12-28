@@ -9,6 +9,7 @@ export function SiteFooter() {
     ? (profile.type === 'consumidor' ? 'Mi cuenta' : 'Mi panel')
     : userId ? 'Completar cuenta' : 'Crear cuenta';
   const accountHref = profile ? accountTo : userId ? '/onboarding' : '/onboarding/consumidor';
+  const sessionKnown = !loading && !(sessionError && !profile);
 
   return (
     <footer className="site-footer">
@@ -38,6 +39,7 @@ export function SiteFooter() {
                   <Link to={accountHref}>{accountLabel}</Link>
                 )}
               </li>
+              {sessionKnown && !profile && !userId && <li><Link to="/entrar">Entrar</Link></li>}
             </ul>
           </div>
           <div>
@@ -45,11 +47,13 @@ export function SiteFooter() {
             <ul className="site-footer-links">
               <li><Link to="/agricultores">Para agricultores</Link></li>
               {profile ? (
-                <li><Link to={accountTo}>{profile.type === 'consumidor' ? 'Tu cuenta' : 'Publicar cosecha'}</Link></li>
-              ) : (
+                profile.type !== 'consumidor' && profile.status === 'active' && (
+                  <li><Link to="/cuenta">Publicar cosecha</Link></li>
+                )
+              ) : sessionKnown && (
                 <>
-                  <li><Link to="/onboarding/bonafide">Onboarding Bonafide</Link></li>
-                  <li><Link to="/onboarding/patio">Onboarding Patio</Link></li>
+                  <li><Link to="/onboarding/bonafide">Registro Bonafide</Link></li>
+                  <li><Link to="/onboarding/patio">Registro de Patio</Link></li>
                 </>
               )}
             </ul>
