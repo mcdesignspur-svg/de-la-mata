@@ -74,8 +74,10 @@ export function NuevaContrasenaPage() {
   return (
     <OnboardingShell
       eyebrow="Cuenta"
-      title="Crea una contraseña nueva"
-      subtitle="Usa al menos 8 caracteres. Después puedes entrar con ella."
+      title={invalidLink ? 'Este enlace ya no sirve' : 'Crea una contraseña nueva'}
+      subtitle={invalidLink
+        ? 'Pide un enlace nuevo para crear otra contraseña.'
+        : 'Usa al menos 8 caracteres. Después puedes entrar con ella.'}
       exitTo={profile ? '/cuenta' : entrarTo}
     >
       {invalidLink ? (
