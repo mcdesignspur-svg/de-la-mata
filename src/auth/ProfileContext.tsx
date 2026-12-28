@@ -368,11 +368,35 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     else if (sessionErrorRef.current) void refresh().catch(() => undefined);
   }, Boolean(userId) || Boolean(sessionError));
 
+  const createdEmail = useRef('');
   const signUp = useCallback(async (nextEmail: string, password: string, name: string) => {
-    const { error } = await neon.auth.signUp.email({ email: nextEmail, password, name });
-    if (error) throw new Error(authErrorMessage(error));
-    clearSessionEndedNotice();
-    await refresh();
+    const key = nextEmail.toLowerCase();
+    // The account may already exist from an attempt whose session check failed.
+    if (createdEmail.current !== key) {
+      const { error } = await neon.auth.signUp.email({ email: nextEmail, password, name });
+      if (error) throw new Error(authErrorMessage(error));
+      createdEmail.current = key;
+      clearSessionEndedNotice();
+    }
+    // Keep the signup form on screen so a failure here does not lose what was typed.
+    try {
+      await refresh(true);
+    } catch (err) {
+      setSessionError(null);
+      throw err;
+    }
+    if (!userIdRef.current) {
+      const { error } = await neon.auth.signIn.email({ email: nextEmail, password });
+      if (error) throw new Error(authErrorMessage(error));
+      try {
+        await refresh(true);
+      } catch (err) {
+        setSessionError(null);
+        throw err;
+      }
+      if (!userIdRef.current) throw new Error('No pudimos abrir tu cuenta. Inténtalo de nuevo.');
+    }
+    createdEmail.current = '';
   }, [refresh]);
 
   const signIn = useCallback(async (nextEmail: string, password: string) => {
@@ -429,6 +453,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(async () => {
     await neon.auth.signOut();
+    createdEmail.current = '';
     userIdRef.current = null;
     setProfile(null);
     setUserId(null);

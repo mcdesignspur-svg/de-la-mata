@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { OnboardingShell, scrollOnboardingTop } from './OnboardingShell';
 import { ConfirmationCard } from './BonafideOnboarding';
@@ -41,6 +41,8 @@ export function PatioOnboarding() {
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
 
@@ -64,7 +66,10 @@ export function PatioOnboarding() {
   };
 
   const finish = async () => {
+    if (savingRef.current) return;
     setError(null);
+    savingRef.current = true;
+    setSaving(true);
     try {
       if (!userId) await signUp(draft.email.trim(), draft.password, draft.name.trim());
       await saveProfile({
@@ -81,6 +86,10 @@ export function PatioOnboarding() {
       navigate('/cuenta', { replace: true });
     } catch (err) {
       setError(authErrorMessage(err));
+      scrollOnboardingTop();
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
@@ -122,8 +131,8 @@ export function PatioOnboarding() {
             </button>
           </>
         ) : (
-          <button type="button" className="btn btn-primary" onClick={() => void finish()} style={{ width: '100%' }}>
-            {userId ? 'Guardar perfil' : 'Crear cuenta'}
+          <button type="button" className="btn btn-primary" onClick={() => void finish()} disabled={saving} style={{ width: '100%' }}>
+            {saving ? 'Guardando…' : userId ? 'Guardar perfil' : 'Crear cuenta'}
           </button>
         )
       }
