@@ -534,7 +534,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
           {!editing ? (
             <>
               <div style={{ fontSize: 15, fontWeight: 600 }}>{profile.name}</div>
-              <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{profile.email}</div>
+              <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2, overflowWrap: 'anywhere' }}>{profile.email}</div>
               <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>
                 {isValidPhone(profile.phone) ? formatPhone(profile.phone) : 'Sin teléfono de 10 dígitos. La finca lo necesita para el recogido.'}
               </div>

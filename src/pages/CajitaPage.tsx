@@ -593,7 +593,7 @@ export function CajitaPage() {
                 {userId ? (
                   <div>
                     <div style={{ fontSize: 15, fontWeight: 600 }}>{name || profile?.name}</div>
-                    <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{email || profile?.email}</div>
+                    <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2, overflowWrap: 'anywhere' }}>{email || profile?.email}</div>
                     {profile?.type === 'consumidor' && isValidPhone(profile.phone) && (
                       <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{formatPhone(profile.phone)}</div>
                     )}

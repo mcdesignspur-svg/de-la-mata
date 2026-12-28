@@ -92,7 +92,7 @@ export function AdminPage() {
           {rows.map(row => (
             <div key={row.user_id} className="card card-pad">
               <div style={{ fontWeight: 600 }}>{row.name}</div>
-              <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>
+              <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4, overflowWrap: 'anywhere' }}>
                 {labelRole(row.role)} · {row.email}
                 {row.phone ? ` · ${formatPhone(row.phone)}` : ''}
                 {row.town ? ` · ${row.town}` : ''}
