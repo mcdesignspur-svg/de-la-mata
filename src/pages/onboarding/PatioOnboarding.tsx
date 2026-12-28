@@ -9,7 +9,7 @@ import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { formatBonafideId, isValidBonafideId } from '../../data/farms';
 import { AccountFields, isValidAccount } from './AccountFields';
 import { SignupError } from './SignupError';
-import { readSignupStep, resumeSignupStep, saveSignupStep, useSignupDraft } from '../../lib/signupDraft';
+import { readSignupStep, resumeSignupStep, useSignupDraft, useSignupHistory } from '../../lib/signupDraft';
 
 const TOTAL_STEPS = 4;
 
@@ -39,7 +39,6 @@ const monthlyOptions = [
 ];
 
 export function PatioOnboarding() {
-  const [step, setStep] = useState(1);
   const [draft, setDraft, passwordNeeded] = useSignupDraft<Draft>('patio', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
@@ -48,16 +47,17 @@ export function PatioOnboarding() {
   const savingRef = useRef(false);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
-  const lastStep = useRef<number | null>(null);
-  useEffect(() => {
-    // StrictMode runs this twice on the first mount. Only save a real step change.
-    if (lastStep.current === null || lastStep.current === step) {
-      lastStep.current = step;
-      return;
-    }
-    lastStep.current = step;
-    saveSignupStep('patio', step);
-  }, [step]);
+  const canStay = (n: number) => {
+    if (n <= 1) return true;
+    const identity = Boolean(userId) || isValidAccount(draft.email, draft.password);
+    if (!draft.name.trim() || !identity || !isValidPhone(draft.phone)) return false;
+    if (n <= 2) return true;
+    if (!draft.town.trim() || !draft.produces.trim() || !draft.monthlyEstimate) return false;
+    if (n <= 3) return true;
+    return Boolean(draft.vouchedByName.trim()) && isValidBonafideId(draft.vouchedByBonafide);
+  };
+  const { step, goTo, goBack } = useSignupHistory('patio', TOTAL_STEPS, canStay);
+  useEffect(() => { scrollOnboardingTop(); }, [step]);
 
   const stepValid = (() => {
     if (step === 1) {
@@ -77,12 +77,11 @@ export function PatioOnboarding() {
   const next = () => {
     if (!stepValid || step >= TOTAL_STEPS) return;
     const resume = step === 1 ? resumeSignupStep(readSignupStep('patio', TOTAL_STEPS), stepReadyFor) : step + 1;
-    setStep(resume);
-    scrollOnboardingTop();
+    goTo(resume);
   };
   const back = () => {
     setError(null);
-    if (step > 1) { setStep(s => s - 1); scrollOnboardingTop(); }
+    goBack();
   };
 
   const finish = async () => {
