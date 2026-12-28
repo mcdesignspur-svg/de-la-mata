@@ -27,6 +27,11 @@ function readSort(value: string | null): MarketSort {
   return 'disponible';
 }
 
+function farmAvailability(count: number): string {
+  if (count === 0) return 'Sin producto disponible';
+  return count === 1 ? '1 producto disponible' : `${count} productos disponibles`;
+}
+
 function foldSearch(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
@@ -129,6 +134,14 @@ export function HomePage() {
   }, [farms, filtered, query]);
 
   // Only offer crops that are published, plus the one already chosen.
+  const availableByFarm = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const product of products) {
+      if ((product.stock ?? 0) > 0) counts.set(product.farmSlug, (counts.get(product.farmSlug) ?? 0) + 1);
+    }
+    return counts;
+  }, [products]);
+
   const marketCategories = useMemo(() => {
     const kinds = new Set(products.map(product => product.kind));
     return categories.filter(category => kinds.has(category.kind) || category.kind === filter);
@@ -350,6 +363,9 @@ export function HomePage() {
               </div>
               <div style={{ fontSize: 13, color: 'var(--muted)' }}>
                 {f.since > 0 && f.generation > 0 ? `${f.farmer} · ${f.generation}ª generación` : f.farmer}
+              </div>
+              <div style={{ fontSize: 13, marginTop: 6, color: availableByFarm.get(f.slug) ? 'var(--savia)' : 'var(--tierra)' }}>
+                {farmAvailability(availableByFarm.get(f.slug) ?? 0)}
               </div>
               <div style={{ display: 'flex', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
                 {f.tier === 'bonafide'
