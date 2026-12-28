@@ -155,6 +155,21 @@ export function freshnessNote(grade: FreshnessGrade): string {
   return 'consumo inmediato';
 }
 
+/** Card chip. A harvest older than yesterday is no longer “recién cortado”. */
+export function visibleFreshnessLabel(product: Product): string {
+  const grade = product.freshness.grade;
+  if (grade === 'C') return freshnessNote(grade);
+  const harvest = harvestInstant(product);
+  const harvestDay = prDay(harvest);
+  const today = prDay(new Date());
+  const yesterday = prDay(new Date(Date.now() - 86400_000));
+  if (grade === 'A') {
+    return harvestDay === today || harvestDay === yesterday ? freshnessNote(grade) : 'grado A';
+  }
+  const ageMs = Date.now() - harvest.getTime();
+  return ageMs <= 7 * 86400_000 ? freshnessNote(grade) : 'grado B';
+}
+
 function harvestInstant(product: Product): Date {
   const recorded = product.createdAt ? new Date(product.createdAt).getTime() : Date.now();
   const base = Number.isFinite(recorded) ? recorded : Date.now();
@@ -183,8 +198,12 @@ function datedHarvestNote(note: string, harvest: Date): string {
 export function visibleFreshnessNote(product: Product): string {
   const note = product.freshness.note.trim();
   if (!note) return '';
-  if (note.toLowerCase() === freshnessNote(product.freshness.grade)) return '';
   const harvest = harvestInstant(product);
+  if (note.toLowerCase() === freshnessNote(product.freshness.grade)) {
+    // The chip already says this while the harvest is still recent.
+    if (visibleFreshnessLabel(product) === freshnessNote(product.freshness.grade)) return '';
+    return `Cosechado el ${dayMonth(harvest)}`;
+  }
   // A roast day without the month goes stale as soon as the calendar moves on.
   if (/^tostado el \d{1,2}$/i.test(note)) return `Tostado el ${dayMonth(harvest)}`;
   const harvestDay = prDay(harvest);
