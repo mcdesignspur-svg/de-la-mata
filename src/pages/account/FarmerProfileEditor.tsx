@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useProfile, type BonafideProfile, type PatioProfile } from '../../auth/ProfileContext';
 import { useCatalog } from '../../catalog/CatalogContext';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { authErrorMessage } from '../../lib/neon';
+import { CUERDAS_MAX, CUERDAS_MIN, isValidCuerdas } from '../../data/farms';
 
 type FarmerProfile = BonafideProfile | PatioProfile;
 
@@ -17,6 +18,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
   const [cuerdas, setCuerdas] = useState(profile.type === 'bonafide' ? String(profile.cuerdas) : '');
   const [produces, setProduces] = useState(profile.type === 'patio' ? profile.produces : '');
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,6 +39,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (savingRef.current) return;
     setError(null);
     setSaved(false);
     const nextName = name.trim();
@@ -52,7 +55,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
     }
     if (profile.type === 'bonafide') {
       const nextCuerdas = Number(cuerdas);
-      if (!farmName.trim() || !Number.isFinite(nextCuerdas) || nextCuerdas <= 0) {
+      if (!farmName.trim() || !isValidCuerdas(nextCuerdas)) {
         setError('Revisa el nombre de la finca y las cuerdas.');
         return;
       }
@@ -61,6 +64,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
       return;
     }
 
+    savingRef.current = true;
     setSaving(true);
     try {
       if (!(await ensureSession())) {
@@ -97,6 +101,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
     } catch (err) {
       setError(authErrorMessage(err) || 'No se pudieron guardar los cambios.');
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -105,7 +110,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
     <section className="container" style={{ marginBottom: 32 }}>
       <h2 className="section-title" style={{ marginBottom: 16 }}>Mis datos</h2>
       <div className="card card-pad" style={{ padding: 16 }}>
-        {saved && <p style={{ margin: '0 0 12px', color: 'var(--savia)' }}>Guardamos tus datos.</p>}
+        {saved && <p role="status" style={{ margin: '0 0 12px', color: 'var(--savia)' }}>Guardamos tus datos.</p>}
         {!editing ? (
           <>
             <div style={{ fontSize: 15, fontWeight: 600 }}>{profile.name}</div>
@@ -115,7 +120,7 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
             </div>
             {profile.type === 'bonafide' ? (
               <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>
-                {profile.farmName} · {profile.cuerdas} cuerdas
+                {profile.farmName} · {profile.cuerdas} {profile.cuerdas === 1 ? 'cuerda' : 'cuerdas'}
               </div>
             ) : (
               <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{profile.produces}</div>
@@ -133,37 +138,37 @@ export function FarmerProfileEditor({ profile }: { profile: FarmerProfile }) {
           <form onSubmit={event => void onSubmit(event)} style={{ display: 'grid', gap: 12 }}>
             <div className="field">
               <label className="field-label" htmlFor="agricultor-name">Nombre</label>
-              <input id="agricultor-name" className="field-input" value={name} onChange={e => setName(e.target.value)} autoComplete="name" required />
+              <input id="agricultor-name" className="field-input" disabled={saving} value={name} onChange={e => setName(e.target.value)} autoComplete="name" required />
             </div>
             <div className="field">
               <label className="field-label" htmlFor="agricultor-phone">Teléfono</label>
-              <input id="agricultor-phone" className="field-input" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" required />
+              <input id="agricultor-phone" className="field-input" disabled={saving} type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" required />
             </div>
             <div className="field">
               <label className="field-label" htmlFor="agricultor-town">Pueblo</label>
-              <input id="agricultor-town" className="field-input" value={town} onChange={e => setTown(e.target.value)} required />
+              <input id="agricultor-town" className="field-input" disabled={saving} value={town} onChange={e => setTown(e.target.value)} required />
             </div>
             {profile.type === 'bonafide' ? (
               <>
                 <div className="field">
                   <label className="field-label" htmlFor="agricultor-farm">Nombre de la finca</label>
-                  <input id="agricultor-farm" className="field-input" value={farmName} onChange={e => setFarmName(e.target.value)} required />
+                  <input id="agricultor-farm" className="field-input" disabled={saving} value={farmName} onChange={e => setFarmName(e.target.value)} required />
                 </div>
                 <div className="field">
                   <label className="field-label" htmlFor="agricultor-cuerdas">Cuerdas</label>
-                  <input id="agricultor-cuerdas" className="field-input" type="number" inputMode="decimal" min="0.5" step="0.5" value={cuerdas} onChange={e => setCuerdas(e.target.value)} required />
+                  <input id="agricultor-cuerdas" className="field-input" disabled={saving} type="number" inputMode="decimal" min={CUERDAS_MIN} max={CUERDAS_MAX} step={CUERDAS_MIN} value={cuerdas} onChange={e => setCuerdas(e.target.value)} required />
                 </div>
               </>
             ) : (
               <div className="field">
                 <label className="field-label" htmlFor="agricultor-produces">Qué produces</label>
-                <input id="agricultor-produces" className="field-input" value={produces} onChange={e => setProduces(e.target.value)} required />
+                <input id="agricultor-produces" className="field-input" disabled={saving} value={produces} onChange={e => setProduces(e.target.value)} required />
               </div>
             )}
-            {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
+            {error && <p role="alert" style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
-              <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>Cancelar</button>
+              <button type="button" className="btn btn-ghost" disabled={saving} onClick={() => setEditing(false)}>Cancelar</button>
             </div>
           </form>
         )}

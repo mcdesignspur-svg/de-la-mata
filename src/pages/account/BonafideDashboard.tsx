@@ -14,7 +14,7 @@ export function BonafideDashboard({ profile }: { profile: BonafideProfile }) {
           Hola, {profile.name.split(' ')[0]}.
         </h1>
         <p className="lede" style={{ margin: 0 }}>
-          {profile.farmName} · {profile.town} · {profile.cuerdas} cuerdas
+          {profile.farmName} · {profile.town} · {profile.cuerdas} {profile.cuerdas === 1 ? 'cuerda' : 'cuerdas'}
         </p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>
           <span className="badge badge-bonafide">{Icons.check(11, '#E8A33D')} Bonafide · {profile.bonafideId}</span>

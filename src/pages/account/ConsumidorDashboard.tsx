@@ -57,6 +57,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const [household, setHousehold] = useState(String(profile.householdSize));
   const [pickupId, setPickupId] = useState(profile.pickupId);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [saved, setSaved] = useState(false);
   const [reorderNote, setReorderNote] = useState<{ id: string; message: string } | null>(null);
   const loadId = useRef(0);
@@ -169,6 +170,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
 
   const saveDetails = async (event: FormEvent) => {
     event.preventDefault();
+    if (savingRef.current) return;
     setSaveError(null);
     setSaved(false);
     const householdSize = Number(household);
@@ -180,6 +182,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
       setSaveError(PHONE_HINT);
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     const pickupChanged = pickupId !== profile.pickupId;
     try {
@@ -199,6 +202,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     } catch (err) {
       setSaveError(authErrorMessage(err) || 'No se pudieron guardar los cambios.');
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -419,7 +423,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         <p className="lede" style={{ margin: 0 }}>
           {profile.town} · {profile.householdSize} persona{profile.householdSize === 1 ? '' : 's'} en el hogar
         </p>
-        {saved && <p style={{ margin: '12px 0 0', color: 'var(--savia)' }}>Guardamos tus datos.</p>}
+        {saved && <p role="status" style={{ margin: '12px 0 0', color: 'var(--savia)' }}>Guardamos tus datos.</p>}
       </section>
 
       {catalogError && !catalogLoading && (
@@ -584,19 +588,19 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
             <form onSubmit={event => void saveDetails(event)} style={{ display: 'grid', gap: 12 }}>
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-name">Nombre</label>
-                <input id="cuenta-name" className="field-input" value={name} onChange={e => setName(e.target.value)} autoComplete="name" required />
+                <input id="cuenta-name" className="field-input" disabled={saving} value={name} onChange={e => setName(e.target.value)} autoComplete="name" required />
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-phone">Teléfono</label>
-                <input ref={phoneRef} id="cuenta-phone" className="field-input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} required />
+                <input ref={phoneRef} id="cuenta-phone" className="field-input" disabled={saving} type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} required />
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-town">Pueblo</label>
-                <input id="cuenta-town" className="field-input" value={town} onChange={e => setTown(e.target.value)} required />
+                <input id="cuenta-town" className="field-input" disabled={saving} value={town} onChange={e => setTown(e.target.value)} required />
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-household">Personas en el hogar</label>
-                <input id="cuenta-household" className="field-input" type="number" inputMode="numeric" min="1" max="20" step="1" value={household} onChange={e => setHousehold(e.target.value)} required />
+                <input id="cuenta-household" className="field-input" disabled={saving} type="number" inputMode="numeric" min="1" max="20" step="1" value={household} onChange={e => setHousehold(e.target.value)} required />
               </div>
               {catalogMissing ? (
                 <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
@@ -605,7 +609,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               ) : (
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-pickup">Punto de recogido</label>
-                <select id="cuenta-pickup" className="field-select" value={pickupId} onChange={e => setPickupId(e.target.value)} required>
+                <select id="cuenta-pickup" className="field-select" disabled={saving} value={pickupId} onChange={e => setPickupId(e.target.value)} required>
                   <option value="" disabled>Escoge un punto</option>
                   {pickupPoints.map(point => (
                     <option key={point.id} value={point.id}>{point.name}</option>
@@ -624,10 +628,10 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                 )}
               </div>
               )}
-              {saveError && <p style={{ color: 'var(--tierra)', margin: 0 }}>{saveError}</p>}
+              {saveError && <p role="alert" style={{ color: 'var(--tierra)', margin: 0 }}>{saveError}</p>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
-                <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>Cancelar</button>
+                <button type="button" className="btn btn-ghost" disabled={saving} onClick={() => setEditing(false)}>Cancelar</button>
               </div>
             </form>
           )}
