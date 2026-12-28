@@ -132,7 +132,23 @@ export function HomePage() {
   useEffect(() => subscribeCajitaChanged(() => { loadPickupNoticesRef.current(); }), []);
   useEffect(() => subscribeOrderChanged(() => { loadPickupNoticesRef.current(); }), []);
 
+  const seenSearch = useRef(params.toString());
+  const writtenSearch = useRef<string | null>(null);
   useEffect(() => {
+    const current = params.toString();
+    if (current !== seenSearch.current) {
+      seenSearch.current = current;
+      const own = current === writtenSearch.current;
+      writtenSearch.current = null;
+      // A link or the back button changed the address: show the filters it asks for.
+      if (!own) {
+        setQuery(params.get('q') ?? '');
+        setFilter(readKind(params.get('cultivo')));
+        setOrganicOnly(params.get('organica') === '1');
+        setSort(readSort(params.get('orden')));
+        return;
+      }
+    }
     const next = new URLSearchParams();
     const trimmed = query.trim();
     if (trimmed) next.set('q', trimmed);
@@ -140,7 +156,8 @@ export function HomePage() {
     if (organicOnly) next.set('organica', '1');
     if (sort !== 'disponible') next.set('orden', sort);
     const search = next.toString();
-    if (search === params.toString()) return;
+    if (search === current) return;
+    writtenSearch.current = search;
     navigate({ pathname: '/mercado', search: search ? `?${search}` : '', hash }, { replace: true });
   }, [query, filter, organicOnly, sort, params, hash, navigate]);
 
@@ -288,6 +305,7 @@ export function HomePage() {
           <button
             type="button"
             onClick={() => { setFilter('all'); setOrganicOnly(false); }}
+            aria-pressed={filter === 'all' && !organicOnly}
             className={`chip ${filter === 'all' && !organicOnly ? 'active' : ''}`}
           >
             Todo
@@ -295,6 +313,7 @@ export function HomePage() {
           <button
             type="button"
             onClick={() => setOrganicOnly(value => !value)}
+            aria-pressed={organicOnly}
             className={`chip ${organicOnly ? 'active' : ''}`}
           >
             Marca orgánica
@@ -304,6 +323,7 @@ export function HomePage() {
               key={c.kind}
               type="button"
               onClick={() => setFilter(current => current === c.kind ? 'all' : c.kind)}
+              aria-pressed={filter === c.kind}
               className={`chip ${filter === c.kind ? 'active' : ''}`}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
             >
