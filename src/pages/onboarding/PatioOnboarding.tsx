@@ -126,7 +126,7 @@ export function PatioOnboarding() {
               className="btn btn-primary"
               onClick={next}
               disabled={!stepValid}
-              style={{ flex: 1, opacity: stepValid ? 1 : 0.5 }}
+              style={{ flex: 1 }}
             >
               Continuar {Icons.arrow(16, '#F7F1E3')}
             </button>
@@ -199,7 +199,7 @@ export function PatioOnboarding() {
             <label className="field-label" htmlFor="p-monthly">Estimado mensual de venta</label>
             <select id="p-monthly" className="field-select"
               value={draft.monthlyEstimate} onChange={e => update({ monthlyEstimate: e.target.value })}>
-              <option value="">Escoge un rango…</option>
+              <option value="" disabled>Escoge un rango…</option>
               {monthlyOptions.map(o => <option key={o} value={o}>{o}</option>)}
             </select>
             <p className="mono" style={{ fontSize: 11, color: 'var(--muted)', margin: '4px 0 0' }}>

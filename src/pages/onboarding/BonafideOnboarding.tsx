@@ -127,7 +127,7 @@ export function BonafideOnboarding() {
               className="btn btn-primary"
               onClick={next}
               disabled={!stepValid}
-              style={{ flex: 1, opacity: stepValid ? 1 : 0.5 }}
+              style={{ flex: 1 }}
             >
               Continuar {Icons.arrow(16, '#F7F1E3')}
             </button>

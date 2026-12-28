@@ -385,6 +385,10 @@ button { font-family: inherit; }
   background: var(--crema);
   color: var(--savia);
 }
+.profile-menu-list button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .profile-menu-signout {
   border-top: 1px solid var(--line-soft) !important;
   color: var(--tierra) !important;
@@ -553,6 +557,13 @@ button { font-family: inherit; }
   border: 1px solid var(--line);
 }
 .btn-ghost:hover { background: rgba(34, 90, 64, 0.06); }
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn-primary:disabled:hover { background: var(--savia); }
+.btn-ghost:disabled:hover { background: transparent; }
 
 .text-link {
   display: inline-flex;

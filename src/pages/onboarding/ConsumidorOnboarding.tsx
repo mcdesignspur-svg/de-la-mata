@@ -133,7 +133,7 @@ export function ConsumidorOnboarding() {
               className="btn btn-primary"
               onClick={next}
               disabled={!stepValid}
-              style={{ flex: 1, opacity: stepValid ? 1 : 0.5 }}
+              style={{ flex: 1 }}
             >
               Continuar {Icons.arrow(16, '#F7F1E3')}
             </button>
@@ -250,7 +250,7 @@ export function ConsumidorOnboarding() {
             <label className="field-label" htmlFor="c-pickup">Punto de recogido</label>
             <select id="c-pickup" className="field-select"
               value={draft.pickupId} onChange={e => update({ pickupId: e.target.value })}>
-              <option value="">Escoge un punto</option>
+              <option value="" disabled>Escoge un punto</option>
               {pickupPoints.map(p => (
                 <option key={p.id} value={p.id}>
                   {p.name}
