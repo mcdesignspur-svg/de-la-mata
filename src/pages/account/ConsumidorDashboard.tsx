@@ -535,7 +535,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                       <div style={{ fontSize: 12, color: 'var(--muted)' }}>
                         {farm
                           ? <Link to={`/finca/${farm.slug}`} className="dest-link">{farm.name}</Link>
-                          : product.farmSlug}
+                          : 'Finca ya no está en el mercado'}
                         {' · '}
                         {formatQty(line.qty, product.unit)}
                       </div>
