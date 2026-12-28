@@ -26,6 +26,69 @@ function errorText(error: unknown, fallback: string): string {
   return error && typeof error === 'object' && 'message' in error && message === error.message ? fallback : message;
 }
 
+const DRAFT_PREFIX = 'dlm:cosecha:';
+const UNITS = ['lb', 'u', 'racimo', 'manojo'] as const;
+type ListingUnit = typeof UNITS[number];
+
+type ListingDraft = {
+  name: string;
+  kind: ProduceKind;
+  price: string;
+  stock: string;
+  unit: ListingUnit;
+  grade: FreshnessGrade;
+};
+
+const emptyDraft: ListingDraft = {
+  name: '',
+  kind: 'aguacate',
+  price: '3',
+  stock: '10',
+  unit: 'lb',
+  grade: 'A',
+};
+
+function isDraftEmpty(draft: ListingDraft): boolean {
+  return !draft.name.trim()
+    && draft.kind === emptyDraft.kind
+    && draft.price === emptyDraft.price
+    && draft.stock === emptyDraft.stock
+    && draft.unit === emptyDraft.unit
+    && draft.grade === emptyDraft.grade;
+}
+
+function readListingDraft(farmSlug: string | null): ListingDraft {
+  if (!farmSlug) return emptyDraft;
+  try {
+    const raw = window.sessionStorage.getItem(DRAFT_PREFIX + farmSlug);
+    if (!raw) return emptyDraft;
+    const stored = JSON.parse(raw) as Partial<ListingDraft>;
+    const kind = categories.some(category => category.kind === stored.kind) ? stored.kind as ProduceKind : emptyDraft.kind;
+    const unit = UNITS.includes(stored.unit as ListingUnit) ? stored.unit as ListingUnit : emptyDraft.unit;
+    const grade = stored.grade === 'A' || stored.grade === 'B' || stored.grade === 'C' ? stored.grade : emptyDraft.grade;
+    return {
+      name: typeof stored.name === 'string' ? stored.name.slice(0, 80) : emptyDraft.name,
+      kind,
+      price: typeof stored.price === 'string' ? stored.price : emptyDraft.price,
+      stock: typeof stored.stock === 'string' ? stored.stock : emptyDraft.stock,
+      unit,
+      grade,
+    };
+  } catch {
+    return emptyDraft;
+  }
+}
+
+function saveListingDraft(farmSlug: string | null, draft: ListingDraft) {
+  if (!farmSlug) return;
+  try {
+    if (isDraftEmpty(draft)) window.sessionStorage.removeItem(DRAFT_PREFIX + farmSlug);
+    else window.sessionStorage.setItem(DRAFT_PREFIX + farmSlug, JSON.stringify(draft));
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
 const MAX_AMOUNT = 99999999.99;
 
 function priceProblem(price: number): string | null {
@@ -56,12 +119,12 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
   const { ensureSession } = useProfile();
   const [rows, setRows] = useState<Listing[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [kind, setKind] = useState<ProduceKind>('aguacate');
-  const [price, setPrice] = useState('3');
-  const [stock, setStock] = useState('10');
-  const [unit, setUnit] = useState<'lb' | 'u' | 'racimo' | 'manojo'>('lb');
-  const [grade, setGrade] = useState<FreshnessGrade>('A');
+  const [name, setName] = useState(() => readListingDraft(farmSlug).name);
+  const [kind, setKind] = useState<ProduceKind>(() => readListingDraft(farmSlug).kind);
+  const [price, setPrice] = useState(() => readListingDraft(farmSlug).price);
+  const [stock, setStock] = useState(() => readListingDraft(farmSlug).stock);
+  const [unit, setUnit] = useState<ListingUnit>(() => readListingDraft(farmSlug).unit);
+  const [grade, setGrade] = useState<FreshnessGrade>(() => readListingDraft(farmSlug).grade);
 
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingRows, setLoadingRows] = useState(true);
@@ -109,6 +172,9 @@ export function ProducerListings({ farmSlug, pending }: { farmSlug: string | nul
   };
 
   useEffect(() => { void load(); }, [farmSlug]);
+  useEffect(() => {
+    saveListingDraft(farmSlug, { name, kind, price, stock, unit, grade });
+  }, [farmSlug, name, kind, price, stock, unit, grade]);
   useRefreshOnVisible(() => { void load(); }, Boolean(farmSlug) && !pending);
   useRefreshWhileVisible(() => { void load(); }, Boolean(farmSlug) && !pending);
   const loadRef = useRef(load);
