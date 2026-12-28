@@ -29,7 +29,7 @@ export function SessionSection() {
     <section className="container" style={{ marginBottom: 80 }}>
       <h2 className="section-title" style={{ marginBottom: 16 }}>Sesión</h2>
       <div className="card card-pad" style={{ padding: 16 }}>
-        <p style={{ margin: '0 0 12px', fontSize: 14, color: 'var(--muted)' }}>
+        <p style={{ margin: '0 0 12px', fontSize: 14, color: 'var(--muted)', overflowWrap: 'anywhere' }}>
           {email ? `Estás en ${email}.` : 'La sesión está abierta en este teléfono.'}
         </p>
         {error && <p style={{ color: 'var(--tierra)', margin: '0 0 12px' }}>{error}</p>}
