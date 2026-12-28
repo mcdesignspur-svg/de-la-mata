@@ -14,6 +14,7 @@ import { labelOrderStatus } from '../lib/orderStatus';
 import { labelCajitaSize } from '../lib/cajita';
 import { usePickupNotices } from '../lib/usePickupNotices';
 import { rememberMarketSearch } from '../lib/marketReturn';
+import { useAnchorScroll } from '../lib/pageScroll';
 
 type MarketSort = 'disponible' | 'precio-asc' | 'precio-desc' | 'nombre';
 
@@ -56,7 +57,7 @@ export function HomePage() {
   const { profile, userId, loading: sessionLoading, sessionError } = useProfile();
   const isFarmer = profile?.type === 'bonafide' || profile?.type === 'patio';
   const { hash } = useLocation();
-  const { products, farms, loading, getPickupById } = useCatalog();
+  const { products, farms, loading, error: catalogError, getPickupById } = useCatalog();
   const { openOrders, cajita } = usePickupNotices();
   const firstName = profile?.name.split(' ')[0];
   const hello = greetingForNow();
@@ -127,10 +128,7 @@ export function HomePage() {
     return farms.filter(farm => slugs.has(farm.slug) || farmMatchesQuery(farm, q));
   }, [farms, filtered, query]);
 
-  useEffect(() => {
-    if (loading || hash !== '#fincas') return;
-    document.getElementById('fincas')?.scrollIntoView({ block: 'start' });
-  }, [loading, hash, visibleFarms.length]);
+  useAnchorScroll(!loading && !catalogError, '#fincas');
 
   return (
     <CatalogStatus>

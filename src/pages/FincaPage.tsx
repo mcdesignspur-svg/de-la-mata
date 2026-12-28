@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { Icons, ProduceGlyph } from '../components/primitives';
 import { ProductCard } from '../components/ProductCard';
 import { FarmerShopNote } from '../components/FarmerShopNote';
@@ -7,19 +6,14 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { unitDisplay } from '../data/products';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { marketReturnHref } from '../lib/marketReturn';
+import { useAnchorScroll } from '../lib/pageScroll';
 
 export function FincaPage() {
   const { slug } = useParams();
-  const { hash } = useLocation();
   const { getFarmBySlug, getProductsByFarm, loading, error } = useCatalog();
   const farm = slug ? getFarmBySlug(slug) : undefined;
-  const productCount = farm ? getProductsByFarm(farm.slug).length : 0;
 
-  useEffect(() => {
-    if (loading || !hash) return;
-    const node = document.getElementById(hash.slice(1));
-    node?.scrollIntoView({ block: 'start' });
-  }, [loading, hash, productCount, slug]);
+  useAnchorScroll(!loading && !error);
 
   if (loading || error) {
     return <CatalogStatus eyebrow="Finca"><span /></CatalogStatus>;
@@ -141,16 +135,16 @@ export function FincaPage() {
               <div className="serif farm-stat-value">{farm.cuerdas}</div>
               <div className="eyebrow farm-stat-label">{farm.cuerdas === 1 ? 'cuerda' : 'cuerdas'}</div>
             </div>
-            <a href="#comprar" className="card card-pad farm-stat farm-stat-link">
+            <Link to={{ hash: '#comprar' }} className="card card-pad farm-stat farm-stat-link">
               <div className="serif farm-stat-value">{products.length}</div>
               <div className="eyebrow farm-stat-label">{products.length === 1 ? 'producto' : 'productos'}</div>
-            </a>
-            <a href="#comprar" className="card card-pad farm-stat farm-stat-link">
+            </Link>
+            <Link to={{ hash: '#comprar' }} className="card card-pad farm-stat farm-stat-link">
               <div className="serif farm-stat-value">{products.filter(product => product.stock > 0).length}</div>
               <div className="eyebrow farm-stat-label">
                 {products.filter(product => product.stock > 0).length === 1 ? 'disponible' : 'disponibles'}
               </div>
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -180,9 +174,9 @@ export function FincaPage() {
         ) : (
           <div className="noscroll" style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4 }}>
             {products.map(product => (
-              <a
+              <Link
                 key={product.id}
-                href={`#producto-${product.id}`}
+                to={{ hash: `#producto-${product.id}` }}
                 className="card"
                 style={{ flexShrink: 0, width: 120, padding: 12, color: 'inherit', textDecoration: 'none' }}
               >
@@ -196,7 +190,7 @@ export function FincaPage() {
                 }}>
                   {product.stock > 0 ? `${product.stock} ${unitDisplay(product.unit, product.stock)}` : 'Agotado'}
                 </div>
-              </a>
+              </Link>
             ))}
           </div>
         )}
