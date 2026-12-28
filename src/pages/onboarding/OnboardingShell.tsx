@@ -77,17 +77,27 @@ export function OnboardingShell({
         {eyebrow && <div className="eyebrow">{eyebrow}</div>}
         {title && <h1 className="onboarding-title serif">{title}</h1>}
         {subtitle && <p className="onboarding-subtitle">{subtitle}</p>}
-        <div
-          className="onboarding-content"
-          onKeyDown={onEnter ? event => {
-            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-            if (!(event.target instanceof HTMLInputElement)) return;
-            event.preventDefault();
-            onEnter();
-          } : undefined}
-        >
-          {children}
-        </div>
+        {onEnter ? (
+          // A form lets password managers offer to save the new account.
+          <form
+            className="onboarding-content"
+            noValidate
+            onSubmit={event => {
+              event.preventDefault();
+              onEnter();
+            }}
+            onKeyDown={event => {
+              if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+              if (!(event.target instanceof HTMLInputElement)) return;
+              event.preventDefault();
+              onEnter();
+            }}
+          >
+            {children}
+          </form>
+        ) : (
+          <div className="onboarding-content">{children}</div>
+        )}
       </main>
 
       {footer && (
