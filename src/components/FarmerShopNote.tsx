@@ -13,7 +13,7 @@ export function FarmerShopNote({ farmSlug }: { farmSlug?: string }) {
           : 'Estás viendo el mercado con tu cuenta de agricultor. Para reservar hace falta una cuenta de consumidor.'}
       </p>
       {own && (
-        <Link to="/cuenta" className="btn btn-ghost" style={{ marginTop: 12 }}>Ir a mi panel</Link>
+        <Link to="/cuenta#publicar" className="btn btn-ghost" style={{ marginTop: 12 }}>Editar mi cosecha</Link>
       )}
     </div>
   );

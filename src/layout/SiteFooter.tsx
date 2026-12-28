@@ -48,7 +48,7 @@ export function SiteFooter() {
               <li><Link to="/agricultores">Para agricultores</Link></li>
               {profile ? (
                 profile.type !== 'consumidor' && profile.status === 'active' && (
-                  <li><Link to="/cuenta">Publicar cosecha</Link></li>
+                  <li><Link to="/cuenta#publicar">Publicar cosecha</Link></li>
                 )
               ) : sessionKnown && (
                 <>
