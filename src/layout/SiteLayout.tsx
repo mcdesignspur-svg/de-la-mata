@@ -4,8 +4,7 @@ import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { useCart } from '../cart/CartContext';
 import { OfflineNotice, useOffline } from '../components/OfflineNotice';
-
-const scrollByEntry = new Map<string, number>();
+import { markRestored, scrollByEntry } from '../lib/pageScroll';
 
 export function SiteLayout() {
   const { pathname, hash, key } = useLocation();
@@ -17,9 +16,15 @@ export function SiteLayout() {
   const showAddedNotice = Boolean(notice) && !(pathname === '/checkout' && noticeKind === 'added');
 
   useEffect(() => {
+    // The browser would otherwise jump to the section in the address when going back.
+    const browserMode = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
     const remember = () => scrollByEntry.set(entryRef.current, window.scrollY);
     window.addEventListener('scroll', remember, { passive: true });
-    return () => window.removeEventListener('scroll', remember);
+    return () => {
+      window.removeEventListener('scroll', remember);
+      window.history.scrollRestoration = browserMode;
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -28,10 +33,12 @@ export function SiteLayout() {
     entryRef.current = key;
     pathRef.current = pathname;
     if (previous !== key && samePage) {
+      markRestored(null);
       scrollByEntry.set(key, window.scrollY);
       return;
     }
     const saved = navigationType === 'POP' ? scrollByEntry.get(key) : undefined;
+    markRestored(saved != null ? key : null);
     if (saved != null) {
       window.scrollTo({ top: saved });
       return;

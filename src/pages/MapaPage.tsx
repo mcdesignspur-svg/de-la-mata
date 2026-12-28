@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Icons } from '../components/primitives';
 import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
@@ -9,6 +9,7 @@ import { formatPickupDate, formatPickupWhen, formatSchedule, labelPickupType, pi
 import { labelOrderStatus } from '../lib/orderStatus';
 import { labelCajitaSize } from '../lib/cajita';
 import { usePickupNotices } from '../lib/usePickupNotices';
+import { wasRestored } from '../lib/pageScroll';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
 
 export function MapaPage() {
@@ -16,6 +17,9 @@ export function MapaPage() {
   const { itemCount } = useCart();
   const { profile } = useProfile();
   const [params, setParams] = useSearchParams();
+  const { key } = useLocation();
+  const entryRef = useRef(key);
+  entryRef.current = key;
   const requestedPickup = params.get('punto') ?? '';
   const [selectedPickup, setSelectedPickup] = useState('');
   const { openOrders, cajita, ready: ordersReady } = usePickupNotices();
@@ -45,7 +49,7 @@ export function MapaPage() {
     if (!requestedPickup || !pickupIds.split(',').includes(requestedPickup)) return;
     setSelectedPickup(requestedPickup);
     savePickupChoice(requestedPickup);
-    if (hasPickupNotice) return;
+    if (hasPickupNotice || wasRestored(entryRef.current)) return;
     requestAnimationFrame(() => {
       detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
