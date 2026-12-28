@@ -1,3 +1,4 @@
+import { labelCajitaSize, readCajitaSize } from '../../lib/cajita';
 import { PickupOptions } from '../../components/PickupOptions';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -48,7 +49,9 @@ export function ConsumidorOnboarding() {
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
 
-  const returnPickup = returnTo ? new URLSearchParams(returnTo.split('#')[0]?.split('?')[1] ?? '').get('punto') ?? '' : '';
+  const returnQuery = new URLSearchParams(returnTo ? returnTo.split('#')[0]?.split('?')[1] ?? '' : '');
+  const returnPickup = returnQuery.get('punto') ?? '';
+  const returnSize = returnTo?.startsWith('/cajita') ? readCajitaSize(returnQuery.get('tamano')) : null;
   const prefilled = useRef(false);
   useEffect(() => {
     if (prefilled.current || pickupPoints.length === 0) return;
@@ -140,7 +143,9 @@ export function ConsumidorOnboarding() {
   const nextSteps = destinationPath === '/checkout'
     ? ['Al crear la cuenta volvemos a tu carrito para que confirmes la reserva', 'El cobro todavía no se hace en la app.', pickupStep]
     : destinationPath === '/cajita'
-      ? ['Al crear la cuenta te llevamos a escoger el tamaño de tu primera cajita', 'Reservas la cajita ahora. El cobro todavía no se hace en la app.', pickupStep]
+      ? [returnSize
+        ? `Al crear la cuenta volvemos a tu cajita ${labelCajitaSize(returnSize)} para que la confirmes`
+        : 'Al crear la cuenta te llevamos a escoger el tamaño de tu primera cajita', 'Reservas la cajita ahora. El cobro todavía no se hace en la app.', pickupStep]
       : destinationPath === '/mercado'
         ? ['Al crear la cuenta te llevamos al mercado para escoger producto', 'Añades productos al carrito y reservas el recogido', pickupStep]
         : [`Al crear la cuenta volvemos a ${destinationName}`, 'Añades productos al carrito y reservas el recogido', pickupStep];
@@ -239,9 +244,10 @@ export function ConsumidorOnboarding() {
               placeholder="2"/>
             {householdValid ? (
               <p className="mono" style={{ fontSize: 11, color: 'var(--muted)', margin: '4px 0 0' }}>
-                {household <= 2 && 'Sugerimos cajita Pareja · 6 lb'}
-                {household > 2 && household <= 4 && 'Sugerimos cajita Familia · 12 lb'}
-                {household > 4 && 'Sugerimos cajita Comunidad · 20 lb'}
+                {returnSize ? `Escogiste la cajita ${labelCajitaSize(returnSize)}`
+                  : household <= 2 ? 'Sugerimos cajita Pareja · 6 lb'
+                  : household <= 4 ? 'Sugerimos cajita Familia · 12 lb'
+                  : 'Sugerimos cajita Comunidad · 20 lb'}
               </p>
             ) : (
               <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--tierra)' }}>
