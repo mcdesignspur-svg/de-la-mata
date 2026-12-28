@@ -58,7 +58,8 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const [pickupId, setPickupId] = useState(profile.pickupId);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [reorderNote, setReorderNote] = useState<string | null>(null);
+  const [reorderNote, setReorderNote] = useState<{ id: string; message: string } | null>(null);
+  const loadId = useRef(0);
   const [cancellingId, setCancellingId] = useState('');
   const cancellingRef = useRef(false);
   const [cancelError, setCancelError] = useState<{ id: string; message: string } | null>(null);
@@ -76,6 +77,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const phoneRef = useRef<HTMLInputElement>(null);
 
   const load = async (quiet = false) => {
+    const request = ++loadId.current;
     if (!quiet) setLoadingOrders(true);
     const [{ data: orderRows, error: orderError }, { data: cajitaRows, error: cajitaLoadError }] = await Promise.all([
       neon
@@ -91,6 +93,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         .order('created_at', { ascending: false })
         .limit(1),
     ]);
+    if (request !== loadId.current) return;
     setCajitaLoading(false);
     if (!cajitaLoadError) {
       setCajita(((cajitaRows ?? []) as CajitaRow[])[0] ?? null);
@@ -128,6 +131,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         .select('order_id, product_id, name, qty, farm_slug')
         .in('order_id', nextOrders.map(order => order.id))
       : withFarmStatus;
+    if (request !== loadId.current) return;
     setOrders(nextOrders);
     if (itemResult.error) {
       const message = authErrorMessage(itemResult.error);
@@ -189,7 +193,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
 
   const reorder = (orderId: string) => {
     if (catalogMissing) {
-      setReorderNote(CATALOG_REORDER_NOTE);
+      setReorderNote({ id: orderId, message: CATALOG_REORDER_NOTE });
       return;
     }
     setReorderNote(null);
@@ -211,7 +215,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
       added += 1;
     }
     if (added === 0) {
-      setReorderNote('Nada de esa reserva está disponible ahora.');
+      setReorderNote({ id: orderId, message: 'Nada de esa reserva está disponible ahora.' });
       return;
     }
     if (skipped > 0 || reduced > 0) {
@@ -251,6 +255,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         }
         return;
       }
+      loadId.current += 1;
       setOrders(current => current.map(order => order.id === id ? { ...order, status: 'cancelado' } : order));
       announceOrderChanged();
       await load(true);
@@ -374,6 +379,9 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
             <button type="button" className="btn btn-ghost" disabled={Boolean(cancellingId)} onClick={() => void cancelOrder(order.id)}>
               {cancellingId === order.id ? 'Cancelando…' : 'Cancelar reserva'}
             </button>
+          )}
+          {reorderNote?.id === order.id && (reorderNote.message !== CATALOG_REORDER_NOTE || catalogMissing) && (
+            <p role="status" style={{ margin: 0, fontSize: 14, color: 'var(--ink-soft)', width: '100%' }}>{reorderNote.message}</p>
           )}
           {canCancel && cancelError?.id === order.id && (
             <p role="alert" style={{ margin: 0, fontSize: 14, color: 'var(--tierra)', width: '100%' }}>{cancelError.message}</p>
@@ -625,9 +633,6 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
           >
             Intentar de nuevo
           </button>
-        )}
-        {reorderNote && (reorderNote !== CATALOG_REORDER_NOTE || catalogMissing) && (
-          <p style={{ color: 'var(--savia)' }}>{reorderNote}</p>
         )}
         {loadingOrders ? (
           <div className="card card-pad" style={{ color: 'var(--muted)' }}>Cargando tus reservas…</div>
