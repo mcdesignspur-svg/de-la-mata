@@ -14,6 +14,7 @@ import { unitDisplay } from '../data/products';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
 import { announceCajitaChanged, subscribeCajitaChanged } from '../lib/cajitaSync';
+import { readCajitaSize } from '../lib/cajita';
 
 const sizes: { id: 'pareja' | 'familia' | 'comunidad'; label: string; weight: string; price: number; serves: string }[] = [
   { id: 'pareja',    label: 'Pareja',    weight: '6 lb',  price: 28, serves: '2 personas · semana' },
@@ -64,9 +65,10 @@ export function CajitaPage() {
     .sort((a, b) => a.name.localeCompare(b.name, 'es'))
     .slice(0, 6);
   const { profile, userId, loading: sessionLoading, sessionError, saveProfile, ensureSession } = useProfile();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
-  const [size, setSize] = useState<'pareja' | 'familia' | 'comunidad'>('familia');
+  const requestedSize = readCajitaSize(params.get('tamano'));
+  const [size, setSize] = useState<'pareja' | 'familia' | 'comunidad'>(requestedSize ?? 'familia');
   const [pickup, setPickup] = useState('');
   const [email, setEmail] = useState(profile?.email ?? '');
   const [name, setName] = useState(profile?.name ?? '');
@@ -80,7 +82,7 @@ export function CajitaPage() {
   const [saving, setSaving] = useState(false);
   const [statusChange, setStatusChange] = useState<CajitaReservation['status'] | null>(null);
   const savingRef = useRef(false);
-  const sizeChosen = useRef(false);
+  const sizeChosen = useRef(Boolean(requestedSize));
   const editingRef = useRef(false);
   editingRef.current = editing;
   const reservationLoad = useRef(0);
@@ -363,6 +365,10 @@ export function CajitaPage() {
   const reservedSize = reservation ? sizes.find(s => s.id === reservation.size) ?? selected : selected;
   const selectedPoint = pickupPoints.find(p => p.id === selectedPickup);
   const nextPickup = selectedPoint ? formatPickupWhen(selectedPoint.schedule) : '';
+  const returnQuery = new URLSearchParams();
+  if (selectedPickup) returnQuery.set('punto', selectedPickup);
+  if (requestedSize) returnQuery.set('tamano', requestedSize);
+  const cajitaReturn = returnQuery.toString() ? `/cajita?${returnQuery}` : '/cajita';
 
   if (!sessionLoading && !userId && sessionError) return <SessionCheckStatus eyebrow="Cajita Local" />;
 
@@ -496,6 +502,12 @@ export function CajitaPage() {
                 onClick={() => {
                   sizeChosen.current = true;
                   setSize(s.id);
+                  if (!reservation) {
+                    // Keep the choice in the address so it survives signing in or reloading.
+                    const next = new URLSearchParams(params);
+                    next.set('tamano', s.id);
+                    setParams(next, { replace: true });
+                  }
                 }}
                 className="card"
                 style={cardStyle}
@@ -706,13 +718,13 @@ export function CajitaPage() {
                   <p style={{ margin: 0, color: 'var(--muted)' }}>Cargando tu cuenta…</p>
                 ) : !userId ? (
                   <>
-                    <Link to={loginHref(selectedPickup ? `/cajita?punto=${selectedPickup}` : '/cajita')} className="btn btn-primary" style={{ width: '100%' }}>Entra para reservar</Link>
+                    <Link to={loginHref(cajitaReturn)} className="btn btn-primary" style={{ width: '100%' }}>Entra para reservar</Link>
                     <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
-                      ¿No tienes cuenta? <Link to={withReturnTo('/onboarding/consumidor', selectedPickup ? `/cajita?punto=${selectedPickup}` : '/cajita')} className="text-link">Crear una</Link>
+                      ¿No tienes cuenta? <Link to={withReturnTo('/onboarding/consumidor', cajitaReturn)} className="text-link">Crear una</Link>
                     </p>
                   </>
                 ) : !profile ? (
-                  <Link to={withReturnTo('/onboarding/consumidor', selectedPickup ? `/cajita?punto=${selectedPickup}` : '/cajita')} className="btn btn-primary" style={{ width: '100%' }}>
+                  <Link to={withReturnTo('/onboarding/consumidor', cajitaReturn)} className="btn btn-primary" style={{ width: '100%' }}>
                     Completa tu cuenta para reservar
                   </Link>
                 ) : profile.type !== 'consumidor' ? (

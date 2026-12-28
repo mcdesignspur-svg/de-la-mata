@@ -10,6 +10,13 @@ const statusLabel: Record<string, string> = {
   cancelada: 'Cancelada',
 };
 
+export type CajitaSize = 'pareja' | 'familia' | 'comunidad';
+
+/** The cajita size chosen before signing in, carried in the address. */
+export function readCajitaSize(value: string | null | undefined): CajitaSize | null {
+  return value === 'pareja' || value === 'familia' || value === 'comunidad' ? value : null;
+}
+
 export function labelCajitaSize(size: string): string {
   return sizeLabel[size] ?? size;
 }
