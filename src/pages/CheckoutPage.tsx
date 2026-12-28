@@ -103,7 +103,7 @@ function reservationCopy(status: string): { eyebrow: string; title: string; note
 }
 
 export function CheckoutPage() {
-  const { lines, emptiedInOtherTab, add, setQty, remove, subtotal, clear, announce } = useCart();
+  const { lines, emptiedInOtherTab, refill, setQty, remove, subtotal, clear } = useCart();
   const { getProductById, getFarmBySlug, pickupPoints, reload } = useCatalog();
   const { profile, userId, loading: sessionLoading, sessionError, saveProfile, ensureSession } = useProfile();
   const navigate = useNavigate();
@@ -524,7 +524,7 @@ export function CheckoutPage() {
 
   const reorderReservation = () => {
     setReorderNote(null);
-    let added = 0;
+    const wanted: { productId: string; qty: number }[] = [];
     let skipped = 0;
     let reduced = 0;
     for (const item of shownItems) {
@@ -533,20 +533,17 @@ export function CheckoutPage() {
         skipped += 1;
         continue;
       }
-      const wanted = Number(item.qty);
-      const qty = Math.min(wanted, product.stock);
-      if (qty < wanted) reduced += 1;
-      if (lines.some(line => line.productId === item.id)) setQty(item.id, qty);
-      else add(item.id, qty);
-      added += 1;
+      const qty = Math.min(Number(item.qty), product.stock);
+      if (qty < Number(item.qty)) reduced += 1;
+      wanted.push({ productId: item.id, qty });
     }
-    if (added === 0) {
+    if (wanted.length === 0) {
       setReorderNote('Nada de esa reserva está disponible ahora.');
       return;
     }
-    if (skipped > 0 || reduced > 0) {
-      announce('Pusimos en el carrito lo que sigue disponible. Revisa las cantidades antes de reservar.');
-    }
+    refill(wanted, skipped > 0 || reduced > 0
+      ? 'Pusimos en el carrito lo que sigue disponible. Revisa las cantidades antes de reservar.'
+      : undefined);
     setConfirmedId(null);
     setConfirmedItems([]);
     setSavedOrder(null);
