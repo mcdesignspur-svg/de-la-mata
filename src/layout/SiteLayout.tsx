@@ -3,10 +3,12 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { useCart } from '../cart/CartContext';
+import { OfflineNotice, useOffline } from '../components/OfflineNotice';
 
 export function SiteLayout() {
   const { pathname, hash } = useLocation();
   const { notice, noticeKind, dismissNotice, itemCount } = useCart();
+  const offline = useOffline();
   const showAddedNotice = Boolean(notice) && !(pathname === '/checkout' && noticeKind === 'added');
 
   useEffect(() => {
@@ -19,7 +21,7 @@ export function SiteLayout() {
 
   useLayoutEffect(() => {
     const root = document.documentElement;
-    const node = document.querySelector('.cart-notice');
+    const node = document.querySelector('.site-notices');
     if (!(node instanceof HTMLElement)) {
       root.style.setProperty('--cart-notice-h', '0px');
       return;
@@ -34,22 +36,27 @@ export function SiteLayout() {
       observer.disconnect();
       root.style.setProperty('--cart-notice-h', '0px');
     };
-  }, [notice, showAddedNotice]);
+  }, [notice, showAddedNotice, offline]);
 
   return (
     <div className="site-shell">
       <SiteHeader />
-      {notice && showAddedNotice && (
-        <div className="cart-notice" role="status">
-          <div className="container cart-notice-inner">
-            <p>{notice}</p>
-            <div className="cart-notice-actions">
-              {(noticeKind === 'added' || (pathname !== '/checkout' && itemCount > 0)) && (
-                <Link to="/checkout">Ver carrito</Link>
-              )}
-              <button type="button" onClick={dismissNotice}>Cerrar</button>
+      {(offline || (notice && showAddedNotice)) && (
+        <div className="site-notices">
+          {offline && <OfflineNotice />}
+        {notice && showAddedNotice && (
+          <div className="cart-notice" role="status">
+            <div className="container cart-notice-inner">
+              <p>{notice}</p>
+              <div className="cart-notice-actions">
+                {(noticeKind === 'added' || (pathname !== '/checkout' && itemCount > 0)) && (
+                  <Link to="/checkout">Ver carrito</Link>
+                )}
+                <button type="button" onClick={dismissNotice}>Cerrar</button>
+              </div>
             </div>
           </div>
+        )}
         </div>
       )}
       <main className="site-main">

@@ -97,10 +97,19 @@ button { font-family: inherit; }
   flex: 1;
   background: var(--hueso);
 }
-.cart-notice {
+.site-notices {
   position: sticky;
   top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
   z-index: 40;
+}
+.offline-notice {
+  background: var(--ink);
+  color: var(--crema);
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 10px 0;
+}
+.cart-notice {
   background: #FAEBC2;
   color: #5a4a2a;
   border-bottom: 1px solid rgba(184, 98, 58, 0.18);
