@@ -62,6 +62,7 @@ export function PatioOnboarding() {
     scrollOnboardingTop();
   };
   const back = () => {
+    setError(null);
     if (step > 1) { setStep(s => s - 1); scrollOnboardingTop(); }
   };
 
@@ -131,9 +132,12 @@ export function PatioOnboarding() {
             </button>
           </>
         ) : (
-          <button type="button" className="btn btn-primary" onClick={() => void finish()} disabled={saving} style={{ width: '100%' }}>
-            {saving ? 'Guardando…' : userId ? 'Guardar perfil' : 'Crear cuenta'}
-          </button>
+          <>
+            <button type="button" className="btn btn-ghost" onClick={back} disabled={saving}>Atrás</button>
+            <button type="button" className="btn btn-primary" onClick={() => void finish()} disabled={saving} style={{ flex: 1 }}>
+              {saving ? 'Guardando…' : userId ? 'Guardar perfil' : 'Crear cuenta'}
+            </button>
+          </>
         )
       }
     >
