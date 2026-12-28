@@ -28,6 +28,8 @@ export type Product = {
   unit: 'lb' | 'u' | 'racimo' | 'manojo';
   organic: boolean;
   freshness: Freshness;
+  /** When the listing was recorded. Used to age notes like “hoy” and “ayer”. */
+  createdAt?: string;
 };
 
 export const products: Product[] = [
@@ -153,13 +155,28 @@ export function freshnessNote(grade: FreshnessGrade): string {
   return 'consumo inmediato';
 }
 
-function roastDateLabel(hoursAgo: number): string {
-  const when = new Date(Date.now() - Math.max(0, hoursAgo) * 3600_000);
-  return when.toLocaleDateString('es-PR', {
+function harvestInstant(product: Product): Date {
+  const recorded = product.createdAt ? new Date(product.createdAt).getTime() : Date.now();
+  const base = Number.isFinite(recorded) ? recorded : Date.now();
+  return new Date(base - Math.max(0, product.freshness.harvestedHoursAgo) * 3600_000);
+}
+
+function prDay(date: Date): string {
+  return date.toLocaleDateString('en-CA', { timeZone: 'America/Puerto_Rico' });
+}
+
+function dayMonth(date: Date): string {
+  return date.toLocaleDateString('es-PR', {
     day: 'numeric',
     month: 'long',
     timeZone: 'America/Puerto_Rico',
   });
+}
+
+function datedHarvestNote(note: string, harvest: Date): string {
+  const verb = note.trim().split(/\s+/)[0] ?? 'Cosechado';
+  const label = verb.charAt(0).toUpperCase() + verb.slice(1).toLowerCase();
+  return `${label} el ${dayMonth(harvest)}`;
 }
 
 /** Harvest note, unless it only repeats the grade already on the card. */
@@ -167,8 +184,15 @@ export function visibleFreshnessNote(product: Product): string {
   const note = product.freshness.note.trim();
   if (!note) return '';
   if (note.toLowerCase() === freshnessNote(product.freshness.grade)) return '';
+  const harvest = harvestInstant(product);
   // A roast day without the month goes stale as soon as the calendar moves on.
-  if (/^tostado el \d{1,2}$/i.test(note)) return `Tostado el ${roastDateLabel(product.freshness.harvestedHoursAgo)}`;
+  if (/^tostado el \d{1,2}$/i.test(note)) return `Tostado el ${dayMonth(harvest)}`;
+  const harvestDay = prDay(harvest);
+  const today = prDay(new Date());
+  const yesterday = prDay(new Date(Date.now() - 86400_000));
+  if (/\bconsumir hoy\b/i.test(note)) return note.charAt(0).toUpperCase() + note.slice(1);
+  if (/\bhoy\b/i.test(note) && harvestDay !== today) return datedHarvestNote(note, harvest);
+  if (/\bayer\b/i.test(note) && harvestDay !== yesterday) return datedHarvestNote(note, harvest);
   return note.charAt(0).toUpperCase() + note.slice(1);
 }
 

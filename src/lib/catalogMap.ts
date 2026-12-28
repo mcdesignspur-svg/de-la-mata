@@ -38,6 +38,7 @@ type ProductRow = {
   harvested_hours_ago: number;
   price_multiplier: number | string;
   active: boolean;
+  created_at?: string;
 };
 
 type PickupRow = {
@@ -93,6 +94,7 @@ export function mapProduct(row: ProductRow): Product & { stock: number; active: 
     organic: row.organic,
     stock: num(row.stock),
     active: row.active,
+    createdAt: row.created_at,
     freshness: {
       grade: row.freshness_grade,
       note: row.freshness_note,
