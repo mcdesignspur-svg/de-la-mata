@@ -70,11 +70,6 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   }, [reload]);
   useRefreshOnVisible(() => { void reload(); });
   useRefreshWhileVisible(() => { void reload(); });
-  useEffect(() => {
-    const onOnline = () => { void reload(); };
-    window.addEventListener('online', onOnline);
-    return () => window.removeEventListener('online', onOnline);
-  }, [reload]);
   const reloadRef = useRef(reload);
   reloadRef.current = reload;
   useEffect(() => subscribeOrderChanged(() => { void reloadRef.current(); }), []);

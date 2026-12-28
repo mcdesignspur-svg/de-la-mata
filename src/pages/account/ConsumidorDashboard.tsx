@@ -111,8 +111,8 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
       return;
     }
     const nextOrders = (orderRows ?? []) as OrderRow[];
-    setOrders(nextOrders);
     if (nextOrders.length === 0) {
+      setOrders(nextOrders);
       setItems([]);
       setError(null);
       setLoadingOrders(false);
@@ -128,6 +128,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         .select('order_id, product_id, name, qty, farm_slug')
         .in('order_id', nextOrders.map(order => order.id))
       : withFarmStatus;
+    setOrders(nextOrders);
     if (itemResult.error) {
       const message = authErrorMessage(itemResult.error);
       setError(message !== itemResult.error.message ? message : 'No se pudieron cargar los productos de tus reservas.');
