@@ -153,11 +153,22 @@ export function freshnessNote(grade: FreshnessGrade): string {
   return 'consumo inmediato';
 }
 
+function roastDateLabel(hoursAgo: number): string {
+  const when = new Date(Date.now() - Math.max(0, hoursAgo) * 3600_000);
+  return when.toLocaleDateString('es-PR', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'America/Puerto_Rico',
+  });
+}
+
 /** Harvest note, unless it only repeats the grade already on the card. */
 export function visibleFreshnessNote(product: Product): string {
   const note = product.freshness.note.trim();
   if (!note) return '';
   if (note.toLowerCase() === freshnessNote(product.freshness.grade)) return '';
+  // A roast day without the month goes stale as soon as the calendar moves on.
+  if (/^tostado el \d{1,2}$/i.test(note)) return `Tostado el ${roastDateLabel(product.freshness.harvestedHoursAgo)}`;
   return note.charAt(0).toUpperCase() + note.slice(1);
 }
 
