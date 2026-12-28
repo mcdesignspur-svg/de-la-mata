@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { sessionEndedNotice, useProfile } from '../auth/ProfileContext';
 import { authErrorMessage } from '../lib/neon';
@@ -18,6 +18,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
 
   const buyerReturn = isBuyerReturn(next);
   const createTo = buyerReturn
@@ -28,6 +29,8 @@ export function LoginPage() {
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -40,6 +43,7 @@ export function LoginPage() {
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -94,6 +98,7 @@ export function LoginPage() {
           <label className="field-label" htmlFor="login-email">Correo</label>
           <input
             id="login-email"
+            disabled={busy}
             className="field-input"
             type="email"
             autoComplete="email"
@@ -105,6 +110,7 @@ export function LoginPage() {
         <div className="field">
           <label className="field-label" htmlFor="login-password">Contraseña</label>
           <PasswordField
+            disabled={busy}
             id="login-password"
             autoComplete="current-password"
             value={password}

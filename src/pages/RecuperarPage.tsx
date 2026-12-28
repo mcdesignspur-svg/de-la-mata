@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { OnboardingShell } from './onboarding/OnboardingShell';
 import { authErrorMessage, neon } from '../lib/neon';
@@ -15,9 +15,12 @@ export function RecuperarPage() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -33,6 +36,7 @@ export function RecuperarPage() {
         ? 'No se pudo enviar el enlace. Inténtalo de nuevo.'
         : message);
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -75,6 +79,7 @@ export function RecuperarPage() {
             <label className="field-label" htmlFor="recuperar-email">Correo</label>
             <input
               id="recuperar-email"
+              disabled={busy}
               className="field-input"
               type="email"
               autoComplete="email"
