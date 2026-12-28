@@ -78,7 +78,12 @@ export function CheckoutPage() {
   const reservationRequested = params.has('reserva');
   const requestedReservation = params.get('reserva') ?? '';
   const reservationId = ORDER_ID.test(requestedReservation) ? requestedReservation : '';
-  const [confirmedId, setConfirmedId] = useState<string | null>(null);
+  const [lastConfirmedId, setConfirmedId] = useState<string | null>(null);
+  // The confirmation only belongs to its own address.
+  const confirmedId = lastConfirmedId && lastConfirmedId === reservationId ? lastConfirmedId : null;
+  useEffect(() => {
+    if (lastConfirmedId && lastConfirmedId !== reservationId) setConfirmedId(null);
+  }, [lastConfirmedId, reservationId]);
   const [confirmedItems, setConfirmedItems] = useState<SavedItem[]>([]);
   const [confirmedTip, setConfirmedTip] = useState(0);
   const [confirmedTotal, setConfirmedTotal] = useState(0);
@@ -93,7 +98,7 @@ export function CheckoutPage() {
   const [savedMissing, setSavedMissing] = useState(false);
   const [savedError, setSavedError] = useState<string | null>(null);
   const [savedRetry, setSavedRetry] = useState(0);
-  const [openReservationLoading, setOpenReservationLoading] = useState(false);
+  const [openReservationChecked, setOpenReservationChecked] = useState(false);
   const [openReservationId, setOpenReservationId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -136,7 +141,7 @@ export function CheckoutPage() {
   const pickupPoint = pickupPoints.find(p => p.id === selectedPickup);
   const reservationReturn = reservationId ? `/checkout?reserva=${reservationId}` : checkoutReturn;
   const viewingReservation = Boolean(confirmedId) || reservationRequested;
-  const shownOrderId = confirmedId ?? savedOrder?.id ?? '';
+  const shownOrderId = confirmedId ?? (savedOrder?.id === reservationId ? savedOrder.id : '');
   const shownStatus = savedOrder?.status ?? (confirmedId ? 'reservado' : '');
   const shownTip = savedOrder ? Number(savedOrder.tip) : confirmedTip;
   const shownTotal = savedOrder ? Number(savedOrder.total) : confirmedTotal;
@@ -156,20 +161,16 @@ export function CheckoutPage() {
   }, [viewingReservation, lineItems.length]);
 
   useEffect(() => {
-    if (viewingReservation || lineItems.length > 0 || sessionLoading) {
-      setOpenReservationLoading(false);
-      return;
-    }
+    setOpenReservationChecked(false);
+    if (viewingReservation || lineItems.length > 0 || sessionLoading) return;
     if (!userId || profile?.type !== 'consumidor') {
       setOpenReservationId('');
-      setOpenReservationLoading(false);
       return;
     }
     let cancelled = false;
     // Un punto en la URL es el arranque de otro pedido. No tape esa elección con la reserva abierta.
     // Si esta pantalla ya tenía el carrito y se vació, la otra pestaña acaba de reservar: muestra esa reserva.
     const followReservation = !pickupFromQuery || cartWasFilled.current;
-    if (followReservation) setOpenReservationLoading(true);
     void neon
       .from('orders')
       .select('id')
@@ -184,10 +185,15 @@ export function CheckoutPage() {
         if (id && followReservation) {
           cartWasFilled.current = false;
           setParams({ reserva: id }, { replace: true });
-        } else setOpenReservationLoading(false);
+        } else setOpenReservationChecked(true);
       });
     return () => { cancelled = true; };
   }, [viewingReservation, lineItems.length, sessionLoading, userId, profile?.type, pickupFromQuery, setParams]);
+
+  useEffect(() => {
+    setCancelError(null);
+    setReorderNote(null);
+  }, [reservationId]);
 
   useEffect(() => {
     setSavedError(null);
@@ -539,6 +545,9 @@ export function CheckoutPage() {
     window.scrollTo({ top: 0 });
   };
 
+  const checkingOpenReservation = Boolean(userId) && profile?.type === 'consumidor'
+    && (!pickupFromQuery || cartWasFilled.current) && !openReservationChecked;
+
   if (!sessionLoading && !userId && sessionError) return <SessionCheckStatus eyebrow="Reservar" />;
 
   return (
@@ -685,7 +694,7 @@ export function CheckoutPage() {
           </section>
         )
       ) : lineItems.length === 0 ? (
-        sessionLoading || openReservationLoading ? (
+        sessionLoading || checkingOpenReservation ? (
           <section className="container page-hero" style={{ maxWidth: 640 }}>
             <div className="eyebrow">Reservar</div>
             <h1>{sessionLoading ? 'Cargando tu cuenta…' : 'Cargando tu reserva…'}</h1>
