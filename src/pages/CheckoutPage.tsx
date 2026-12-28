@@ -710,7 +710,7 @@ export function CheckoutPage() {
                 const stepIndex = orderSteps.indexOf(step);
                 const state = stepIndex < currentIndex ? 'is-done' : stepIndex === currentIndex ? 'is-current' : '';
                 return (
-                  <span key={step} className={`order-step ${state}`.trim()}>
+                  <span key={step} className={`order-step ${state}`.trim()} aria-current={state === 'is-current' ? 'step' : undefined}>
                     {labelOrderStatus(step)}
                   </span>
                 );
@@ -759,8 +759,8 @@ export function CheckoutPage() {
               Una finca ya empezó a preparar el pedido. Ya no se puede cancelar.
             </p>
           )}
-          {cancelError && <p style={{ color: 'var(--tierra)' }}>{cancelError}</p>}
-          {reorderNote && <p style={{ color: 'var(--savia)' }}>{reorderNote}</p>}
+          {cancelError && <p role="alert" style={{ color: 'var(--tierra)' }}>{cancelError}</p>}
+          {reorderNote && <p role="status" style={{ color: 'var(--savia)' }}>{reorderNote}</p>}
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 24 }}>
             <Link to="/mercado" className="btn btn-primary">Volver al mercado</Link>
             {shownItems.length > 0 && (
@@ -931,6 +931,9 @@ export function CheckoutPage() {
                         {harvestNote && (
                           <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{harvestNote}</div>
                         )}
+                        {line.qty >= product.stock && (
+                          <div style={{ fontSize: 12, color: 'var(--tierra)', marginTop: 2 }}>Es todo lo que queda disponible.</div>
+                        )}
                         <div className="checkout-line-actions">
                           <button type="button" className="qty-btn" disabled={busy} onClick={() => setQty(line.productId, line.qty - 1)} aria-label={`Quitar ${stepUnitPhrase(product.unit)} de ${product.name}`}>
                             {Icons.minus(16, '#225A40')}
@@ -946,7 +949,7 @@ export function CheckoutPage() {
                           >
                             {Icons.plus(16, '#225A40')}
                           </button>
-                          <button type="button" className="checkout-remove" disabled={busy} onClick={() => remove(line.productId)}>
+                          <button type="button" className="checkout-remove" disabled={busy} aria-label={`Quitar ${product.name} del carrito`} onClick={() => remove(line.productId)}>
                             Quitar
                           </button>
                         </div>
@@ -1001,17 +1004,18 @@ export function CheckoutPage() {
             </div>
 
             <div>
-              <h2 className="section-title" style={{ marginBottom: 16 }}>Aporte al agricultor</h2>
+              <h2 id="checkout-tip" className="section-title" style={{ marginBottom: 16 }}>Aporte al agricultor</h2>
               <div className="card card-pad" style={{ padding: 16 }}>
                 <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 12px' }}>
                   Suma directa al agricultor. Se anota en la reserva. El cobro todavía no se hace en la app.
                 </p>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <div role="group" aria-labelledby="checkout-tip" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {[0, 2, 5, 10].map(t => (
                     <button
                       key={t}
                       type="button"
                       disabled={busy}
+                      aria-pressed={tip === t}
                       onClick={() => setCheckoutChoice({ aporte: t })}
                       className={`chip ${tip === t ? 'active' : ''}`}
                       style={{ cursor: 'pointer' }}
