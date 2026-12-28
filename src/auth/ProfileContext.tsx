@@ -1,3 +1,4 @@
+import { clearSignupDrafts } from '../lib/signupDraft';
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type ReactNode,
@@ -317,6 +318,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         userIdRef.current = null;
         profileVersion.current += 1;
         clearPickupChoice();
+        clearSignupDrafts();
         try {
           window.localStorage.removeItem('dlm:cart:v1');
         } catch {
@@ -479,6 +481,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       const { error: farmError } = await neon.from('farms').update(farmPatch).eq('slug', mapped.farmSlug);
       if (farmError) throw new Error(authErrorMessage(farmError));
     }
+    clearSignupDrafts();
     setUserId(id);
     setEmail(sessionEmail);
     announceSignedIn();
@@ -491,6 +494,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     profileVersion.current += 1;
     profileRef.current = null;
     clearPickupChoice();
+    clearSignupDrafts();
     createdEmail.current = '';
     userIdRef.current = null;
     setProfile(null);

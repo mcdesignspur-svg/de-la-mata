@@ -7,6 +7,7 @@ import { authErrorMessage } from '../../lib/neon';
 import { isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { AccountFields, isValidAccount } from './AccountFields';
 import { SignupError } from './SignupError';
+import { useSignupDraft } from '../../lib/signupDraft';
 import { CUERDAS_MAX, CUERDAS_MIN, isValidCuerdas } from '../../data/farms';
 
 const TOTAL_STEPS = 4;
@@ -30,7 +31,7 @@ const empty: Draft = {
 
 export function BonafideOnboarding() {
   const [step, setStep] = useState(1);
-  const [draft, setDraft] = useState<Draft>(empty);
+  const [draft, setDraft] = useSignupDraft<Draft>('bonafide', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
