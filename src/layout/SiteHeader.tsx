@@ -21,7 +21,7 @@ export function SiteHeader() {
   const { profile, userId, email, loading, sessionError, clear } = useProfile();
   const location = useLocation();
   const navigate = useNavigate();
-  const here = `${location.pathname}${location.search}`;
+  const here = `${location.pathname}${location.search}${location.hash}`;
   const entrarTo = loginHref(here);
   const uneteTo = isBuyerReturn(here)
     ? withReturnTo('/onboarding/consumidor', here)
