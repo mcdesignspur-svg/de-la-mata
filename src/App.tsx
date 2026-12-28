@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { CartProvider } from './cart/CartContext';
 import { ProfileProvider } from './auth/ProfileContext';
 import { CatalogProvider } from './catalog/CatalogContext';
@@ -24,41 +25,52 @@ import { NuevaContrasenaPage } from './pages/NuevaContrasenaPage';
 import { AdminPage } from './pages/AdminPage';
 import { RouteTitle } from './layout/RouteTitle';
 
+function AppRoutes() {
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary resetKey={pathname}>
+      <Routes>
+        {/* Standalone routes — no SiteLayout */}
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/deck" element={<DeckPage />} />
+        <Route path="/entrar" element={<LoginPage />} />
+        <Route path="/recuperar" element={<RecuperarPage />} />
+        <Route path="/nueva-contrasena" element={<NuevaContrasenaPage />} />
+        <Route path="/onboarding" element={<OnboardingGate><OnboardingChooser /></OnboardingGate>} />
+        <Route path="/onboarding/bonafide" element={<OnboardingGate><BonafideOnboarding /></OnboardingGate>} />
+        <Route path="/onboarding/patio" element={<OnboardingGate><PatioOnboarding /></OnboardingGate>} />
+        <Route path="/onboarding/consumidor" element={<OnboardingGate><ConsumidorOnboarding /></OnboardingGate>} />
+
+        {/* Site routes — wrapped in SiteLayout */}
+        <Route element={<SiteLayout />}>
+          <Route path="mercado" element={<HomePage />} />
+          <Route path="finca/:slug" element={<FincaPage />} />
+          <Route path="cajita" element={<CajitaPage />} />
+          <Route path="mapa" element={<MapaPage />} />
+          <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="agricultores" element={<AgricultoresPage />} />
+          <Route path="cuenta" element={<AccountPage />} />
+          <Route path="admin" element={<AdminPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </ErrorBoundary>
+  );
+}
+
 export function App() {
   return (
-    <BrowserRouter>
-      <CatalogProvider>
-        <ProfileProvider>
-          <CartProvider>
-            <RouteTitle />
-            <Routes>
-              {/* Standalone routes — no SiteLayout */}
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/deck" element={<DeckPage />} />
-              <Route path="/entrar" element={<LoginPage />} />
-              <Route path="/recuperar" element={<RecuperarPage />} />
-              <Route path="/nueva-contrasena" element={<NuevaContrasenaPage />} />
-              <Route path="/onboarding" element={<OnboardingGate><OnboardingChooser /></OnboardingGate>} />
-              <Route path="/onboarding/bonafide" element={<OnboardingGate><BonafideOnboarding /></OnboardingGate>} />
-              <Route path="/onboarding/patio" element={<OnboardingGate><PatioOnboarding /></OnboardingGate>} />
-              <Route path="/onboarding/consumidor" element={<OnboardingGate><ConsumidorOnboarding /></OnboardingGate>} />
-
-              {/* Site routes — wrapped in SiteLayout */}
-              <Route element={<SiteLayout />}>
-                <Route path="mercado" element={<HomePage />} />
-                <Route path="finca/:slug" element={<FincaPage />} />
-                <Route path="cajita" element={<CajitaPage />} />
-                <Route path="mapa" element={<MapaPage />} />
-                <Route path="checkout" element={<CheckoutPage />} />
-                <Route path="agricultores" element={<AgricultoresPage />} />
-                <Route path="cuenta" element={<AccountPage />} />
-                <Route path="admin" element={<AdminPage />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Route>
-            </Routes>
-          </CartProvider>
-        </ProfileProvider>
-      </CatalogProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <CatalogProvider>
+          <ProfileProvider>
+            <CartProvider>
+              <RouteTitle />
+              <AppRoutes />
+            </CartProvider>
+          </ProfileProvider>
+        </CatalogProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
