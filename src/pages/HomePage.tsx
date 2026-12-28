@@ -200,7 +200,7 @@ export function HomePage() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 24 }}>
               {!profile && (
                 <Link to="/onboarding" className="btn btn-primary">
-                  Crear cuenta {Icons.arrow(16, '#F7F1E3')}
+                  {userId ? 'Completar cuenta' : 'Crear cuenta'} {Icons.arrow(16, '#F7F1E3')}
                 </Link>
               )}
               <Link to="/cajita" className={profile ? 'btn btn-primary' : 'btn btn-ghost'}>

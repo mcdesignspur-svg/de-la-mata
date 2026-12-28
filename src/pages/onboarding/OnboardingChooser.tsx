@@ -1,4 +1,8 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useProfile } from '../../auth/ProfileContext';
+import { useCart } from '../../cart/CartContext';
+import { signOutMessage } from '../../lib/neon';
 import { safeReturnTo, withReturnTo } from '../../lib/returnTo';
 import { OnboardingShell } from './OnboardingShell';
 import { Icons, LeafMark } from '../../components/primitives';
@@ -43,6 +47,26 @@ export function OnboardingChooser() {
   const [params] = useSearchParams();
   const next = params.get('siguiente');
   const returnTo = safeReturnTo(next);
+  const { userId, email, clear } = useProfile();
+  const { clear: clearCart } = useCart();
+  const navigate = useNavigate();
+  const [leaving, setLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+
+  const leave = async () => {
+    setLeaving(true);
+    setLeaveError(null);
+    try {
+      await clear();
+      clearCart();
+      navigate('/', { replace: true });
+      window.scrollTo({ top: 0 });
+    } catch (err) {
+      setLeaveError(signOutMessage(err));
+      setLeaving(false);
+    }
+  };
+
   return (
     <OnboardingShell
       eyebrow="Onboarding · 2 minutos"
@@ -106,6 +130,17 @@ export function OnboardingChooser() {
       <p style={{ fontSize: 13, color: 'var(--muted)', textAlign: 'center', marginTop: 24 }}>
         ¿No estás seguro? Empieza como Consumidor. Cada cuenta queda con un solo perfil.
       </p>
+      {userId && (
+        <div className="card card-pad" style={{ padding: 16 }}>
+          <p style={{ margin: '0 0 12px', fontSize: 14, color: 'var(--muted)', overflowWrap: 'anywhere' }}>
+            Entraste con {email}. Termina tu cuenta o sal para usar otra.
+          </p>
+          {leaveError && <p role="alert" style={{ color: 'var(--tierra)', margin: '0 0 12px' }}>{leaveError}</p>}
+          <button type="button" className="btn btn-ghost" style={{ minHeight: 44 }} onClick={() => void leave()} disabled={leaving}>
+            {leaving ? 'Saliendo…' : 'Salir'}
+          </button>
+        </div>
+      )}
     </OnboardingShell>
   );
 }
