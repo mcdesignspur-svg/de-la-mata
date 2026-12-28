@@ -27,6 +27,17 @@ function readSort(value: string | null): MarketSort {
   return 'disponible';
 }
 
+function marketCountLabel(list: { stock?: number }[]): string {
+  const available = list.filter(product => (product.stock ?? 0) > 0).length;
+  const soldOut = list.length - available;
+  if (list.length === 0) return '0 productos';
+  if (soldOut === 0) return available === 1 ? '1 disponible' : `${available} disponibles`;
+  if (available === 0) return soldOut === 1 ? '1 agotado' : `${soldOut} agotados`;
+  const ready = available === 1 ? '1 disponible' : `${available} disponibles`;
+  const gone = soldOut === 1 ? '1 agotado' : `${soldOut} agotados`;
+  return `${ready} · ${gone}`;
+}
+
 function foldSearch(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
@@ -285,7 +296,7 @@ export function HomePage() {
             <h2 className="section-title">Lo que publicaron las fincas</h2>
           </div>
           <span className="mono market-count" style={{ fontSize: 12, color: 'var(--muted)' }}>
-            {filtered.length} producto{filtered.length === 1 ? '' : 's'}
+            {marketCountLabel(filtered)}
           </span>
         </div>
 

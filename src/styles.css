@@ -1040,8 +1040,8 @@ button { font-family: inherit; }
   appearance: none;
 }
 .market-count {
-  white-space: nowrap;
-  flex-shrink: 0;
+  max-width: 46%;
+  text-align: right;
   padding-top: 4px;
 }
 .market-sort {
