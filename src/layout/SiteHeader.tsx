@@ -18,7 +18,7 @@ const nav = [
 export function SiteHeader() {
   const { lines, itemCount, clear: clearCart } = useCart();
   const { getProductById } = useCatalog();
-  const { profile, loading, sessionError, clear } = useProfile();
+  const { profile, userId, email, loading, sessionError, clear } = useProfile();
   const location = useLocation();
   const navigate = useNavigate();
   const here = `${location.pathname}${location.search}`;
@@ -60,7 +60,7 @@ export function SiteHeader() {
     };
   }, [profileMenuOpen, open]);
 
-  const firstName = profile?.name.split(' ')[0] ?? '';
+  const firstName = profile ? profile.name.split(' ')[0] : 'Cuenta';
 
   return (
     <header className="site-header" ref={headerRef}>
@@ -82,7 +82,7 @@ export function SiteHeader() {
               {n.label}
             </NavLink>
           ))}
-          {!loading && !profile && !sessionError && (
+          {!loading && !profile && !userId && !sessionError && (
             <>
               <Link to={entrarTo} className="site-nav-link site-nav-auth" onClick={() => setOpen(false)}>
                 Entrar
@@ -97,7 +97,7 @@ export function SiteHeader() {
         <div className="site-header-actions">
           {loading || (sessionError && !profile) ? (
             <span className="profile-pill" aria-hidden="true" />
-          ) : profile ? (
+          ) : profile || userId ? (
             <div ref={profileMenuRef} className="profile-menu-anchor">
               <button
                 type="button"
@@ -119,21 +119,27 @@ export function SiteHeader() {
               {profileMenuOpen && (
                 <div role="menu" className="profile-menu">
                   <div className="profile-menu-header">
-                    <div style={{ fontSize: 14, fontWeight: 600 }}>{profile.name}</div>
+                    <div style={{ fontSize: 14, fontWeight: 600, overflowWrap: 'anywhere' }}>{profile ? profile.name : email}</div>
                     <div className="mono" style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
-                      {profileLabels[profile.type].label}
+                      {profile ? profileLabels[profile.type].label : 'Cuenta sin terminar'}
                     </div>
                   </div>
                   <div className="profile-menu-list">
-                    <Link to="/cuenta" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
-                      {profile.type === 'consumidor' ? 'Mi cuenta' : 'Mi panel'}
-                    </Link>
-                    {profile.isAdmin && (
+                    {profile ? (
+                      <Link to="/cuenta" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
+                        {profile.type === 'consumidor' ? 'Mi cuenta' : 'Mi panel'}
+                      </Link>
+                    ) : (
+                      <Link to={uneteTo} role="menuitem" onClick={() => setProfileMenuOpen(false)}>
+                        Completar cuenta
+                      </Link>
+                    )}
+                    {profile?.isAdmin && (
                       <Link to="/admin" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
                         Administración
                       </Link>
                     )}
-                    {profile.type === 'consumidor' && (
+                    {profile?.type === 'consumidor' && (
                       <Link to="/cajita" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
                         Mi Cajita Local
                       </Link>

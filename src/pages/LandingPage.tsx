@@ -128,7 +128,7 @@ function skipSplash(): boolean {
 }
 
 export function LandingPage() {
-  const { profile, loading, sessionError } = useProfile();
+  const { profile, userId, loading, sessionError } = useProfile();
   const accountTo = profile?.isAdmin ? '/admin' : '/cuenta';
   const accountLabel = profile
     ? (profile.type === 'consumidor' ? 'Mi cuenta' : 'Mi panel')
@@ -194,6 +194,8 @@ export function LandingPage() {
                 </Link>
               ) : sessionError ? (
                 <span className="landing-link-account" aria-hidden="true" />
+              ) : userId ? (
+                <Link to="/onboarding" className="landing-link-account" aria-label="Completar cuenta">Cuenta</Link>
               ) : (
                 <Link to="/entrar" className="landing-link-account">Entrar</Link>
               )}
@@ -227,11 +229,11 @@ export function LandingPage() {
                     </Link>
                   ) : !sessionError ? (
                     <Link to="/onboarding" className="btn btn-ghost landing-hero-ghost">
-                      Crear cuenta
+                      {userId ? 'Completar cuenta' : 'Crear cuenta'}
                     </Link>
                   ) : null}
                 </div>
-                {!loading && !profile && !sessionError && (
+                {!loading && !profile && !userId && !sessionError && (
                   <p className="landing-hero-login">
                     ¿Ya tienes cuenta? <Link to="/entrar">Entrar</Link>
                   </p>
@@ -378,8 +380,8 @@ export function LandingPage() {
                   {accountLabel}
                 </Link>
               ) : (
-                <Link to="/entrar" className="btn btn-ghost">
-                  Entrar
+                <Link to={userId ? '/onboarding' : '/entrar'} className="btn btn-ghost">
+                  {userId ? 'Completar cuenta' : 'Entrar'}
                 </Link>
               )}
               <Link to="/deck" className="btn btn-ghost">

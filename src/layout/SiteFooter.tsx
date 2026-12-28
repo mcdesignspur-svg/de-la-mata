@@ -3,12 +3,12 @@ import { LeafMark } from '../components/primitives';
 import { useProfile } from '../auth/ProfileContext';
 
 export function SiteFooter() {
-  const { profile, loading, sessionError } = useProfile();
+  const { profile, userId, loading, sessionError } = useProfile();
   const accountTo = profile?.isAdmin ? '/admin' : '/cuenta';
   const accountLabel = profile
     ? (profile.type === 'consumidor' ? 'Mi cuenta' : 'Mi panel')
-    : 'Crear cuenta';
-  const accountHref = profile ? accountTo : '/onboarding/consumidor';
+    : userId ? 'Completar cuenta' : 'Crear cuenta';
+  const accountHref = profile ? accountTo : userId ? '/onboarding' : '/onboarding/consumidor';
 
   return (
     <footer className="site-footer">
