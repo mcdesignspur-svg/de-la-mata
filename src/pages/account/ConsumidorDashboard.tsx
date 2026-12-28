@@ -41,10 +41,13 @@ type CajitaRow = {
   pickup_id: string;
 };
 
+const CATALOG_REORDER_NOTE = 'No pudimos revisar la cosecha disponible. Inténtalo de nuevo.';
+
 export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile }) {
   const { lines, subtotal, itemCount, add, setQty, announce } = useCart();
   const navigate = useNavigate();
-  const { getPickupById, getProductById, getFarmBySlug, farms, pickupPoints, reload } = useCatalog();
+  const { getPickupById, getProductById, getFarmBySlug, farms, pickupPoints, reload, loading: catalogLoading, error: catalogError } = useCatalog();
+  const catalogMissing = catalogLoading || Boolean(catalogError);
   const { saveProfile, ensureSession } = useProfile();
   const pickup = getPickupById(profile.pickupId);
   const [editing, setEditing] = useState(false);
@@ -179,6 +182,11 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   };
 
   const reorder = (orderId: string) => {
+    if (catalogMissing) {
+      setReorderNote(CATALOG_REORDER_NOTE);
+      return;
+    }
+    setReorderNote(null);
     const orderItems = items.filter(item => item.order_id === orderId);
     let added = 0;
     let skipped = 0;
@@ -249,7 +257,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     setPhone(formatPhone(profile.phone));
     setTown(profile.town);
     setHousehold(String(profile.householdSize));
-    setPickupId(pickupPoints.some(point => point.id === profile.pickupId) ? profile.pickupId : '');
+    setPickupId(catalogMissing || pickupPoints.some(point => point.id === profile.pickupId) ? profile.pickupId : '');
     setEditing(true);
     setSaved(false);
     setSaveError(null);
@@ -282,7 +290,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
           <div>
             {orderPickup
               ? <Link to={`/mapa?punto=${orderPickup.id}`} className="pickup-map-link">{orderPickup.name}</Link>
-              : order.pickup_id}
+              : catalogMissing ? 'Punto de recogido elegido' : order.pickup_id}
           </div>
           <div>
             {[
@@ -330,7 +338,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                 <div>
                   {farm
                     ? <Link to={`/finca/${farm.slug}`} className="dest-link">{farm.name}</Link>
-                    : item.farm_slug}
+                    : catalogMissing ? null : item.farm_slug}
                 </div>
               </div>
               );
@@ -373,6 +381,21 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         </p>
         {saved && <p style={{ margin: '12px 0 0', color: 'var(--savia)' }}>Guardamos tus datos.</p>}
       </section>
+
+      {catalogError && !catalogLoading && (
+        <section className="container" style={{ marginBottom: 32 }}>
+          <div className="card card-pad">
+            <div className="eyebrow">Mercado</div>
+            <p style={{ margin: '8px 0 4px', fontWeight: 600 }}>No pudimos cargar las fincas y los puntos de recogido.</p>
+            <p style={{ margin: '0 0 12px', color: 'var(--tierra)' }}>
+              {catalogError.startsWith('No hay conexión') ? catalogError : 'Inténtalo de nuevo en un momento.'}
+            </p>
+            <button type="button" className="btn btn-primary" style={{ minHeight: 44 }} onClick={() => void reload()}>
+              Intentar de nuevo
+            </button>
+          </div>
+        </section>
+      )}
 
       {needsPhone && hasOpenPickup && !editing && (
         <section className="container" style={{ marginBottom: 32 }}>
@@ -427,7 +450,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               <p style={{ margin: '8px 0 12px' }}>
                 Cajita {labelCajitaSize(cajita.size)} · {labelCajitaStatus(cajita.status)} · {cajitaPickup
                   ? <Link to={`/mapa?punto=${cajitaPickup.id}`} className="pickup-map-link">{cajitaPickup.name}</Link>
-                  : cajita.pickup_id}
+                  : catalogMissing ? 'punto de recogido elegido' : cajita.pickup_id}
                 {cajitaPickup ? ` · ${cajitaPickup.street} · ${cajitaPickup.town}` : ''}.
                 {cajita.status === 'pausada'
                   ? ' Está pausada.'
@@ -501,7 +524,9 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
               <div style={{ fontSize: 15, fontWeight: 600, marginTop: 12 }}>
                 {pickup
                   ? <Link to={`/mapa?punto=${pickup.id}`} className="pickup-map-link">{pickup.name}</Link>
-                  : 'Sin punto elegido'}
+                  : catalogMissing && profile.pickupId
+                    ? (catalogLoading ? 'Cargando tu punto de recogido…' : 'Punto de recogido elegido')
+                    : 'Sin punto elegido'}
               </div>
               {pickup && (
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
@@ -533,6 +558,11 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                 <label className="field-label" htmlFor="cuenta-household">Personas en el hogar</label>
                 <input id="cuenta-household" className="field-input" type="number" inputMode="numeric" min="1" max="20" step="1" value={household} onChange={e => setHousehold(e.target.value)} required />
               </div>
+              {catalogMissing ? (
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
+                  Tu punto de recogido se queda igual. Podrás cambiarlo cuando carguen los puntos.
+                </p>
+              ) : (
               <div className="field">
                 <label className="field-label" htmlFor="cuenta-pickup">Punto de recogido</label>
                 <select id="cuenta-pickup" className="field-select" value={pickupId} onChange={e => setPickupId(e.target.value)} required>
@@ -553,6 +583,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
                   </div>
                 )}
               </div>
+              )}
               {saveError && <p style={{ color: 'var(--tierra)', margin: 0 }}>{saveError}</p>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
@@ -576,7 +607,9 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
             Intentar de nuevo
           </button>
         )}
-        {reorderNote && <p style={{ color: 'var(--savia)' }}>{reorderNote}</p>}
+        {reorderNote && (reorderNote !== CATALOG_REORDER_NOTE || catalogMissing) && (
+          <p style={{ color: 'var(--savia)' }}>{reorderNote}</p>
+        )}
         {loadingOrders ? (
           <div className="card card-pad" style={{ color: 'var(--muted)' }}>Cargando tus reservas…</div>
         ) : orders.length === 0 && !error ? (
@@ -605,6 +638,11 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
           <h2 className="section-title" style={{ margin: 0 }}>Fincas en el mercado</h2>
           <Link to="/mercado" style={{ fontSize: 13, color: 'var(--savia)', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Ver todas</Link>
         </div>
+        {catalogMissing && (
+          <p style={{ margin: 0, color: 'var(--muted)' }}>
+            {catalogLoading ? 'Cargando las fincas…' : 'Las fincas aparecen aquí cuando cargue el mercado.'}
+          </p>
+        )}
         <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
           {farms.map(f => (
             <Link key={f.slug} to={`/finca/${f.slug}`} className="card card-pad" style={{ display: 'block', padding: 16 }}>
