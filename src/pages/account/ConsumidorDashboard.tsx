@@ -59,6 +59,10 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [cajita, setCajita] = useState<CajitaRow | null>(null);
+  const [cajitaLoaded, setCajitaLoaded] = useState(false);
+  const cajitaLoadedRef = useRef(false);
+  const [cajitaError, setCajitaError] = useState<string | null>(null);
+  const [cajitaLoading, setCajitaLoading] = useState(true);
   const cajitaPickup = cajita ? getPickupById(cajita.pickup_id) : undefined;
   const [error, setError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -67,7 +71,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
 
   const load = async (quiet = false) => {
     if (!quiet) setLoadingOrders(true);
-    const [{ data: orderRows, error: orderError }, { data: cajitaRows }] = await Promise.all([
+    const [{ data: orderRows, error: orderError }, { data: cajitaRows, error: cajitaLoadError }] = await Promise.all([
       neon
         .from('orders')
         .select('id, status, total, tip, created_at, pickup_id')
@@ -81,6 +85,19 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         .order('created_at', { ascending: false })
         .limit(1),
     ]);
+    setCajitaLoading(false);
+    if (!cajitaLoadError) {
+      setCajita(((cajitaRows ?? []) as CajitaRow[])[0] ?? null);
+      cajitaLoadedRef.current = true;
+      setCajitaLoaded(true);
+      setCajitaError(null);
+    } else if (!cajitaLoadedRef.current) {
+      // When the reservations also failed, their retry reloads the cajita too.
+      const message = authErrorMessage(cajitaLoadError);
+      setCajitaError(orderError
+        ? null
+        : message !== cajitaLoadError.message ? message : 'Inténtalo de nuevo en un momento.');
+    }
     if (orderError) {
       const message = authErrorMessage(orderError);
       setError(message !== orderError.message ? message : 'No se pudieron cargar tus reservas.');
@@ -89,7 +106,6 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     }
     const nextOrders = (orderRows ?? []) as OrderRow[];
     setOrders(nextOrders);
-    setCajita(((cajitaRows ?? []) as CajitaRow[])[0] ?? null);
     if (nextOrders.length === 0) {
       setItems([]);
       setError(null);
@@ -372,7 +388,38 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
         </section>
       )}
 
-      {(profile.cajitaInterested || cajita) && (
+      {!cajitaLoaded && cajitaError && (
+        <section className="container" style={{ marginBottom: 32 }}>
+          <div className="card card-pad">
+            <div className="eyebrow">Cajita Local</div>
+            <p style={{ margin: '8px 0 4px', fontWeight: 600 }}>No pudimos cargar tu cajita.</p>
+            <p style={{ margin: '0 0 12px', color: 'var(--tierra)' }}>{cajitaError}</p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ minHeight: 44 }}
+              onClick={() => {
+                setCajitaError(null);
+                setCajitaLoading(true);
+                void load(true);
+              }}
+            >
+              Intentar de nuevo
+            </button>
+          </div>
+        </section>
+      )}
+
+      {!cajitaLoaded && cajitaLoading && (profile.cajitaInterested || !loadingOrders) && (
+        <section className="container" style={{ marginBottom: 32 }}>
+          <div className="card card-pad">
+            <div className="eyebrow">Cajita Local</div>
+            <p style={{ margin: '8px 0 0', color: 'var(--muted)' }}>Cargando tu cajita…</p>
+          </div>
+        </section>
+      )}
+
+      {cajitaLoaded && (profile.cajitaInterested || cajita) && (
         <section className="container" style={{ marginBottom: 32 }}>
           <div className="card card-pad">
             <div className="eyebrow">Cajita Local</div>
