@@ -20,7 +20,9 @@ export function NuevaContrasenaPage() {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [rejectedToken, setRejectedToken] = useState('');
   const [busy, setBusy] = useState(false);
+  const invalidLink = !token || rejectedToken === token;
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -39,10 +41,17 @@ export function NuevaContrasenaPage() {
         newPassword: password,
         token,
       });
-      if (resetError) throw new Error(authErrorMessage(resetError));
+      if (resetError) throw resetError;
       setSaved(true);
     } catch (err) {
-      setError(authErrorMessage(err));
+      const message = authErrorMessage(err);
+      if (/invalid token|invalid or expired|token expired|user not found/i.test(message)) {
+        setRejectedToken(token);
+        return;
+      }
+      setError(err && typeof err === 'object' && 'message' in err && message === err.message
+        ? 'No se pudo guardar la contraseña. Inténtalo de nuevo.'
+        : message);
     } finally {
       setBusy(false);
     }
@@ -65,7 +74,7 @@ export function NuevaContrasenaPage() {
       subtitle="Usa al menos 8 caracteres. Después puedes entrar con ella."
       exitTo={profile ? '/cuenta' : entrarTo}
     >
-      {!token ? (
+      {invalidLink ? (
         <div className="card card-pad">
           <p style={{ margin: 0 }}>Este enlace no es válido o ya venció. Pide uno nuevo.</p>
           <Link to={recuperarTo} className="btn btn-primary" style={{ marginTop: 16 }}>Pedir otro enlace</Link>

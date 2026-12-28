@@ -77,8 +77,17 @@ export function authErrorMessage(error: unknown): string {
   if (/invalid password|incorrect password|current password/i.test(message)) {
     return 'La contraseña actual no coincide.';
   }
-  if (/user already exists|already exists/i.test(message)) {
+  if (/user already exists|already exists|already registered/i.test(message)) {
     return 'Ya existe una cuenta con ese correo.';
+  }
+  if (/too many (email )?requests|rate limit/i.test(message)) {
+    return 'Hiciste demasiados intentos. Espera un momento e inténtalo de nuevo.';
+  }
+  if (/invalid email address|invalid email$/i.test(message)) {
+    return 'Revisa el correo. Ese formato no es válido.';
+  }
+  if (/password does not meet|password too (short|long)/i.test(message)) {
+    return 'Esa contraseña no cumple los requisitos. Usa al menos 8 caracteres.';
   }
   return message || 'No se pudo completar la solicitud.';
 }

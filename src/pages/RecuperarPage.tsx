@@ -24,10 +24,13 @@ export function RecuperarPage() {
         email: email.trim(),
         redirectTo: `${window.location.origin}${nuevaContrasenaHref(next)}`,
       });
-      if (resetError) throw new Error(authErrorMessage(resetError));
+      if (resetError) throw resetError;
       setSent(true);
     } catch (err) {
-      setError(authErrorMessage(err));
+      const message = authErrorMessage(err);
+      setError(err && typeof err === 'object' && 'message' in err && message === err.message
+        ? 'No se pudo enviar el enlace. Inténtalo de nuevo.'
+        : message);
     } finally {
       setBusy(false);
     }
