@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { authErrorMessage, neon } from '../lib/neon';
+import { authErrorMessage, isMissingColumn, neon } from '../lib/neon';
 import { useCatalog } from '../catalog/CatalogContext';
 import { formatOrderDate, labelOrderStatus, orderChargeNote } from '../lib/orderStatus';
 import { formatPhone } from '../lib/phone';
@@ -79,7 +79,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
       .from('order_items')
       .select('order_id, product_id, name, qty, line_total, fulfillment_status')
       .eq('farm_slug', farmSlug);
-    const itemResult = withFarmStatus.error
+    const itemResult = isMissingColumn(withFarmStatus.error)
       ? await neon
         .from('order_items')
         .select('order_id, product_id, name, qty, line_total')
@@ -104,7 +104,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
       .select('id, status, total, created_at, pickup_id, buyer_name, buyer_phone')
       .in('id', ids)
       .order('created_at', { ascending: false });
-    const orderResult = withName.error
+    const orderResult = isMissingColumn(withName.error)
       ? await neon
         .from('orders')
         .select('id, status, total, created_at, pickup_id')
