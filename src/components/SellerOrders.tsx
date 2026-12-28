@@ -282,7 +282,7 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
             return (
               <div key={order.id} className="card card-pad">
                 <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
-                  {order.id.slice(0, 8)} · {formatOrderDate(order.created_at)}
+                  {order.id.slice(0, 8)} · {formatOrderDate(order.created_at, true)}
                 </div>
                 <div style={{ marginTop: 6 }}>${farmTotal.toFixed(2)} · {labelOrderStatus(status)}</div>
                 {order.buyer_name.trim() && (
