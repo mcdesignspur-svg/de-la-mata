@@ -5,38 +5,20 @@ import { useCatalog } from '../catalog/CatalogContext';
 import { CatalogStatus } from '../components/CatalogStatus';
 import { useCart } from '../cart/CartContext';
 import { useProfile } from '../auth/ProfileContext';
-import { neon } from '../lib/neon';
 import { formatPickupDate, formatPickupWhen, formatSchedule, labelPickupType, pickupHours, pickupMoment, pickupStillToday, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { labelOrderStatus } from '../lib/orderStatus';
 import { labelCajitaSize } from '../lib/cajita';
-import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
-import { subscribeCajitaChanged } from '../lib/cajitaSync';
-import { subscribeOrderChanged } from '../lib/orderSync';
+import { usePickupNotices } from '../lib/usePickupNotices';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
-
-type OpenOrder = {
-  id: string;
-  status: string;
-  pickup_id: string;
-};
-
-type OpenCajita = {
-  id: string;
-  size: string;
-  status: string;
-  pickup_id: string;
-};
 
 export function MapaPage() {
   const { pickupPoints, getPickupById } = useCatalog();
   const { itemCount } = useCart();
-  const { profile, userId, loading: sessionLoading } = useProfile();
+  const { profile } = useProfile();
   const [params, setParams] = useSearchParams();
   const requestedPickup = params.get('punto') ?? '';
   const [selectedPickup, setSelectedPickup] = useState('');
-  const [openOrders, setOpenOrders] = useState<OpenOrder[]>([]);
-  const [cajita, setCajita] = useState<OpenCajita | null>(null);
-  const [ordersReady, setOrdersReady] = useState(false);
+  const { openOrders, cajita, ready: ordersReady } = usePickupNotices();
   const detailRef = useRef<HTMLDivElement>(null);
   const preferred = [
     selectedPickup,
@@ -57,96 +39,6 @@ export function MapaPage() {
   const orderHere = Boolean(openOrder && openOrder.pickup_id === shownId);
   const cajitaHere = Boolean(cajita && cajita.pickup_id === shownId);
   const hasPickupNotice = openOrders.length > 0 || Boolean(cajita);
-
-  useEffect(() => {
-    if (sessionLoading) {
-      setOrdersReady(false);
-      return;
-    }
-    if (!userId || profile?.type !== 'consumidor') {
-      setOpenOrders([]);
-      setCajita(null);
-      setOrdersReady(true);
-      return;
-    }
-    let cancelled = false;
-    setOrdersReady(false);
-    void Promise.all([
-      neon
-        .from('orders')
-        .select('id, status, pickup_id')
-        .eq('buyer_user_id', userId)
-        .in('status', ['reservado', 'empacado'])
-        .order('created_at', { ascending: false }),
-      neon
-        .from('cajita_reservations')
-        .select('id, size, status, pickup_id')
-        .eq('user_id', userId)
-        .in('status', ['reservada', 'pausada'])
-        .order('created_at', { ascending: false })
-        .limit(1),
-    ]).then(([orderResult, cajitaResult]) => {
-      if (cancelled) return;
-      setOpenOrders(orderResult.error ? [] : ((orderResult.data ?? []) as OpenOrder[]));
-      setCajita(cajitaResult.error ? null : (((cajitaResult.data ?? []) as OpenCajita[])[0] ?? null));
-      setOrdersReady(true);
-    });
-    return () => { cancelled = true; };
-  }, [sessionLoading, userId, profile?.type]);
-
-  const refreshPickupNotices = () => {
-    if (sessionLoading || !userId || profile?.type !== 'consumidor') return;
-    void Promise.all([
-      neon
-        .from('orders')
-        .select('id, status, pickup_id')
-        .eq('buyer_user_id', userId)
-        .in('status', ['reservado', 'empacado'])
-        .order('created_at', { ascending: false }),
-      neon
-        .from('cajita_reservations')
-        .select('id, size, status, pickup_id')
-        .eq('user_id', userId)
-        .in('status', ['reservada', 'pausada'])
-        .order('created_at', { ascending: false })
-        .limit(1),
-    ]).then(([orderResult, cajitaResult]) => {
-      // A failed refresh keeps the notices already on screen.
-      if (!orderResult.error) setOpenOrders((orderResult.data ?? []) as OpenOrder[]);
-      if (!cajitaResult.error) setCajita(((cajitaResult.data ?? []) as OpenCajita[])[0] ?? null);
-    });
-  };
-  useRefreshOnVisible(refreshPickupNotices, Boolean(!sessionLoading && userId && profile?.type === 'consumidor'));
-  useRefreshWhileVisible(refreshPickupNotices, Boolean(!sessionLoading && userId && profile?.type === 'consumidor'));
-  const reloadCajitaRef = useRef(() => {});
-  reloadCajitaRef.current = () => {
-    if (sessionLoading || !userId || profile?.type !== 'consumidor') return;
-    void neon
-      .from('cajita_reservations')
-      .select('id, size, status, pickup_id')
-      .eq('user_id', userId)
-      .in('status', ['reservada', 'pausada'])
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .then(({ data, error }) => {
-        if (!error) setCajita(((data ?? []) as OpenCajita[])[0] ?? null);
-      });
-  };
-  useEffect(() => subscribeCajitaChanged(() => { reloadCajitaRef.current(); }), []);
-  const reloadOrdersRef = useRef(() => {});
-  reloadOrdersRef.current = () => {
-    if (sessionLoading || !userId || profile?.type !== 'consumidor') return;
-    void neon
-      .from('orders')
-      .select('id, status, pickup_id')
-      .eq('buyer_user_id', userId)
-      .in('status', ['reservado', 'empacado'])
-      .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (!error) setOpenOrders((data ?? []) as OpenOrder[]);
-      });
-  };
-  useEffect(() => subscribeOrderChanged(() => { reloadOrdersRef.current(); }), []);
 
   useEffect(() => {
     if (!ordersReady) return;
@@ -197,11 +89,11 @@ export function MapaPage() {
                   : 'Tienes un pedido por recoger. '}
               {openPickup
                 ? <>
-                    {orderHere ? 'Se recoge aquí, en ' : 'Se recoge en '}
+                    {`${openOrders.length > 1 ? 'se' : 'Se'} recoge ${orderHere ? 'aquí, en ' : 'en '}`}
                     <Link to={`/mapa?punto=${openPickup.id}`} className="pickup-map-link">{openPickup.name}</Link>
                     {` · próximo recogido ${formatPickupWhen(openPickup.schedule)}`}
                   </>
-                : 'El punto de recogido está en tu reserva'}
+                : openOrders.length > 1 ? 'tiene el punto de recogido en su reserva' : 'El punto de recogido está en tu reserva'}
               {openOrders.length === 1 ? ` · ${labelOrderStatus(openOrder.status)}.` : '.'}
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -438,7 +330,14 @@ export function MapaPage() {
           ))}
         </div>
       </section>
-    </> : null}
+    </> : (
+      <section className="container page-hero">
+        <div className="eyebrow">Recogido</div>
+        <h1>No hay puntos de recogido disponibles ahora.</h1>
+        <p className="lede">Vuelve a mirar en un rato. Mientras tanto puedes ver el mercado.</p>
+        <Link to="/mercado" className="btn btn-primary" style={{ marginTop: 16 }}>Ir al mercado</Link>
+      </section>
+    )}
     </CatalogStatus>
   );
 }
