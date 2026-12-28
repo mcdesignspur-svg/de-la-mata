@@ -33,7 +33,6 @@ type SavedItem = {
   name: string;
   farmSlug: string;
   qty: number;
-  qtyLabel: string;
   fulfillmentStatus: string;
 };
 
@@ -291,15 +290,16 @@ export function CheckoutPage() {
         name: item.name,
         farmSlug: item.farm_slug,
         qty: Number(item.qty),
-        qtyLabel: formatQty(Number(item.qty), getProductById(item.product_id)?.unit),
         fulfillmentStatus: item.fulfillment_status ?? 'reservado',
       })));
       setSavedMissing(false);
       setSavedLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [reservationRequested, reservationId, confirmedId, sessionLoading, userId, getProductById, savedRetry]);
+  }, [reservationRequested, reservationId, confirmedId, sessionLoading, userId, savedRetry]);
 
+  const reservationIdRef = useRef(reservationId);
+  reservationIdRef.current = reservationId;
   const refreshReservation = async () => {
     const id = confirmedId ?? reservationId;
     if (!id || !userId || sessionLoading) return null;
@@ -320,7 +320,7 @@ export function CheckoutPage() {
         .select('product_id, name, qty, farm_slug')
         .eq('order_id', id)
       : withStatus;
-    if (itemResult.error) return null;
+    if (itemResult.error || reservationIdRef.current !== id) return null;
     const itemRows = (itemResult.data ?? []) as Array<{
       product_id: string;
       name: string;
@@ -333,7 +333,6 @@ export function CheckoutPage() {
       name: item.name,
       farmSlug: item.farm_slug,
       qty: Number(item.qty),
-      qtyLabel: formatQty(Number(item.qty), getProductById(item.product_id)?.unit),
       fulfillmentStatus: item.fulfillment_status ?? 'reservado',
     }));
     setSavedOrder({
@@ -447,7 +446,6 @@ export function CheckoutPage() {
         name: product.name,
         farmSlug: product.farmSlug,
         qty: line.qty,
-        qtyLabel: formatQty(line.qty, product.unit),
         fulfillmentStatus: 'reservado',
       })));
       setConfirmedTip(tip);
@@ -596,7 +594,7 @@ export function CheckoutPage() {
                     <div>
                       <Link to={`/finca/${item.farmSlug}#producto-${item.id}`} className="dest-link">{item.name}</Link>
                       {' · '}
-                      {item.qtyLabel}
+                      {formatQty(item.qty, getProductById(item.id)?.unit)}
                       {shownStatus !== 'cancelado' ? ` · ${labelOrderStatus(item.fulfillmentStatus)}` : ''}
                     </div>
                     <div>
