@@ -338,6 +338,7 @@ button { font-family: inherit; }
 }
 
 /* Profile dropdown menu */
+.profile-menu-anchor { position: relative; }
 .profile-menu {
   position: absolute;
   top: calc(100% + 8px);
@@ -387,6 +388,16 @@ button { font-family: inherit; }
 .profile-menu-signout {
   border-top: 1px solid var(--line-soft) !important;
   color: var(--tierra) !important;
+}
+
+@media (max-width: 799px) {
+  .profile-menu-anchor { position: static; }
+  .profile-menu {
+    top: calc(100% + 4px);
+    right: var(--container-pad);
+    width: min(260px, calc(100vw - 2 * var(--container-pad)));
+    min-width: 0;
+  }
 }
 
 @media (min-width: 800px) {
