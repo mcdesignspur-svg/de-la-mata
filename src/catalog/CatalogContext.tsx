@@ -57,8 +57,11 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       return;
     }
-    setFarms((farmRes.data ?? []).map(mapFarm));
-    setProducts((productRes.data ?? []).map(mapProduct));
+    const nextFarms = (farmRes.data ?? []).map(mapFarm);
+    const published = new Set(nextFarms.map(farm => farm.slug));
+    setFarms(nextFarms);
+    // Harvest from a farm that is not published cannot be reserved.
+    setProducts((productRes.data ?? []).map(mapProduct).filter(product => published.has(product.farmSlug)));
     setPickupPoints((pickupRes.data ?? []).map(mapPickup));
     setError(null);
     loadedOnce.current = true;
