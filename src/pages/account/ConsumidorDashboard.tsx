@@ -25,6 +25,7 @@ type OrderRow = {
   tip: number;
   created_at: string;
   pickup_id: string;
+  buyer_phone: string;
 };
 
 type OrderItemRow = {
@@ -97,7 +98,7 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
     const [{ data: orderRows, error: orderError }, { data: cajitaRows, error: cajitaLoadError }] = await Promise.all([
       neon
         .from('orders')
-        .select('id, status, total, tip, created_at, pickup_id')
+        .select('id, status, total, tip, created_at, pickup_id, buyer_phone')
         .eq('buyer_user_id', profile.userId)
         .order('created_at', { ascending: false }),
       neon
@@ -133,7 +134,10 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
       setLoadingOrders(false);
       return;
     }
-    const nextOrders = (orderRows ?? []) as OrderRow[];
+    const nextOrders = ((orderRows ?? []) as Array<Omit<OrderRow, 'buyer_phone'> & { buyer_phone?: string }>).map(order => ({
+      ...order,
+      buyer_phone: order.buyer_phone ?? '',
+    }));
     if (nextOrders.length === 0) {
       ordersLoadedRef.current = true;
       setOrders(nextOrders);
@@ -354,6 +358,14 @@ export function ConsumidorDashboard({ profile }: { profile: ConsumidorProfile })
           </div>
           {orderPickup && (order.status === 'reservado' || order.status === 'empacado') && (
             <PickupDirectionsLink point={orderPickup} />
+          )}
+          {isValidPhone(order.buyer_phone) && (order.status === 'reservado' || order.status === 'empacado') && (
+            <div>
+              Teléfono para el recogido:{' '}
+              <a href={`tel:${order.buyer_phone.replace(/[^\d+]/g, '')}`} className="text-link" style={{ display: 'inline-flex' }}>
+                {formatPhone(order.buyer_phone)}
+              </a>
+            </div>
           )}
         </div>
         {order.status !== 'cancelado' && (
