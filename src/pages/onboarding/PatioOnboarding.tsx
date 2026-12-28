@@ -40,7 +40,6 @@ const monthlyOptions = [
 
 export function PatioOnboarding() {
   const [step, setStep] = useState(1);
-  const savedStep = useRef(readSignupStep('patio', TOTAL_STEPS));
   const [draft, setDraft, passwordNeeded] = useSignupDraft<Draft>('patio', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
@@ -75,7 +74,7 @@ export function PatioOnboarding() {
   };
   const next = () => {
     if (!stepValid || step >= TOTAL_STEPS) return;
-    const resume = step === 1 ? resumeSignupStep(savedStep.current, stepReadyFor) : step + 1;
+    const resume = step === 1 ? resumeSignupStep(readSignupStep('patio', TOTAL_STEPS), stepReadyFor) : step + 1;
     setStep(resume);
     scrollOnboardingTop();
   };

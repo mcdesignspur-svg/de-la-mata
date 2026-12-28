@@ -31,7 +31,6 @@ const empty: Draft = {
 
 export function BonafideOnboarding() {
   const [step, setStep] = useState(1);
-  const savedStep = useRef(readSignupStep('bonafide', TOTAL_STEPS));
   const [draft, setDraft, passwordNeeded] = useSignupDraft<Draft>('bonafide', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
@@ -70,7 +69,7 @@ export function BonafideOnboarding() {
   const next = () => {
     if (!stepValid) return;
     if (step < TOTAL_STEPS) {
-      const resume = step === 1 ? resumeSignupStep(savedStep.current, stepReadyFor) : step + 1;
+      const resume = step === 1 ? resumeSignupStep(readSignupStep('bonafide', TOTAL_STEPS), stepReadyFor) : step + 1;
       setStep(resume);
       scrollOnboardingTop();
     }
