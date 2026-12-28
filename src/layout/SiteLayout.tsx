@@ -1,19 +1,43 @@
-import { useEffect, useLayoutEffect } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { useCart } from '../cart/CartContext';
 import { OfflineNotice, useOffline } from '../components/OfflineNotice';
 
+const scrollByEntry = new Map<string, number>();
+
 export function SiteLayout() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
+  const navigationType = useNavigationType();
+  const entryRef = useRef(key);
+  const pathRef = useRef(pathname);
   const { notice, noticeKind, dismissNotice, itemCount } = useCart();
   const offline = useOffline();
   const showAddedNotice = Boolean(notice) && !(pathname === '/checkout' && noticeKind === 'added');
 
   useEffect(() => {
+    const remember = () => scrollByEntry.set(entryRef.current, window.scrollY);
+    window.addEventListener('scroll', remember, { passive: true });
+    return () => window.removeEventListener('scroll', remember);
+  }, []);
+
+  useLayoutEffect(() => {
+    const previous = entryRef.current;
+    const samePage = pathRef.current === pathname;
+    entryRef.current = key;
+    pathRef.current = pathname;
+    if (previous !== key && samePage) {
+      scrollByEntry.set(key, window.scrollY);
+      return;
+    }
+    const saved = navigationType === 'POP' ? scrollByEntry.get(key) : undefined;
+    if (saved != null) {
+      window.scrollTo({ top: saved });
+      return;
+    }
     if (!hash) window.scrollTo({ top: 0 });
-  }, [pathname, hash]);
+  }, [key, pathname, hash, navigationType]);
 
   useLayoutEffect(() => {
     if (pathname === '/checkout' && noticeKind === 'added') dismissNotice();
