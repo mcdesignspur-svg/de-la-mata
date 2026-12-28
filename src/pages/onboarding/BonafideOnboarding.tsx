@@ -7,7 +7,7 @@ import { authErrorMessage } from '../../lib/neon';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { AccountFields, isValidAccount } from './AccountFields';
 import { SignupError } from './SignupError';
-import { readSignupStep, resumeSignupStep, saveSignupStep, useSignupDraft } from '../../lib/signupDraft';
+import { readSignupStep, resumeSignupStep, useSignupDraft, useSignupHistory } from '../../lib/signupDraft';
 import { CUERDAS_MAX, CUERDAS_MIN, formatBonafideId, isValidBonafideId, isValidCuerdas } from '../../data/farms';
 
 const TOTAL_STEPS = 4;
@@ -30,7 +30,6 @@ const empty: Draft = {
 };
 
 export function BonafideOnboarding() {
-  const [step, setStep] = useState(1);
   const [draft, setDraft, passwordNeeded] = useSignupDraft<Draft>('bonafide', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
@@ -39,19 +38,19 @@ export function BonafideOnboarding() {
   const savingRef = useRef(false);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
-  const lastStep = useRef<number | null>(null);
-  useEffect(() => {
-    // StrictMode runs this twice on the first mount. Only save a real step change.
-    if (lastStep.current === null || lastStep.current === step) {
-      lastStep.current = step;
-      return;
-    }
-    lastStep.current = step;
-    saveSignupStep('bonafide', step);
-  }, [step]);
-
   const cuerdas = Number(draft.cuerdas);
   const cuerdasValid = isValidCuerdas(cuerdas);
+  const canStay = (n: number) => {
+    if (n <= 1) return true;
+    const identity = Boolean(userId) || isValidAccount(draft.email, draft.password);
+    if (!draft.name.trim() || !identity || !isValidPhone(draft.phone)) return false;
+    if (n <= 2) return true;
+    if (!draft.farmName.trim() || !draft.town.trim() || !cuerdasValid) return false;
+    if (n <= 3) return true;
+    return isValidBonafideId(draft.bonafideId);
+  };
+  const { step, goTo, goBack } = useSignupHistory('bonafide', TOTAL_STEPS, canStay);
+  useEffect(() => { scrollOnboardingTop(); }, [step]);
 
   const stepValid = (() => {
     if (step === 1) {
@@ -72,17 +71,13 @@ export function BonafideOnboarding() {
     if (!stepValid) return;
     if (step < TOTAL_STEPS) {
       const resume = step === 1 ? resumeSignupStep(readSignupStep('bonafide', TOTAL_STEPS), stepReadyFor) : step + 1;
-      setStep(resume);
-      scrollOnboardingTop();
+      goTo(resume);
     }
   };
 
   const back = () => {
     setError(null);
-    if (step > 1) {
-      setStep(s => s - 1);
-      scrollOnboardingTop();
-    }
+    if (step > 1) goBack();
   };
 
   const finish = async () => {

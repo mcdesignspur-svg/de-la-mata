@@ -1,7 +1,7 @@
 import { labelCajitaSize, readCajitaSize } from '../../lib/cajita';
 import { PickupOptions } from '../../components/PickupOptions';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { OnboardingShell, scrollOnboardingTop } from './OnboardingShell';
 import { ConfirmationCard } from './BonafideOnboarding';
 import { Icons } from '../../components/primitives';
@@ -13,7 +13,7 @@ import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { formatPickupWhen, formatSchedule, readPickupChoice, savePickupChoice } from '../../lib/pickup';
 import { AccountFields, isValidAccount } from './AccountFields';
 import { SignupError } from './SignupError';
-import { readSignupStep, resumeSignupStep, saveSignupStep, useSignupDraft } from '../../lib/signupDraft';
+import { readSignupStep, resumeSignupStep, useSignupDraft, useSignupHistory } from '../../lib/signupDraft';
 
 const TOTAL_STEPS = 4;
 
@@ -37,27 +37,28 @@ const empty: Draft = {
 
 export function ConsumidorOnboarding() {
   const { pickupPoints, loading: catalogLoading, error: catalogError, reload: reloadCatalog } = useCatalog();
-  const [step, setStep] = useState(1);
   const [draft, setDraft, passwordNeeded] = useSignupDraft<Draft>('consumidor', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const returnTo = safeReturnTo(params.get('siguiente'));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
 
   const update = (patch: Partial<Draft>) => setDraft(d => ({ ...d, ...patch }));
-  const lastStep = useRef<number | null>(null);
-  useEffect(() => {
-    // StrictMode runs this twice on the first mount. Only save a real step change.
-    if (lastStep.current === null || lastStep.current === step) {
-      lastStep.current = step;
-      return;
-    }
-    lastStep.current = step;
-    saveSignupStep('consumidor', step);
-  }, [step]);
+  const household = Number(draft.householdSize);
+  const householdValid = Number.isInteger(household) && household >= 1 && household <= 20;
+  const canStay = (n: number) => {
+    if (n <= 1) return true;
+    const identity = Boolean(userId) || isValidAccount(draft.email, draft.password);
+    if (!draft.name.trim() || !identity || !isValidPhone(draft.phone)) return false;
+    if (n <= 2) return true;
+    if (!draft.town.trim() || !householdValid) return false;
+    if (n <= 3) return true;
+    return Boolean(draft.pickupId);
+  };
+  const { step, params, goTo, goBack } = useSignupHistory('consumidor', TOTAL_STEPS, canStay);
+  const returnTo = safeReturnTo(params.get('siguiente'));
+  useEffect(() => { scrollOnboardingTop(); }, [step]);
 
   const returnQuery = new URLSearchParams(returnTo ? returnTo.split('#')[0]?.split('?')[1] ?? '' : '');
   const returnPickup = returnQuery.get('punto') ?? '';
@@ -73,9 +74,6 @@ export function ConsumidorOnboarding() {
       return pickupId === d.pickupId ? d : { ...d, pickupId };
     });
   }, [pickupPoints, returnPickup]);
-
-  const household = Number(draft.householdSize);
-  const householdValid = Number.isInteger(household) && household >= 1 && household <= 20;
 
   const stepValid = (() => {
     if (step === 1) {
@@ -95,12 +93,11 @@ export function ConsumidorOnboarding() {
   const next = () => {
     if (!stepValid || step >= TOTAL_STEPS) return;
     const resume = step === 1 ? resumeSignupStep(readSignupStep('consumidor', TOTAL_STEPS), stepReadyFor) : step + 1;
-    setStep(resume);
-    scrollOnboardingTop();
+    goTo(resume);
   };
   const back = () => {
     setError(null);
-    if (step > 1) { setStep(s => s - 1); scrollOnboardingTop(); }
+    goBack();
   };
 
   const finish = async () => {

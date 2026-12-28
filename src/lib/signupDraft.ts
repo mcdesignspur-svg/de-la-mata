@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 const PREFIX = 'dlm:alta:';
 const KINDS = ['consumidor', 'bonafide', 'patio'] as const;
@@ -75,4 +76,58 @@ export function resumeSignupStep(saved: number, validThrough: (step: number) => 
   let step = 2;
   while (step < saved && validThrough(step)) step += 1;
   return Math.min(step, Math.max(saved, 2));
+}
+
+export function readSignupPaso(value: string | null, max: number): number {
+  const step = Number(value);
+  return Number.isInteger(step) && step >= 1 && step <= max ? step : 1;
+}
+
+function signupSearch(current: URLSearchParams, step: number): URLSearchParams {
+  const next = new URLSearchParams(current);
+  if (step <= 1) next.delete('paso');
+  else next.set('paso', String(step));
+  return next;
+}
+
+/**
+ * The signup step lives in the address so the phone's back button returns
+ * to the previous step instead of leaving the form.
+ */
+export function useSignupHistory(kind: Kind, max: number, canStay: (step: number) => boolean) {
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const requested = readSignupPaso(params.get('paso'), max);
+  let step = requested;
+  while (step > 1 && !canStay(step)) step -= 1;
+
+  const lastStep = useRef<number | null>(null);
+  useEffect(() => {
+    // StrictMode runs this twice on the first mount. Only save a real step change.
+    if (lastStep.current === null || lastStep.current === step) {
+      lastStep.current = step;
+      return;
+    }
+    lastStep.current = step;
+    saveSignupStep(kind, step);
+  }, [kind, step]);
+
+  useEffect(() => {
+    if (step === requested) return;
+    setParams(signupSearch(params, step), { replace: true });
+  }, [params, requested, setParams, step]);
+
+  const goTo = (next: number) => {
+    setParams(signupSearch(params, next), { state: { alta: true } });
+  };
+
+  const goBack = () => {
+    if (step <= 1) return;
+    const pushed = Boolean((location.state as { alta?: boolean } | null)?.alta);
+    if (pushed) navigate(-1);
+    else setParams(signupSearch(params, step - 1), { replace: true });
+  };
+
+  return { step, params, goTo, goBack };
 }
