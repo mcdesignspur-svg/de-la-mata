@@ -11,6 +11,7 @@ import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { formatSchedule, readPickupChoice, savePickupChoice } from '../../lib/pickup';
 import { AccountFields, isValidAccount } from './AccountFields';
 import { SignupError } from './SignupError';
+import { useSignupDraft } from '../../lib/signupDraft';
 
 const TOTAL_STEPS = 4;
 
@@ -25,15 +26,17 @@ type Draft = {
   cajitaInterested: boolean;
 };
 
+const empty: Draft = {
+  name: '', email: '', password: '', phone: '', town: '',
+  householdSize: '2',
+  pickupId: '',
+  cajitaInterested: true,
+};
+
 export function ConsumidorOnboarding() {
   const { pickupPoints, loading: catalogLoading, error: catalogError, reload: reloadCatalog } = useCatalog();
   const [step, setStep] = useState(1);
-  const [draft, setDraft] = useState<Draft>({
-    name: '', email: '', password: '', phone: '', town: '',
-    householdSize: '2',
-    pickupId: '',
-    cajitaInterested: true,
-  });
+  const [draft, setDraft] = useSignupDraft<Draft>('consumidor', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -50,7 +53,11 @@ export function ConsumidorOnboarding() {
     if (prefilled.current || pickupPoints.length === 0) return;
     prefilled.current = true;
     const chosen = [returnPickup, readPickupChoice()].find(id => id && pickupPoints.some(point => point.id === id));
-    if (chosen) setDraft(d => (d.pickupId ? d : { ...d, pickupId: chosen }));
+    setDraft(d => {
+      if (d.pickupId && pickupPoints.some(point => point.id === d.pickupId)) return d;
+      const pickupId = chosen ?? '';
+      return pickupId === d.pickupId ? d : { ...d, pickupId };
+    });
   }, [pickupPoints, returnPickup]);
 
   const household = Number(draft.householdSize);

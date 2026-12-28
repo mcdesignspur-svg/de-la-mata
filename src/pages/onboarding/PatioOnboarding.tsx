@@ -8,6 +8,7 @@ import { authErrorMessage } from '../../lib/neon';
 import { isValidPhone, PHONE_HINT } from '../../lib/phone';
 import { AccountFields, isValidAccount } from './AccountFields';
 import { SignupError } from './SignupError';
+import { useSignupDraft } from '../../lib/signupDraft';
 
 const TOTAL_STEPS = 4;
 
@@ -38,7 +39,7 @@ const monthlyOptions = [
 
 export function PatioOnboarding() {
   const [step, setStep] = useState(1);
-  const [draft, setDraft] = useState<Draft>(empty);
+  const [draft, setDraft] = useSignupDraft<Draft>('patio', empty);
   const { signUp, saveProfile, userId, email } = useProfile();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
