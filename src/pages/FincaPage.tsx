@@ -10,6 +10,11 @@ import { CatalogStatus } from '../components/CatalogStatus';
 import { marketReturnHref } from '../lib/marketReturn';
 import { useAnchorScroll, wasRestored } from '../lib/pageScroll';
 
+function stripColor(product: { stock: number }, inCart: number): string {
+  if (product.stock <= 0 || inCart >= product.stock) return 'var(--tierra)';
+  return 'var(--cosecha)';
+}
+
 function stripStock(product: { stock: number; unit: string }, inCart: number): string {
   if (product.stock <= 0) return 'Agotado';
   if (inCart <= 0) return `${product.stock} ${unitDisplay(product.unit, product.stock)}`;
@@ -206,7 +211,7 @@ export function FincaPage() {
                 <div style={{
                   fontSize: 11,
                   fontWeight: 500,
-                  color: product.stock > 0 ? 'var(--cosecha)' : 'var(--tierra)',
+                  color: stripColor(product, lines.find(line => line.productId === product.id)?.qty ?? 0),
                   marginTop: 2,
                 }}>
                   {stripStock(product, lines.find(line => line.productId === product.id)?.qty ?? 0)}
