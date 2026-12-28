@@ -128,6 +128,12 @@ export function HomePage() {
     return farms.filter(farm => slugs.has(farm.slug) || farmMatchesQuery(farm, q));
   }, [farms, filtered, query]);
 
+  // Only offer crops that are published, plus the one already chosen.
+  const marketCategories = useMemo(() => {
+    const kinds = new Set(products.map(product => product.kind));
+    return categories.filter(category => kinds.has(category.kind) || category.kind === filter);
+  }, [products, filter]);
+
   useAnchorScroll(!loading && !catalogError, '#fincas');
 
   return (
@@ -244,15 +250,17 @@ export function HomePage() {
           >
             Todo
           </button>
-          <button
-            type="button"
-            onClick={() => setOrganicOnly(value => !value)}
-            aria-pressed={organicOnly}
-            className={`chip ${organicOnly ? 'active' : ''}`}
-          >
-            Marca orgánica
-          </button>
-          {categories.map(c => (
+          {(organicOnly || products.some(product => product.organic)) && (
+            <button
+              type="button"
+              onClick={() => setOrganicOnly(value => !value)}
+              aria-pressed={organicOnly}
+              className={`chip ${organicOnly ? 'active' : ''}`}
+            >
+              Marca orgánica
+            </button>
+          )}
+          {marketCategories.map(c => (
             <button
               key={c.kind}
               type="button"
