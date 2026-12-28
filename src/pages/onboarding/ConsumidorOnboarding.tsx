@@ -10,7 +10,7 @@ import { useProfile } from '../../auth/ProfileContext';
 import { authErrorMessage } from '../../lib/neon';
 import { safeReturnTo } from '../../lib/returnTo';
 import { formatPhone, isValidPhone, PHONE_HINT } from '../../lib/phone';
-import { formatSchedule, readPickupChoice, savePickupChoice } from '../../lib/pickup';
+import { formatPickupWhen, formatSchedule, readPickupChoice, savePickupChoice } from '../../lib/pickup';
 import { AccountFields, isValidAccount } from './AccountFields';
 import { SignupError } from './SignupError';
 import { useSignupDraft } from '../../lib/signupDraft';
@@ -306,6 +306,8 @@ export function ConsumidorOnboarding() {
                 {pickupPoints.find(p => p.id === draft.pickupId)?.street}
                 {' · '}
                 {formatSchedule(pickupPoints.find(p => p.id === draft.pickupId)?.schedule ?? '')}
+                {' · próximo recogido '}
+                {formatPickupWhen(pickupPoints.find(p => p.id === draft.pickupId)?.schedule ?? '')}
               </div>
             )}
           </div>
@@ -350,7 +352,7 @@ export function ConsumidorOnboarding() {
             ['Teléfono', formatPhone(draft.phone)],
             ['Pueblo', draft.town],
             ['Hogar', `${draft.householdSize} persona${Number(draft.householdSize) === 1 ? '' : 's'}`],
-            ['Recogido', pickupName],
+            ['Recogido', selectedPickup ? `${pickupName} · ${formatPickupWhen(selectedPickup.schedule)}` : pickupName],
             ['Cajita Local', draft.cajitaInterested ? 'Sí, reserva semanal sin cobro' : 'No por ahora'],
           ]}
           nextSteps={nextSteps}
