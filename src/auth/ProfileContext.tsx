@@ -319,7 +319,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         userIdRef.current = null;
         profileVersion.current += 1;
         clearPickupChoice();
-    saveTipChoice(0);
+        saveTipChoice(0);
         clearSignupDrafts();
         try {
           window.localStorage.removeItem('dlm:cart:v1');
@@ -367,7 +367,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       if (event.newValue.startsWith('out:')) {
         // The other tab still holds the session in memory. Reload so it cannot keep reserving.
         clearPickupChoice();
-    saveTipChoice(0);
+        saveTipChoice(0);
         window.location.reload();
         return;
       }
