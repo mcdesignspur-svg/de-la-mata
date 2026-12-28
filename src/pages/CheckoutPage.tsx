@@ -13,7 +13,7 @@ import { authErrorMessage, isMissingColumn, neon } from '../lib/neon';
 import { loginHref, withReturnTo } from '../lib/returnTo';
 import { formatPickupWhen, formatSchedule, pickupTodayLabel, readPickupChoice, savePickupChoice } from '../lib/pickup';
 import { PickupDirectionsLink } from '../components/PickupDirectionsLink';
-import { isValidPhone, PHONE_HINT } from '../lib/phone';
+import { formatPhone, isValidPhone, PHONE_HINT } from '../lib/phone';
 import { clearPhoneDraft, readPhoneDraft, savePhoneDraft } from '../lib/phoneDraft';
 import { canCancelReservation, lateCancelNote, formatOrderDate, labelOrderStatus, orderChargeNote, orderSteps } from '../lib/orderStatus';
 import { useRefreshOnVisible, useRefreshWhileVisible } from '../lib/useRefreshOnVisible';
@@ -28,6 +28,7 @@ type SavedOrder = {
   total: number;
   createdAt: string;
   pickupId: string;
+  buyerPhone: string;
 };
 
 type SavedItem = {
@@ -181,6 +182,7 @@ export function CheckoutPage() {
   const [confirmedTotal, setConfirmedTotal] = useState(0);
   const [confirmedAt, setConfirmedAt] = useState('');
   const [confirmedPickupId, setConfirmedPickupId] = useState('');
+  const [confirmedPhone, setConfirmedPhone] = useState('');
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [reorderNote, setReorderNote] = useState<string | null>(null);
@@ -246,6 +248,7 @@ export function CheckoutPage() {
   const shownTotal = savedOrder ? Number(savedOrder.total) : confirmedTotal;
   const shownCreatedAt = savedOrder?.createdAt || confirmedAt;
   const shownPickupId = savedOrder?.pickupId || confirmedPickupId || selectedPickup;
+  const shownPhone = savedOrder?.buyerPhone || confirmedPhone;
   const shownPickup = pickupPoints.find(point => point.id === shownPickupId);
   const shownItems = savedItems.length > 0 ? savedItems : confirmedItems;
   const copy = reservationCopy(shownStatus);
@@ -329,7 +332,7 @@ export function CheckoutPage() {
     void (async () => {
       const { data, error: orderError } = await neon
         .from('orders')
-        .select('id, status, tip, total, created_at, pickup_id, buyer_user_id')
+        .select('id, status, tip, total, created_at, pickup_id, buyer_user_id, buyer_phone')
         .eq('id', reservationId)
         .maybeSingle();
       if (cancelled) return;
@@ -344,7 +347,7 @@ export function CheckoutPage() {
         fail(orderError);
         return;
       }
-      const row = data as { id: string; status: string; tip: number; total: number; created_at: string; pickup_id: string; buyer_user_id: string } | null;
+      const row = data as { id: string; status: string; tip: number; total: number; created_at: string; pickup_id: string; buyer_user_id: string; buyer_phone?: string } | null;
       if (!row || row.buyer_user_id !== userId) {
         setSavedOrder(null);
         setSavedItems([]);
@@ -365,6 +368,7 @@ export function CheckoutPage() {
         total: Number(row.total),
         createdAt: row.created_at,
         pickupId: row.pickup_id,
+        buyerPhone: row.buyer_phone ?? '',
       });
       setSavedItems(itemResult.items);
       setSavedMissing(false);
@@ -380,10 +384,10 @@ export function CheckoutPage() {
     if (!id || !userId || sessionLoading) return null;
     const { data, error: orderError } = await neon
       .from('orders')
-      .select('id, status, tip, total, created_at, pickup_id, buyer_user_id')
+      .select('id, status, tip, total, created_at, pickup_id, buyer_user_id, buyer_phone')
       .eq('id', id)
       .maybeSingle();
-    const row = data as { id: string; status: string; tip: number; total: number; created_at: string; pickup_id: string; buyer_user_id: string } | null;
+    const row = data as { id: string; status: string; tip: number; total: number; created_at: string; pickup_id: string; buyer_user_id: string; buyer_phone?: string } | null;
     if (orderError || !row || row.buyer_user_id !== userId) return null;
     const itemResult = await loadSavedItems(id);
     if (itemResult.error || reservationIdRef.current !== id) return null;
@@ -395,6 +399,7 @@ export function CheckoutPage() {
       total: Number(row.total),
       createdAt: row.created_at,
       pickupId: row.pickup_id,
+      buyerPhone: row.buyer_phone ?? '',
     });
     setSavedItems(nextItems);
     setSavedError(null);
@@ -608,6 +613,7 @@ export function CheckoutPage() {
       setConfirmedTotal(total);
       setConfirmedAt(new Date().toISOString());
       setConfirmedPickupId(selectedPickup);
+      setConfirmedPhone(profile?.type === 'consumidor' ? profile.phone : '');
       setCancelError(null);
       setConfirmedId(orderId);
       setParams({ reserva: orderId }, { replace: true });
@@ -663,6 +669,7 @@ export function CheckoutPage() {
       total: shownTotal,
       createdAt: shownCreatedAt || new Date().toISOString(),
       pickupId: shownPickupId,
+      buyerPhone: shownPhone,
     });
     if (savedItems.length === 0 && confirmedItems.length > 0) setSavedItems(confirmedItems);
     announceOrderChanged();
@@ -728,6 +735,14 @@ export function CheckoutPage() {
             {copy.note}
           </p>
           {shownPickup && shownStatus !== 'cancelado' && <PickupDirectionsLink point={shownPickup} />}
+          {isValidPhone(shownPhone) && (
+            <p style={{ margin: '8px 0 0', color: 'var(--ink-soft)' }}>
+              La finca tiene este teléfono para el recogido:{' '}
+              <a href={`tel:${shownPhone.replace(/[^\d+]/g, '')}`} className="text-link" style={{ display: 'inline-flex' }}>
+                {formatPhone(shownPhone)}
+              </a>
+            </p>
+          )}
           {shownStatus && shownStatus !== 'cancelado' && (
             <div className="order-steps" aria-label="Estado del pedido">
               {orderSteps.map(step => {
