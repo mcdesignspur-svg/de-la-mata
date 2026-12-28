@@ -24,6 +24,10 @@ export function PasswordSection() {
       setError('Las contraseñas nuevas no coinciden.');
       return;
     }
+    if (newPassword === currentPassword) {
+      setError('La contraseña nueva tiene que ser distinta de la actual.');
+      return;
+    }
     setBusy(true);
     try {
       if (!(await ensureSession())) {
@@ -78,8 +82,8 @@ export function PasswordSection() {
             minLength={8}
           />
         </div>
-        {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
-        {saved && <p style={{ color: 'var(--savia)', margin: 0 }}>Cambiaste la contraseña. Las otras sesiones se cerraron.</p>}
+        {error && <p role="alert" style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
+        {saved && <p role="status" style={{ color: 'var(--savia)', margin: 0 }}>Cambiaste la contraseña. Las otras sesiones se cerraron.</p>}
         <button type="submit" className="btn btn-primary" disabled={busy}>
           {busy ? 'Guardando…' : 'Cambiar contraseña'}
         </button>

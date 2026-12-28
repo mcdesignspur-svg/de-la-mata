@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { sessionEndedNotice, useProfile } from '../auth/ProfileContext';
 import { authErrorMessage } from '../lib/neon';
 import { isBuyerReturn, loginExitTo, recuperarHref, safeReturnTo, withReturnTo } from '../lib/returnTo';
@@ -13,7 +13,8 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeReturnTo(params.get('siguiente'));
-  const [email, setEmail] = useState('');
+  const location = useLocation();
+  const [email, setEmail] = useState(() => (location.state as { email?: string } | null)?.email ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -112,12 +113,12 @@ export function LoginPage() {
             minLength={8}
           />
         </div>
-        {error && <p style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
+        {error && <p role="alert" style={{ color: 'var(--tierra)', margin: 0 }}>{error}</p>}
         <button type="submit" className="btn btn-primary" disabled={busy}>
           {busy ? 'Entrando…' : 'Entrar'}
         </button>
         <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
-          <Link to={recuperarHref(next)} className="text-link">Olvidé mi contraseña</Link>
+          <Link to={recuperarHref(next)} state={{ email: email.trim() }} className="text-link">Olvidé mi contraseña</Link>
         </p>
         <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
           ¿No tienes cuenta? <Link to={createTo} className="text-link">Crear una</Link>
