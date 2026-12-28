@@ -616,12 +616,14 @@ export function CheckoutPage() {
       const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: shownOrderId, p_status: 'cancelado' });
       if (rpcError) {
         const latest = await refreshReservation();
-        if (!latest || canCancelReservation(latest.status, latest.items)) {
-          setCancelError(authErrorMessage(rpcError) === rpcError.message
-            ? 'No se pudo cancelar la reserva.'
-            : authErrorMessage(rpcError));
+        if (latest?.status !== 'cancelado') {
+          if (!latest || canCancelReservation(latest.status, latest.items)) {
+            setCancelError(authErrorMessage(rpcError) === rpcError.message
+              ? 'No se pudo cancelar la reserva.'
+              : authErrorMessage(rpcError));
+          }
+          return;
         }
-        return;
       }
     } catch (err) {
       setCancelError(authErrorMessage(err));

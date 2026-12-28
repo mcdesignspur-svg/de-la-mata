@@ -165,9 +165,19 @@ export function SellerOrders({ farmSlug }: { farmSlug: string | null }) {
       }
       const { error: rpcError } = await neon.rpc('set_order_status', { p_order_id: id, p_status: status });
       if (rpcError) {
-        setUpdateError({ id, message: errorText(rpcError, 'No se pudo actualizar el pedido.') });
-        await load(true);
-        return;
+        // The change may have been saved even if its answer was lost.
+        const { data: latest } = await neon
+          .from('order_items')
+          .select('fulfillment_status')
+          .eq('order_id', id)
+          .eq('farm_slug', farmSlug ?? '');
+        const statuses = ((latest ?? []) as { fulfillment_status: string }[]).map(item => item.fulfillment_status);
+        const applied = statuses.length > 0 && statuses.every(current => current === status || current === 'recogido');
+        if (!applied) {
+          setUpdateError({ id, message: errorText(rpcError, 'No se pudo actualizar el pedido.') });
+          await load(true);
+          return;
+        }
       }
       setItems(current => current.map(item => item.order_id === id && item.fulfillment_status !== 'recogido'
         ? { ...item, fulfillment_status: status }
